@@ -54,7 +54,7 @@ def resolve_cell_deconv_step_config(
     cfg = CellDeconvStepConfig.model_validate(step_cfg)
     # Hierarchical (HiTIMED) tree is analyte-driven: default the analyte from the
     # project regulatory primary_analyte when the operator did not set one.
-    if cfg.method == "hitimed" and not cfg.analyte:
+    if cfg.method in ("hitimed", "uxm", "celfie") and not cfg.analyte:
         get_analyte = getattr(project, "get_primary_analyte", None)
         analyte = get_analyte() if callable(get_analyte) else None
         if analyte:

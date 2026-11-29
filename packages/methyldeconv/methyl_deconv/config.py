@@ -16,12 +16,13 @@ class CellDeconvStepConfig(BaseModel):
         default=None,
         description="Output directory; default {project_root}/cell_fractions.",
     )
-    method: Optional[Literal["houseman", "hitimed"]] = Field(
+    method: Optional[Literal["houseman", "hitimed", "uxm", "celfie"]] = Field(
         default=None,
         description=(
             "Deconvolution method. 'houseman' (default) runs one flat FlowSorted/IDOL "
-            "projection; 'hitimed' runs the analyte-driven hierarchical tree. "
-            "Operator-set per profile/site."
+            "projection; 'hitimed' runs the analyte-driven hierarchical tree; 'uxm' runs "
+            "UXM-style U/M marker projection against a Loyfer WGBS atlas; 'celfie' runs "
+            "read-level (or CpG-fallback) EM for cfDNA. Operator-set per profile/site."
         ),
     )
     seed_basis_path: Optional[str] = Field(
@@ -39,6 +40,42 @@ class CellDeconvStepConfig(BaseModel):
             "per site/profile; defaults to the packaged hierarchy basis. The tree used is "
             "selected by analyte via the basis' analyte_trees map."
         ),
+    )
+    uxm_basis_path: Optional[str] = Field(
+        default=None,
+        description=(
+            "Path to UXM atlas basis JSON (basis_kind=uxm_atlas) for method=uxm. "
+            "Built offline from operator-supplied Loyfer/Moss WGBS atlases; required for UXM."
+        ),
+    )
+    celfie_basis_path: Optional[str] = Field(
+        default=None,
+        description=(
+            "Path to CelFiE atlas basis JSON (basis_kind=celfie_atlas) for method=celfie. "
+            "Built offline from operator-supplied atlases; required for CelFiE."
+        ),
+    )
+    celfie_include_unknown: Optional[bool] = Field(
+        default=None,
+        description=(
+            "When method=celfie, include an optional unknown methylation component in EM. "
+            "Defaults to true for cfDNA analyte when unset."
+        ),
+    )
+    celfie_unknown_methylation: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Fixed methylation probability for the unknown CelFiE component when "
+            "celfie_include_unknown is true. Default 0.5 when unset."
+        ),
+    )
+    celfie_max_em_iterations: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=10_000,
+        description="CelFiE EM iteration cap (default 200 when unset).",
     )
     analyte: Optional[str] = Field(
         default=None,
@@ -94,7 +131,7 @@ class CellDeconvRuntimeParams(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    method: Literal["houseman", "hitimed"] = Field(
+    method: Literal["houseman", "hitimed", "uxm", "celfie"] = Field(
         default="houseman",
         description="Resolved deconvolution method (default houseman).",
     )
@@ -123,6 +160,22 @@ class CellDeconvRuntimeParams(BaseModel):
         default="sample_id",
         description="Column name for sample identifier in cell_fractions.csv.",
     )
+    celfie_include_unknown: bool = Field(
+        default=True,
+        description="Include unknown methylation component in CelFiE EM.",
+    )
+    celfie_unknown_methylation: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=1.0,
+        description="Methylation probability for CelFiE unknown component.",
+    )
+    celfie_max_em_iterations: int = Field(
+        default=200,
+        ge=1,
+        le=10_000,
+        description="CelFiE EM iteration cap.",
+    )
 
     @classmethod
     def from_step_config(cls, cfg: CellDeconvStepConfig) -> "CellDeconvRuntimeParams":
@@ -140,12 +193,28 @@ class CellDeconvRuntimeParams(BaseModel):
                 "cell_deconvolution requires operator-set config (site/profile actionConfig): "
                 f"missing {', '.join(missing)}"
             )
+        method = str(cfg.method or "houseman")
+        include_unknown = True
+        if cfg.celfie_include_unknown is not None:
+            include_unknown = bool(cfg.celfie_include_unknown)
+        elif method == "celfie":
+            analyte = str(cfg.analyte or "").strip().lower()
+            include_unknown = analyte in ("cfdna", "plasma", "")
         return cls(
-            method=str(cfg.method or "houseman"),  # type: ignore[arg-type]
+            method=method,  # type: ignore[arg-type]
             contexts=list(cfg.contexts),
             marker_min_coverage=int(cfg.marker_min_coverage),
             min_marker_fraction=float(cfg.min_marker_fraction),
             use_gpu=cfg.use_gpu,
             analyte=cfg.analyte,
             sample_id_column=str(cfg.sample_id_column or "sample_id"),
+            celfie_include_unknown=include_unknown,
+            celfie_unknown_methylation=float(
+                cfg.celfie_unknown_methylation
+                if cfg.celfie_unknown_methylation is not None
+                else 0.5
+            ),
+            celfie_max_em_iterations=int(
+                cfg.celfie_max_em_iterations if cfg.celfie_max_em_iterations is not None else 200
+            ),
         )
