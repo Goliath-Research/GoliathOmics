@@ -1,0 +1,36 @@
+{
+  "name": "loyfer-wgbs-atlas-immune",
+  "version": "1",
+  "citation": "Loyfer et al., Nature 2023 (doi:10.1038/s41586-022-05580-6); UXM supplemental Atlas.U25 hg38",
+  "genome_build": "hg38",
+  "subset": "immune",
+  "cell_types": ["Blood-T", "Blood-NK", "Blood-B", "Blood-Mono+Macro", "Blood-Granul", "Eryth-prog"],
+  "provisioned_dest_root": "{work_root}/genomes/deconv/loyfer/immune-v1",
+  "inventory_prefix": "deconv/loyfer/immune-v1",
+  "storage_endpoint": "goliath-genomes",
+  "upstream_sources": {
+    "atlas_u25_hg38_full": {
+      "url": "https://raw.githubusercontent.com/nloyfer/UXM_deconv/main/supplemental/Atlas.U25.l4.hg38.full.tsv",
+      "sha256": "e58fbec4fe6200a311540c6e1a16be901a2d1e9ed9d74b6a57888f2feb635f51"
+    },
+    "markers_u250_hg38": {
+      "url": "https://raw.githubusercontent.com/nloyfer/UXM_deconv/main/supplemental/Markers.U250.hg38.tsv",
+      "sha256": "f6efef2abae76305eb62036258c06e2fa9304191940e4f94fe9d48b27ace639f"
+    }
+  },
+  "files": {
+    "operator_loyfer_atlas.json": {
+      "sha256": "84f935a516368a8c618113d1eb922f8f229ff9db03b65e9b6fc8e98107d45eee",
+      "role": "operator_atlas"
+    },
+    "loyfer_uxm_basis.json": {
+      "sha256": "516000ad7af4f3f840f3c5b6b2a56a9f98abe97f47ecf08110bcf698dff06acf",
+      "role": "uxm_basis"
+    },
+    "loyfer_celfie_basis.json": {
+      "sha256": "9535360ba15436ee6a56ac777c5ab9bf6412e9e88c4448fd8d4d583521c3cce0",
+      "role": "celfie_basis"
+    }
+  },
+  "license_note": "Built from public UXM supplemental tables. GEO GSE186458 per-sample WGBS is optional for LOSO benchmarks; not bundled here."
+}
