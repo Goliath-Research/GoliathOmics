@@ -218,6 +218,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Read GoliathApp portal baseline ref
+        id: portal_baseline
+        run: echo "ref=$(tr -d '[:space:]' < .goliath/goliathapp_portal_baseline.ref)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
@@ -226,13 +230,9 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: Goliath-Research/GoliathApp
-          ref: b2a4f5528147c32d7ab04a0c764c3a7a44353260
+          ref: ${{ steps.portal_baseline.outputs.ref }}
           path: _goliathapp
           sparse-checkout: workflow_engine/sql_pg
-
-      - name: Read GoliathApp portal baseline ref
-        id: portal_baseline
-        run: echo "ref=$(tr -d '[:space:]' < .goliath/goliathapp_portal_baseline.ref)" >> "$GITHUB_OUTPUT"
 
       - name: Check out GoliathApp portal baseline (pinned)
         uses: actions/checkout@v6
@@ -246,6 +246,15 @@ jobs:
 
       - name: Install PostgreSQL client
         run: bash scripts/ci/install_postgresql_client.sh "${{ matrix.postgres }}"
+
+      - name: Enable TLS on the PostgreSQL service (clients use verify-full)
+        run: bash scripts/ci/enable_postgres_tls.sh "${{ job.services.postgres.id }}"
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: methyl
+          PGDATABASE: goliath_omics_ci
 
       - name: Assert PostgreSQL server major
         run: bash scripts/ci/report_postgres_capabilities.sh
@@ -269,7 +278,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: Goliath-Research/GoliathApp
-          ref: b2a4f5528147c32d7ab04a0c764c3a7a44353260
+          ref: ${{ steps.portal_baseline.outputs.ref }}
           path: _goliathapp
 
       # goliath-gateway distribution name (D10); older pins still expose methyl-gateway only.
@@ -277,7 +286,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: Goliath-Research/GoliathApp
-          ref: b2a4f5528147c32d7ab04a0c764c3a7a44353260
+          ref: ${{ steps.portal_baseline.outputs.ref }}
           path: _goliathapp_gateway
           sparse-checkout: |
             workflow_engine
