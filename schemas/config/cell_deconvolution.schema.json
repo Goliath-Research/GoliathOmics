@@ -15,6 +15,62 @@
       "description": "Analyte selecting the hierarchical tree (buffy_coat | cfdna | tissue) for the 'hitimed' method. Defaults to the project regulatory primary_analyte.",
       "title": "Analyte"
     },
+    "celfie_basis_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Path to CelFiE atlas basis JSON (basis_kind=celfie_atlas) for method=celfie. Built offline from operator-supplied atlases; required for CelFiE.",
+      "title": "Celfie Basis Path"
+    },
+    "celfie_include_unknown": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "When method=celfie, include an optional unknown methylation component in EM. Defaults to true for cfDNA analyte when unset.",
+      "title": "Celfie Include Unknown"
+    },
+    "celfie_max_em_iterations": {
+      "anyOf": [
+        {
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "CelFiE EM iteration cap (default 200 when unset).",
+      "title": "Celfie Max Em Iterations"
+    },
+    "celfie_unknown_methylation": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Fixed methylation probability for the unknown CelFiE component when celfie_include_unknown is true. Default 0.5 when unset.",
+      "title": "Celfie Unknown Methylation"
+    },
     "contexts": {
       "anyOf": [
         {
@@ -68,7 +124,9 @@
         {
           "enum": [
             "houseman",
-            "hitimed"
+            "hitimed",
+            "uxm",
+            "celfie"
           ],
           "type": "string"
         },
@@ -77,7 +135,7 @@
         }
       ],
       "default": null,
-      "description": "Deconvolution method. 'houseman' (default) runs one flat FlowSorted/IDOL projection; 'hitimed' runs the analyte-driven hierarchical tree. Operator-set per profile/site.",
+      "description": "Deconvolution method. 'houseman' (default) runs one flat FlowSorted/IDOL projection; 'hitimed' runs the analyte-driven hierarchical tree; 'uxm' runs UXM-style U/M marker projection against a Loyfer WGBS atlas; 'celfie' runs read-level (or CpG-fallback) EM for cfDNA. Operator-set per profile/site.",
       "title": "Method"
     },
     "min_marker_fraction": {
@@ -139,6 +197,19 @@
       "default": null,
       "description": "Prefer MethylUtils CuPy/GPU backend when available (honors METHYL_DISABLE_GPU). Operator-set per profile/site; same pattern as centroid use_gpu.",
       "title": "Use Gpu"
+    },
+    "uxm_basis_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Path to UXM atlas basis JSON (basis_kind=uxm_atlas) for method=uxm. Built offline from operator-supplied Loyfer/Moss WGBS atlases; required for UXM.",
+      "title": "Uxm Basis Path"
     }
   },
   "title": "CellDeconvStepConfig",
