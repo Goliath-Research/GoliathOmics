@@ -179,6 +179,8 @@ def _run_uxm(
     cfg: CellDeconvStepConfig,
     runtime: CellDeconvRuntimeParams,
 ) -> Dict[str, Any]:
+    if not cfg.uxm_basis_path:
+        raise ValueError("uxm_basis_path required")
     basis = load_uxm_basis(cfg.uxm_basis_path)
     id_col = runtime.sample_id_column
     extra_cols = ["input_mode"]
@@ -224,6 +226,8 @@ def _run_celfie(
     cfg: CellDeconvStepConfig,
     runtime: CellDeconvRuntimeParams,
 ) -> Dict[str, Any]:
+    if not cfg.celfie_basis_path:
+        raise ValueError("celfie_basis_path required")
     basis = load_celfie_basis(cfg.celfie_basis_path)
     id_col = runtime.sample_id_column
     leaf_cols = list(basis.cell_types)

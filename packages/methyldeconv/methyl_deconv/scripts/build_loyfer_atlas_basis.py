@@ -44,7 +44,7 @@ from typing import Any, Dict, List
 
 
 def _load_atlas(path: Path) -> Dict[str, Any]:
-    raw = json.loads(path.read_text(encoding="utf-8"))
+    raw: Dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     markers = raw.get("markers") or []
     if not markers:
         raise SystemExit(f"Atlas has no markers: {path}")
