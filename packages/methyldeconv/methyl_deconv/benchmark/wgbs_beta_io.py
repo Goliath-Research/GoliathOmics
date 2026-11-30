@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Tuple
+from typing import Dict, List, Sequence, Tuple
 
 
 def sha256_file(path: Path) -> str:
@@ -20,7 +21,8 @@ def fetch_file(url: str, dest: Path, *, timeout: int = 600) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.is_file() and dest.stat().st_size > 0:
         return dest
-    req = urllib.request.Request(url, headers={"User-Agent": "GoliathOmics-methyldeconv-benchmark/1.0"})
+    headers = {"User-Agent": "GoliathOmics-methyldeconv-benchmark/1.0"}
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as resp, dest.open("wb") as out:
         while True:
             chunk = resp.read(1 << 20)
@@ -44,6 +46,43 @@ def read_beta_pair(beta_path: Path, cpg_index: int) -> Tuple[int, int]:
     cov = int(raw[0])
     mc = int(raw[1])
     return cov, mc
+
+
+def mix_beta_pair(sources: Sequence[Tuple[Path, float]], cpg_index: int) -> Tuple[int, int]:
+    """DNA-weighted sum of coverage and methylated counts across pure beta files."""
+    cov_f = 0.0
+    mc_f = 0.0
+    for path, weight in sources:
+        if weight <= 0.0:
+            continue
+        cov, mc = read_beta_pair(path, cpg_index)
+        if cov <= 0:
+            continue
+        cov_f += float(weight) * float(cov)
+        mc_f += float(weight) * float(mc)
+    return int(round(cov_f)), int(round(mc_f))
+
+
+class MixedBetaFile:
+    """In-memory beta observations for synthetic mixtures (sparse CpG map)."""
+
+    def __init__(self, pairs: Dict[int, Tuple[int, int]]) -> None:
+        self._pairs = pairs
+
+    def read(self, cpg_index: int) -> Tuple[int, int]:
+        return self._pairs.get(int(cpg_index), (0, 0))
+
+
+def build_mixed_beta_map(
+    sources: Sequence[Tuple[Path, float]],
+    cpg_indices: Sequence[int],
+) -> MixedBetaFile:
+    pairs: Dict[int, Tuple[int, int]] = {}
+    for cpg in cpg_indices:
+        cov, mc = mix_beta_pair(sources, int(cpg))
+        if cov > 0:
+            pairs[int(cpg)] = (cov, mc)
+    return MixedBetaFile(pairs)
 
 
 def uxm_cpg_signal(cov: int, mc: int, polarity: str) -> float:

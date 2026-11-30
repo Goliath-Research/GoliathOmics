@@ -1,4 +1,4 @@
-"""Real-data deconvolution benchmarks (LOSO Loyfer + Salas EPIC mixtures)."""
+"""Real-data deconvolution benchmarks (Loyfer synthetic mixes + Salas EPIC mixtures)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from .epic_salas import EpicRow, benchmark_epic_mixtures
+from .epic_salas import EpicRow, benchmark_epic_mixtures, benchmark_epic_purified
 from .loyfer_loso import LosoRow, benchmark_loyfer_loso
 from .loyfer_public import load_built_manifest
 from .metrics import mean_with_ci95
@@ -34,10 +34,10 @@ def _rows_from_loso(items: Sequence[LosoRow]) -> List[BenchmarkRow]:
             BenchmarkRow(
                 regime=r.regime,
                 bundle=r.bundle,
-                scenario=r.bundle,
+                scenario=r.scenario,
                 method=r.method,
                 holdout=r.holdout_gsm,
-                sample_id=r.holdout_gsm,
+                sample_id=r.mix_id,
                 n_markers=r.n_markers,
                 runtime_sec=r.runtime_sec,
                 metrics=r.metrics,
@@ -53,7 +53,7 @@ def _rows_from_epic(items: Sequence[EpicRow]) -> List[BenchmarkRow]:
             BenchmarkRow(
                 regime=r.regime,
                 bundle=None,
-                scenario="artificial_mix",
+                scenario=r.regime,
                 method=r.method,
                 holdout=None,
                 sample_id=r.sample_id,
@@ -87,12 +87,15 @@ def summary_by_method(
     *,
     regime: str,
     bundle: Optional[str] = None,
+    scenario: Optional[str] = None,
 ) -> Dict[str, Dict[str, float]]:
     grouped: Dict[str, List[BenchmarkRow]] = {}
     for r in rows:
         if r.regime != regime:
             continue
         if bundle is not None and r.bundle != bundle:
+            continue
+        if scenario is not None and r.scenario != scenario:
             continue
         grouped.setdefault(r.method, []).append(r)
     summary: Dict[str, Dict[str, float]] = {}
@@ -119,36 +122,97 @@ def summary_by_method(
     return summary
 
 
+def conclusions_table(rows: Sequence[BenchmarkRow]) -> List[Dict[str, str]]:
+    """Guarded method recommendations from snapshot summaries (not clinical)."""
+    epic = summary_by_method(rows, regime="salas_epic_mix")
+    blood = summary_by_method(rows, regime="loyfer_synthetic_mix", scenario="blood_like")
+    cfdna = summary_by_method(rows, regime="loyfer_synthetic_mix", scenario="cfdna_like")
+    tissue = summary_by_method(rows, regime="loyfer_synthetic_mix", scenario="tissue_like")
+
+    def _pick(summary: Dict[str, Dict[str, float]], *, higher_pearson: bool = True) -> str:
+        if not summary:
+            return "insufficient_data"
+        scored = []
+        for method, stats in summary.items():
+            pear = stats.get("pearson", float("nan"))
+            rmse = stats.get("rmse", float("nan"))
+            if not np.isfinite(pear) or not np.isfinite(rmse):
+                continue
+            score = pear - rmse if higher_pearson else -rmse
+            scored.append((score, method))
+        if not scored:
+            return "insufficient_data"
+        return max(scored)[1]
+
+    return [
+        {
+            "sample_type": "buffy_coat_epic",
+            "recommended_method": _pick(epic),
+            "evidence": "Salas GSE110554 artificial mixes (12); DNA-weight truth; raw M/(M+M) betas vs IDOL basis.",
+            "uncertainty": "Compare houseman vs hitimed pearson_ci in summary_salas_epic_mix; purified sanity in salas_epic_purified.",
+        },
+        {
+            "sample_type": "wgb_s_blood_tissue",
+            "recommended_method": _pick(blood),
+            "evidence": "Loyfer immune bundle synthetic count mixtures (blood_like).",
+            "uncertainty": "UXM/CelFiE rows are CpG-fallback unless PAT fragments are wired.",
+        },
+        {
+            "sample_type": "wgb_s_cfdna",
+            "recommended_method": _pick(cfdna),
+            "evidence": "Loyfer plasma-v1 bundle synthetic mixtures (cfdna_like).",
+            "uncertainty": "Plasma atlas types with 0 GEO donors omitted from mixes; see cohort caps.",
+        },
+        {
+            "sample_type": "wgb_s_tissue",
+            "recommended_method": _pick(tissue),
+            "evidence": "Loyfer plasma bundle tissue_like mixtures.",
+            "uncertainty": "Not cross-comparable to EPIC IDOL; widen max_per_type for tighter CIs.",
+        },
+    ]
+
+
 def run_full_benchmark(
     cache_dir: Path,
     *,
-    max_per_type: int = 2,
+    max_per_type: int = 3,
     run_plasma_bundle: bool = True,
     run_epic: bool = True,
+    mixes_per_scenario: int = 4,
 ) -> Dict[str, Any]:
     rows: List[BenchmarkRow] = []
-    rows.extend(_rows_from_loso(benchmark_loyfer_loso(cache_dir, bundle="immune", max_per_type=max_per_type)))
-    if run_plasma_bundle:
-        rows.extend(
-            _rows_from_loso(
-                benchmark_loyfer_loso(
-                    cache_dir,
-                    bundle="plasma",
-                    max_per_type=max_per_type,
-                    analyte="cfdna",
-                )
+    rows.extend(
+        _rows_from_loso(
+            benchmark_loyfer_loso(
+                cache_dir,
+                bundle="all",
+                max_per_type=max_per_type,
+                mixes_per_scenario=mixes_per_scenario,
             )
         )
+    )
     if run_epic:
         rows.extend(_rows_from_epic(benchmark_epic_mixtures(cache_dir)))
+        rows.extend(_rows_from_epic(benchmark_epic_purified(cache_dir)))
 
     immune_manifest = load_built_manifest()
     return {
-        "methodology": "loyfer_loso_real_beta",
+        "methodology": "loyfer_synthetic_mix_real_beta",
+        "max_per_type": int(max_per_type),
+        "mixes_per_scenario": int(mixes_per_scenario),
         "citation": immune_manifest.get("citation"),
         "epic_citation": "Salas et al. 2018 (GSE110554 artificial MIX samples)",
         "rows": aggregate_rows(rows),
-        "summary_loyfer_loso_immune": summary_by_method(rows, regime="loyfer_loso", bundle="immune"),
-        "summary_loyfer_loso_plasma": summary_by_method(rows, regime="loyfer_loso", bundle="plasma"),
+        "summary_loyfer_mix_blood": summary_by_method(
+            rows, regime="loyfer_synthetic_mix", scenario="blood_like"
+        ),
+        "summary_loyfer_mix_cfdna": summary_by_method(
+            rows, regime="loyfer_synthetic_mix", scenario="cfdna_like"
+        ),
+        "summary_loyfer_mix_tissue": summary_by_method(
+            rows, regime="loyfer_synthetic_mix", scenario="tissue_like"
+        ),
         "summary_salas_epic_mix": summary_by_method(rows, regime="salas_epic_mix"),
+        "summary_salas_epic_purified": summary_by_method(rows, regime="salas_epic_purified"),
+        "conclusions": conclusions_table(rows),
     }

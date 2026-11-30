@@ -16,10 +16,11 @@ SNAPSHOT = (
 def test_benchmark_snapshot_structure() -> None:
     assert SNAPSHOT.is_file(), "Run benchmark_deconv_methods before committing snapshot"
     raw = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
-    assert raw.get("methodology") == "loyfer_loso_real_beta"
-    assert raw.get("summary_loyfer_loso_immune")
+    assert raw.get("methodology") == "loyfer_synthetic_mix_real_beta"
+    assert "summary_loyfer_mix_blood" in raw
     assert raw.get("summary_salas_epic_mix")
-    for method, stats in raw["summary_loyfer_loso_immune"].items():
+    assert raw.get("conclusions")
+    for method, stats in raw["summary_loyfer_mix_blood"].items():
         assert "rmse" in stats, method
         assert "rmse_ci95_low" in stats
         assert stats["rmse"] >= 0.0

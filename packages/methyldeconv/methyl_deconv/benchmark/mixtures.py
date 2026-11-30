@@ -35,7 +35,7 @@ def blood_like_weights(cell_types: List[str], rng: np.random.Generator) -> np.nd
 def cfdna_like_weights(cell_types: List[str], rng: np.random.Generator) -> np.ndarray:
     w = blood_like_weights(cell_types, rng) * 0.92
     for i, ct in enumerate(cell_types):
-        if ct in {"Liver-Hep", "Pancreas-Duct", "Colon-Ep"}:
+        if ct in {"Liver-Hep", "Pancreas-Alpha", "Colon-Ep", "Lung-Ep-Alveo"}:
             w[i] += 0.04
     s = float(w.sum())
     return w / s if s > 0 else np.full(len(cell_types), 1.0 / len(cell_types))

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+import urllib.error
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Sequence, Tuple, cast
@@ -18,8 +19,15 @@ from methyl_deconv.scripts.build_loyfer_atlas_basis import build_celfie, build_u
 
 from .loyfer_public import ensure_loyfer_built_atlas
 from .metrics import summarize_errors
+from .mixtures import SCENARIOS
 from .sample_h5 import build_sample_h5_from_markers
-from .wgbs_beta_io import fetch_file, read_beta_pair, uxm_cpg_signal
+from .wgbs_beta_io import (
+    MixedBetaFile,
+    build_mixed_beta_map,
+    fetch_file,
+    read_beta_pair,
+    uxm_cpg_signal,
+)
 
 GEO_INDEX = Path(__file__).resolve().parents[1] / "data" / "gse186458_sample_index.json"
 
@@ -28,6 +36,8 @@ GEO_INDEX = Path(__file__).resolve().parents[1] / "data" / "gse186458_sample_ind
 class LosoRow:
     regime: str
     bundle: str
+    scenario: str
+    mix_id: str
     holdout_gsm: str
     holdout_type: str
     method: str
@@ -107,10 +117,16 @@ def _apply_loso_to_atlas(
     return uxm_json, celfie_json
 
 
+def _read_observation(beta_source: Path | MixedBetaFile, cpg_index: int) -> Tuple[int, int]:
+    if isinstance(beta_source, MixedBetaFile):
+        return beta_source.read(cpg_index)
+    return read_beta_pair(beta_source, cpg_index)
+
+
 def _sample_h5_rows(
     op_by_id: Dict[str, Dict[str, Any]],
     uxm_basis,
-    beta_path: Path,
+    beta_source: Path | MixedBetaFile,
 ) -> List[Tuple[str, int, int, int]]:
     rows: List[Tuple[str, int, int, int]] = []
     for pid, pol, pos in zip(uxm_basis.probe_ids, uxm_basis.polarities, uxm_basis.positions):
@@ -118,9 +134,201 @@ def _sample_h5_rows(
         if m is None:
             continue
         cpg_i = _marker_cpg_index(m)
-        cov, mc = read_beta_pair(beta_path, cpg_i)
+        cov, mc = _read_observation(beta_source, cpg_i)
         uc = max(0, cov - mc)
         rows.append((str(m["chrom"]), int(pos), int(mc), int(uc)))
+    return rows
+
+
+def _marker_cpg_indices(op_by_id: Dict[str, Dict[str, Any]], basis) -> List[int]:
+    out: List[int] = []
+    for pid in basis.probe_ids:
+        m = op_by_id.get(str(pid))
+        if m is None:
+            continue
+        out.append(_marker_cpg_index(m))
+    return sorted(set(out))
+
+
+LOYFER_MIX_SCENARIOS: Dict[str, Tuple[str, str, str]] = {
+    "blood_like": ("immune", "tissue", "blood_like"),
+    "cfdna_like": ("plasma", "cfdna", "cfdna_like"),
+    "tissue_like": ("plasma", "tissue", "tissue_like"),
+}
+
+
+def _fetch_sample_beta(sample: Dict[str, Any], dest: Path) -> None:
+    if dest.is_file():
+        return
+    for key in ("beta_hg38_https", "beta_hg38_url"):
+        url = sample.get(key)
+        if not url:
+            continue
+        try:
+            fetch_file(str(url), dest, timeout=1800)
+            if dest.is_file():
+                return
+        except (urllib.error.HTTPError, urllib.error.URLError, OSError):
+            continue
+    raise RuntimeError(f"Unable to fetch beta for {sample.get('gsm')}")
+
+
+def _ensure_beta_files(
+    samples: Sequence[Dict[str, Any]],
+    cache_dir: Path,
+) -> None:
+    for s in samples:
+        bp = _beta_cache_path(cache_dir, s["gsm"])
+        _fetch_sample_beta(s, bp)
+
+
+def _loso_by_types(
+    by_type: Dict[str, List[Dict[str, Any]]],
+    *,
+    holdout_gsms: Sequence[str],
+) -> Dict[str, List[Dict[str, Any]]]:
+    hold = set(holdout_gsms)
+    return {
+        ct: [s for s in pool if s["gsm"] not in hold]
+        for ct, pool in by_type.items()
+    }
+
+
+def _run_mixture_holdout(
+    *,
+    cache_dir: Path,
+    bundle: str,
+    scenario: str,
+    analyte: str,
+    mix_id: str,
+    truth: np.ndarray,
+    holdout_gsms: Sequence[str],
+    mixed_beta: MixedBetaFile,
+    resolved,
+    cell_types: Sequence[str],
+    atlas_raw: Dict[str, Any],
+    uxm_basis,
+    celfie_basis,
+    op_by_id: Dict[str, Dict[str, Any]],
+    by_type: Dict[str, List[Dict[str, Any]]],
+    u_mask: np.ndarray,
+    runtime: CellDeconvRuntimeParams,
+) -> List[LosoRow]:
+    ref_by_type = _loso_by_types(by_type, holdout_gsms=holdout_gsms)
+    rows: List[LosoRow] = []
+    holdout_label = "+".join(sorted(holdout_gsms))
+
+    M_u = _loso_reference_columns(
+        op_by_id,
+        uxm_basis,
+        use_uxm_u=True,
+        by_type=ref_by_type,
+        cell_types=cell_types,
+        holdout_gsm="__none__",
+        cache_dir=cache_dir,
+    )
+    M_c = _loso_reference_columns(
+        op_by_id,
+        celfie_basis,
+        use_uxm_u=False,
+        by_type=ref_by_type,
+        cell_types=cell_types,
+        holdout_gsm="__none__",
+        cache_dir=cache_dir,
+    )
+
+    y_u = np.full(int(np.sum(u_mask)), np.nan, dtype=np.float64)
+    u_pids = [pid for pid, ok in zip(uxm_basis.probe_ids, u_mask) if ok]
+    for i, pid in enumerate(u_pids):
+        m = op_by_id.get(str(pid))
+        if m is None:
+            continue
+        cov, mc = _read_observation(mixed_beta, _marker_cpg_index(m))
+        if cov > 0:
+            y_u[i] = uxm_cpg_signal(cov, mc, "U")
+
+    M_u_only = M_u[u_mask]
+    obs_mask = np.isfinite(y_u)
+    t0 = time.perf_counter()
+    est_h = (
+        houseman_qp(M_u_only[obs_mask], y_u[obs_mask])
+        if int(np.sum(obs_mask)) >= len(cell_types)
+        else np.full(len(cell_types), np.nan)
+    )
+    rt_h = time.perf_counter() - t0
+    rows.append(
+        LosoRow(
+            regime="loyfer_synthetic_mix",
+            bundle=bundle,
+            scenario=scenario,
+            mix_id=mix_id,
+            holdout_gsm=holdout_label,
+            holdout_type=scenario,
+            method="houseman_loso_beta",
+            n_markers=int(np.sum(obs_mask)),
+            runtime_sec=float(rt_h),
+            metrics=summarize_errors(cell_types, truth, est_h),
+        )
+    )
+
+    sample_tmp = cache_dir / "samples" / mix_id.replace("/", "_")
+    build_sample_h5_from_markers(sample_tmp, _sample_h5_rows(op_by_id, uxm_basis, mixed_beta))
+
+    uxm_json, celfie_json = _apply_loso_to_atlas(
+        atlas_raw, uxm_basis, celfie_basis, M_u, M_c, cell_types
+    )
+    loso_dir = cache_dir / "loso_bases" / mix_id.replace("/", "_")
+    loso_dir.mkdir(parents=True, exist_ok=True)
+    uxm_path = loso_dir / "uxm.json"
+    celfie_path = loso_dir / "celfie.json"
+    uxm_path.write_text(json.dumps(uxm_json, indent=2), encoding="utf-8")
+    celfie_path.write_text(json.dumps(celfie_json, indent=2), encoding="utf-8")
+    uxm_loso = load_uxm_basis(uxm_path)
+    celfie_loso = load_celfie_basis(celfie_path)
+
+    t1 = time.perf_counter()
+    row_u = deconvolve_sample_uxm(sample_tmp, uxm_loso, runtime.model_copy(update={"method": "uxm"}))
+    est_u = np.array([row_u.get(ct, np.nan) for ct in uxm_basis.cell_types], dtype=np.float64)
+    rt_u = time.perf_counter() - t1
+    if row_u.get("qp_status") == "ok":
+        rows.append(
+            LosoRow(
+                regime="loyfer_synthetic_mix",
+                bundle=bundle,
+                scenario=scenario,
+                mix_id=mix_id,
+                holdout_gsm=holdout_label,
+                holdout_type=scenario,
+                method="uxm_cpg_fallback",
+                n_markers=int(row_u.get("n_markers_observed") or 0),
+                runtime_sec=float(rt_u),
+                metrics=summarize_errors(cell_types, truth, est_u),
+            )
+        )
+
+    t2 = time.perf_counter()
+    row_c = deconvolve_sample_celfie(
+        sample_tmp,
+        celfie_loso,
+        runtime.model_copy(update={"method": "celfie"}),
+    )
+    est_c = np.array([row_c.get(ct, np.nan) for ct in celfie_basis.cell_types], dtype=np.float64)
+    rt_c = time.perf_counter() - t2
+    if row_c.get("qp_status") == "ok":
+        rows.append(
+            LosoRow(
+                regime="loyfer_synthetic_mix",
+                bundle=bundle,
+                scenario=scenario,
+                mix_id=mix_id,
+                holdout_gsm=holdout_label,
+                holdout_type=scenario,
+                method="celfie_cpg_fallback",
+                n_markers=int(row_c.get("n_markers_observed") or 0),
+                runtime_sec=float(rt_c),
+                metrics=summarize_errors(cell_types, truth, est_c),
+            )
+        )
     return rows
 
 
@@ -144,15 +352,18 @@ def _loso_reference_columns(
         cpg_i = _marker_cpg_index(m)
         pol = str(m.get("polarity") or "U").upper()
         for j, ct in enumerate(cell_types):
-            pool = [s for s in by_type.get(ct, []) if s["gsm"] != holdout_gsm]
+            pool = (
+                by_type.get(ct, [])
+                if holdout_gsm == "__none__"
+                else [s for s in by_type.get(ct, []) if s["gsm"] != holdout_gsm]
+            )
             if not pool:
                 continue
             vals: List[float] = []
             for s in pool:
                 bp = _beta_cache_path(cache_dir, s["gsm"])
                 if not bp.is_file():
-                    url = s.get("beta_hg38_https") or s.get("beta_hg38_url")
-                    fetch_file(str(url), bp, timeout=1800)
+                    _fetch_sample_beta(s, bp)
                 cov, mc = read_beta_pair(bp, cpg_i)
                 if cov <= 0:
                     continue
@@ -172,137 +383,91 @@ def benchmark_loyfer_loso(
     bundle: str = "immune",
     max_per_type: int = 2,
     analyte: str = "tissue",
+    scenarios: Sequence[str] | None = None,
+    mixes_per_scenario: int = 4,
 ) -> List[LosoRow]:
-    resolved = ensure_loyfer_built_atlas(
-        dest=cache_dir / f"built_{bundle}", cache_dir=cache_dir / "source", subset=bundle
-    )
-    manifest_name = f"loyfer_built_atlas_{bundle}_v1.manifest.json"
-    manifest = json.loads((resolved.root / manifest_name).read_text(encoding="utf-8"))
-    cell_types = list(manifest.get("cell_types") or [])
-    atlas_raw = json.loads(resolved.operator_atlas.read_text(encoding="utf-8"))
-    uxm_basis = load_uxm_basis(resolved.uxm_basis)
-    celfie_basis = load_celfie_basis(resolved.celfie_basis)
-    op_by_id = _operator_by_id(resolved.operator_atlas)
-    u_mask = np.asarray([str(p).upper() == "U" for p in uxm_basis.polarities])
-
-    samples = _load_geo_index()
-    by_type = _group_samples(samples, cell_types)
-    cohort: List[Dict[str, Any]] = []
-    for ct in cell_types:
-        cohort.extend(by_type.get(ct, [])[: int(max_per_type)])
-
-    runtime = CellDeconvRuntimeParams(
-        method="uxm",
-        contexts=["CG"],
-        marker_min_coverage=1,
-        min_marker_fraction=0.25,
-        analyte=analyte,
-        celfie_include_unknown=False,
-    )
-    rows: List[LosoRow] = []
-    for hold in cohort:
-        bp = _beta_cache_path(cache_dir, hold["gsm"])
-        if not bp.is_file():
-            url = hold.get("beta_hg38_https") or hold.get("beta_hg38_url")
-            fetch_file(str(url), bp, timeout=1800)
-
-        truth = np.zeros(len(cell_types), dtype=np.float64)
-        if hold["atlas_type"] in cell_types:
-            truth[cell_types.index(hold["atlas_type"])] = 1.0
-
-        M_u = _loso_reference_columns(
-            op_by_id, uxm_basis, use_uxm_u=True, by_type=by_type, cell_types=cell_types,
-            holdout_gsm=hold["gsm"], cache_dir=cache_dir,
+    """Synthetic WGBS mixtures from held-out GEO samples (count-weighted)."""
+    selected = scenarios or tuple(LOYFER_MIX_SCENARIOS.keys())
+    all_rows: List[LosoRow] = []
+    rng = np.random.default_rng(2025)
+    for scenario in selected:
+        if scenario not in LOYFER_MIX_SCENARIOS:
+            continue
+        mix_bundle, mix_analyte, weight_key = LOYFER_MIX_SCENARIOS[scenario]
+        if bundle != "all" and mix_bundle != bundle:
+            continue
+        resolved = ensure_loyfer_built_atlas(
+            dest=cache_dir / f"built_{mix_bundle}",
+            cache_dir=cache_dir / "source",
+            subset=mix_bundle,
         )
-        M_c = _loso_reference_columns(
-            op_by_id, celfie_basis, use_uxm_u=False, by_type=by_type, cell_types=cell_types,
-            holdout_gsm=hold["gsm"], cache_dir=cache_dir,
-        )
+        manifest_name = f"loyfer_built_atlas_{mix_bundle}_v1.manifest.json"
+        manifest = json.loads((resolved.root / manifest_name).read_text(encoding="utf-8"))
+        cell_types = list(manifest.get("cell_types") or [])
+        atlas_raw = json.loads(resolved.operator_atlas.read_text(encoding="utf-8"))
+        uxm_basis = load_uxm_basis(resolved.uxm_basis)
+        celfie_basis = load_celfie_basis(resolved.celfie_basis)
+        op_by_id = _operator_by_id(resolved.operator_atlas)
+        u_mask = np.asarray([str(p).upper() == "U" for p in uxm_basis.polarities])
+        weight_fn = SCENARIOS[weight_key]
 
-        y_u = np.full(int(np.sum(u_mask)), np.nan, dtype=np.float64)
-        u_pids = [pid for pid, ok in zip(uxm_basis.probe_ids, u_mask) if ok]
-        for i, pid in enumerate(u_pids):
-            m = op_by_id.get(str(pid))
-            if m is None:
+        samples = _load_geo_index()
+        by_type = _group_samples(samples, cell_types)
+        cohort: List[Dict[str, Any]] = []
+        for ct in cell_types:
+            cohort.extend(by_type.get(ct, [])[: int(max_per_type)])
+        _ensure_beta_files(cohort, cache_dir)
+
+        runtime = CellDeconvRuntimeParams(
+            method="uxm",
+            contexts=["CG"],
+            marker_min_coverage=1,
+            min_marker_fraction=0.25,
+            analyte=mix_analyte if analyte == "tissue" else mix_analyte,
+            celfie_include_unknown=False,
+        )
+        cpg_markers = _marker_cpg_indices(op_by_id, uxm_basis)
+
+        for mix_idx in range(int(mixes_per_scenario)):
+            weights = weight_fn(cell_types, rng)
+            if float(np.nansum(weights)) <= 0:
                 continue
-            cov, mc = read_beta_pair(bp, _marker_cpg_index(m))
-            if cov > 0:
-                y_u[i] = uxm_cpg_signal(cov, mc, "U")
-
-        M_u_only = M_u[u_mask]
-        obs_mask = np.isfinite(y_u)
-        t0 = time.perf_counter()
-        est_h = (
-            houseman_qp(M_u_only[obs_mask], y_u[obs_mask])
-            if int(np.sum(obs_mask)) >= len(cell_types)
-            else np.full(len(cell_types), np.nan)
-        )
-        rt_h = time.perf_counter() - t0
-        rows.append(
-            LosoRow(
-                regime="loyfer_loso",
-                bundle=bundle,
-                holdout_gsm=hold["gsm"],
-                holdout_type=str(hold["atlas_type"]),
-                method="houseman_loso_beta",
-                n_markers=int(np.sum(obs_mask)),
-                runtime_sec=float(rt_h),
-                metrics=summarize_errors(cell_types, truth, est_h),
-            )
-        )
-
-        sample_tmp = cache_dir / "samples" / hold["gsm"]
-        build_sample_h5_from_markers(sample_tmp, _sample_h5_rows(op_by_id, uxm_basis, bp))
-
-        uxm_json, celfie_json = _apply_loso_to_atlas(
-            atlas_raw, uxm_basis, celfie_basis, M_u, M_c, cell_types
-        )
-        loso_dir = cache_dir / "loso_bases" / hold["gsm"]
-        loso_dir.mkdir(parents=True, exist_ok=True)
-        uxm_path = loso_dir / "uxm.json"
-        celfie_path = loso_dir / "celfie.json"
-        uxm_path.write_text(json.dumps(uxm_json, indent=2), encoding="utf-8")
-        celfie_path.write_text(json.dumps(celfie_json, indent=2), encoding="utf-8")
-        uxm_loso = load_uxm_basis(uxm_path)
-        celfie_loso = load_celfie_basis(celfie_path)
-
-        t1 = time.perf_counter()
-        row_u = deconvolve_sample_uxm(sample_tmp, uxm_loso, runtime.model_copy(update={"method": "uxm"}))
-        est_u = np.array([row_u.get(ct, np.nan) for ct in uxm_basis.cell_types], dtype=np.float64)
-        rt_u = time.perf_counter() - t1
-        if row_u.get("qp_status") == "ok":
-            rows.append(
-                LosoRow(
-                    regime="loyfer_loso",
-                    bundle=bundle,
-                    holdout_gsm=hold["gsm"],
-                    holdout_type=str(hold["atlas_type"]),
-                    method="uxm",
-                    n_markers=int(row_u.get("n_markers_observed") or 0),
-                    runtime_sec=float(rt_u),
-                    metrics=summarize_errors(cell_types, truth, est_u),
+            truth = np.asarray(weights, dtype=np.float64)
+            truth = truth / float(np.sum(truth))
+            sources: List[Tuple[Path, float]] = []
+            hold_gsms: List[str] = []
+            for j, ct in enumerate(cell_types):
+                if truth[j] < 0.02:
+                    continue
+                pool = by_type.get(ct, [])[: int(max_per_type)]
+                if not pool:
+                    continue
+                pick = pool[mix_idx % len(pool)]
+                hold_gsms.append(str(pick["gsm"]))
+                sources.append((_beta_cache_path(cache_dir, pick["gsm"]), float(truth[j])))
+            if len(sources) < 2:
+                continue
+            mixed = build_mixed_beta_map(sources, cpg_markers)
+            mix_id = f"{scenario}_{mix_idx:02d}"
+            all_rows.extend(
+                _run_mixture_holdout(
+                    cache_dir=cache_dir,
+                    bundle=mix_bundle,
+                    scenario=scenario,
+                    analyte=mix_analyte,
+                    mix_id=mix_id,
+                    truth=truth,
+                    holdout_gsms=hold_gsms,
+                    mixed_beta=mixed,
+                    resolved=resolved,
+                    cell_types=cell_types,
+                    atlas_raw=atlas_raw,
+                    uxm_basis=uxm_basis,
+                    celfie_basis=celfie_basis,
+                    op_by_id=op_by_id,
+                    by_type=by_type,
+                    u_mask=u_mask,
+                    runtime=runtime,
                 )
             )
-
-        t2 = time.perf_counter()
-        row_c = deconvolve_sample_celfie(
-            sample_tmp,
-            celfie_loso,
-            runtime.model_copy(update={"method": "celfie"}),
-        )
-        est_c = np.array([row_c.get(ct, np.nan) for ct in celfie_basis.cell_types], dtype=np.float64)
-        rt_c = time.perf_counter() - t2
-        if row_c.get("qp_status") == "ok":
-            rows.append(
-                LosoRow(
-                    regime="loyfer_loso",
-                    bundle=bundle,
-                    holdout_gsm=hold["gsm"],
-                    holdout_type=str(hold["atlas_type"]),
-                    method="celfie",
-                    n_markers=int(row_c.get("n_markers_observed") or 0),
-                    runtime_sec=float(rt_c),
-                    metrics=summarize_errors(cell_types, truth, est_c),
-                )
-            )
-    return rows
+    return all_rows
