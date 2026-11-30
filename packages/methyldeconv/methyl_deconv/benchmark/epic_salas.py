@@ -42,18 +42,20 @@ def _load_truth() -> Tuple[List[str], Dict[str, np.ndarray], Dict[str, str]]:
 
 def _column_map(header: Sequence[str]) -> Dict[str, Tuple[int, int]]:
     """Map array_well -> (methyl_col, unmethyl_col)."""
-    out: Dict[str, Tuple[int, int]] = {}
+    methyl: Dict[str, int] = {}
+    unmethyl: Dict[str, int] = {}
     for i, col in enumerate(header):
         if col.endswith(" Methylated signal"):
-            well = col.removesuffix(" Methylated signal")
-            out.setdefault(well, (None, None))  # type: ignore[misc]
-            m, u = out.get(well, (None, None))
-            out[well] = (i, u if u is not None else None)
+            methyl[col.removesuffix(" Methylated signal")] = i
         elif col.endswith(" Unmethylated signal"):
-            well = col.removesuffix(" Unmethylated signal")
-            m, u = out.get(well, (None, None))
-            out[well] = (m if m is not None else None, i)
-    return {w: pair for w, pair in out.items() if pair[0] is not None and pair[1] is not None}
+            unmethyl[col.removesuffix(" Unmethylated signal")] = i
+    out: Dict[str, Tuple[int, int]] = {}
+    for well in set(methyl) | set(unmethyl):
+        mi = methyl.get(well)
+        ui = unmethyl.get(well)
+        if mi is not None and ui is not None:
+            out[well] = (mi, ui)
+    return out
 
 
 def _parse_mix_betas(signals_gz: Path, probe_ids: Sequence[str], wells: Sequence[str]) -> Dict[str, Dict[str, float]]:

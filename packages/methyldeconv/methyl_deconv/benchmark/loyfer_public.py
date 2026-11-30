@@ -9,7 +9,7 @@ import shutil
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 CHECKSUM_PATH = DATA_DIR / "loyfer_public_checksums.json"
@@ -24,6 +24,14 @@ REFERENCE_FIXTURE = (
     / "reference_assets"
     / "loyfer-wgbs-atlas-immune-v1.json"
 )
+
+def _atlas_int_field(row: Dict[str, str], *keys: str) -> int:
+    for key in keys:
+        val = row.get(key)
+        if val not in (None, ""):
+            return int(val)
+    raise ValueError(f"atlas row missing integer field among {keys!r}")
+
 
 META_COLS = frozenset(
     {
@@ -130,8 +138,8 @@ def parse_atlas_u25_tsv(path: Path, *, cell_types: Optional[Sequence[str]] = Non
         row = dict(zip(header, parts))
         pol = str(row.get("direction") or "U").strip().upper()
         chrom = str(row["chr"]).replace("chr", "")
-        cpg_index = int(row.get("startCpG") or row.get("start"))
-        genomic_pos = int(row.get("start") or row.get("startCpG"))
+        cpg_index = _atlas_int_field(row, "startCpG", "start")
+        genomic_pos = _atlas_int_field(row, "start", "startCpG")
         signals = {}
         for ct in ct_cols:
             raw_val = row.get(ct, "")
@@ -210,13 +218,13 @@ class ResolvedLoyferAtlas:
 
 def load_built_manifest(path: Optional[Path] = None) -> Dict[str, Any]:
     p = path or BUILT_MANIFEST_PATH
-    return json.loads(p.read_text(encoding="utf-8"))
+    return cast(Dict[str, Any], json.loads(p.read_text(encoding="utf-8")))
 
 
 def load_reference_fixture() -> Dict[str, Any]:
     if not REFERENCE_FIXTURE.is_file():
         return {}
-    return json.loads(REFERENCE_FIXTURE.read_text(encoding="utf-8"))
+    return cast(Dict[str, Any], json.loads(REFERENCE_FIXTURE.read_text(encoding="utf-8")))
 
 
 def verify_built_atlas_dir(root: Path, *, manifest: Optional[Dict[str, Any]] = None) -> bool:

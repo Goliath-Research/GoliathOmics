@@ -6,7 +6,7 @@ import json
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Sequence, Tuple, cast
 
 import numpy as np
 
@@ -36,8 +36,18 @@ class LosoRow:
     metrics: Dict[str, float]
 
 
+def _marker_cpg_index(marker: Dict[str, Any]) -> int:
+    raw = marker.get("cpg_index")
+    if raw is None:
+        raw = marker.get("pos")
+    if raw is None:
+        raise ValueError("marker missing cpg_index and pos")
+    return int(raw)
+
+
 def _load_geo_index() -> List[Dict[str, Any]]:
-    return json.loads(GEO_INDEX.read_text(encoding="utf-8"))["samples"]
+    raw = cast(Dict[str, Any], json.loads(GEO_INDEX.read_text(encoding="utf-8")))
+    return cast(List[Dict[str, Any]], raw["samples"])
 
 
 def _group_samples(samples: Sequence[Dict[str, Any]], cell_types: Sequence[str]) -> Dict[str, List[Dict[str, Any]]]:
@@ -107,7 +117,7 @@ def _sample_h5_rows(
         m = op_by_id.get(str(pid))
         if m is None:
             continue
-        cpg_i = int(m.get("cpg_index") or m.get("pos"))
+        cpg_i = _marker_cpg_index(m)
         cov, mc = read_beta_pair(beta_path, cpg_i)
         uc = max(0, cov - mc)
         rows.append((str(m["chrom"]), int(pos), int(mc), int(uc)))
@@ -131,7 +141,7 @@ def _loso_reference_columns(
         m = op_by_id.get(str(pid))
         if m is None:
             continue
-        cpg_i = int(m.get("cpg_index") or m.get("pos"))
+        cpg_i = _marker_cpg_index(m)
         pol = str(m.get("polarity") or "U").upper()
         for j, ct in enumerate(cell_types):
             pool = [s for s in by_type.get(ct, []) if s["gsm"] != holdout_gsm]
@@ -215,7 +225,7 @@ def benchmark_loyfer_loso(
             m = op_by_id.get(str(pid))
             if m is None:
                 continue
-            cov, mc = read_beta_pair(bp, int(m.get("cpg_index") or m.get("pos")))
+            cov, mc = read_beta_pair(bp, _marker_cpg_index(m))
             if cov > 0:
                 y_u[i] = uxm_cpg_signal(cov, mc, "U")
 
