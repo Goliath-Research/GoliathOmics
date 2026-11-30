@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 
-from .epic_salas import EpicRow, benchmark_epic_mixtures, benchmark_epic_purified
+from .epic_salas import EpicRow, benchmark_epic_all, benchmark_epic_purified
 from .loyfer_loso import LosoRow, benchmark_loyfer_loso
 from .loyfer_public import load_built_manifest
 from .metrics import mean_with_ci95
@@ -124,7 +124,7 @@ def summary_by_method(
 
 def conclusions_table(rows: Sequence[BenchmarkRow]) -> List[Dict[str, str]]:
     """Guarded method recommendations from snapshot summaries (not clinical)."""
-    epic = summary_by_method(rows, regime="salas_epic_mix")
+    epic = summary_by_method(rows, regime="salas_epic_mix_noob")
     blood = summary_by_method(rows, regime="loyfer_synthetic_mix", scenario="blood_like")
     cfdna = summary_by_method(rows, regime="loyfer_synthetic_mix", scenario="cfdna_like")
     tissue = summary_by_method(rows, regime="loyfer_synthetic_mix", scenario="tissue_like")
@@ -148,8 +148,8 @@ def conclusions_table(rows: Sequence[BenchmarkRow]) -> List[Dict[str, str]]:
         {
             "sample_type": "buffy_coat_epic",
             "recommended_method": _pick(epic),
-            "evidence": "Salas GSE110554 artificial mixes (12); DNA-weight truth; raw M/(M+M) betas vs IDOL basis.",
-            "uncertainty": "Compare houseman vs hitimed pearson_ci in summary_salas_epic_mix; purified sanity in salas_epic_purified.",
+            "evidence": "Salas GSE110554 artificial mixes (12); DNA-weight truth from FlowSorted.Blood.EPIC colData; noob betas vs IDOL (primary); raw in summary_salas_epic_mix_raw.",
+            "uncertainty": "Compare houseman vs hitimed pearson_ci in summary_salas_epic_mix_noob; purified sanity in salas_epic_purified.",
         },
         {
             "sample_type": "wgb_s_blood_tissue",
@@ -192,8 +192,8 @@ def run_full_benchmark(
         )
     )
     if run_epic:
-        rows.extend(_rows_from_epic(benchmark_epic_mixtures(cache_dir)))
-        rows.extend(_rows_from_epic(benchmark_epic_purified(cache_dir)))
+        rows.extend(_rows_from_epic(benchmark_epic_all(cache_dir)))
+        rows.extend(_rows_from_epic(benchmark_epic_purified(cache_dir, beta_mode="noob")))
 
     immune_manifest = load_built_manifest()
     return {
@@ -212,7 +212,8 @@ def run_full_benchmark(
         "summary_loyfer_mix_tissue": summary_by_method(
             rows, regime="loyfer_synthetic_mix", scenario="tissue_like"
         ),
-        "summary_salas_epic_mix": summary_by_method(rows, regime="salas_epic_mix"),
-        "summary_salas_epic_purified": summary_by_method(rows, regime="salas_epic_purified"),
+        "summary_salas_epic_mix_raw": summary_by_method(rows, regime="salas_epic_mix_raw"),
+        "summary_salas_epic_mix_noob": summary_by_method(rows, regime="salas_epic_mix_noob"),
+        "summary_salas_epic_purified": summary_by_method(rows, regime="salas_epic_purified_noob"),
         "conclusions": conclusions_table(rows),
     }

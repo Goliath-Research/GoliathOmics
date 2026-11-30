@@ -272,6 +272,11 @@ def _run_mixture_holdout(
     )
 
     sample_tmp = cache_dir / "samples" / mix_id.replace("/", "_")
+    if sample_tmp.is_dir():
+        for child in sample_tmp.iterdir():
+            child.unlink(missing_ok=True)
+    else:
+        sample_tmp.mkdir(parents=True, exist_ok=True)
     build_sample_h5_from_markers(sample_tmp, _sample_h5_rows(op_by_id, uxm_basis, mixed_beta))
 
     uxm_json, celfie_json = _apply_loso_to_atlas(
@@ -429,24 +434,32 @@ def benchmark_loyfer_loso(
         cpg_markers = _marker_cpg_indices(op_by_id, uxm_basis)
 
         for mix_idx in range(int(mixes_per_scenario)):
-            weights = weight_fn(cell_types, rng)
-            if float(np.nansum(weights)) <= 0:
+            weights = np.asarray(weight_fn(cell_types, rng), dtype=np.float64)
+            for j, ct in enumerate(cell_types):
+                if not by_type.get(ct, []):
+                    weights[j] = 0.0
+            if float(np.sum(weights)) <= 0:
                 continue
-            truth = np.asarray(weights, dtype=np.float64)
-            truth = truth / float(np.sum(truth))
+            weights = weights / float(np.sum(weights))
+            truth = np.zeros(len(cell_types), dtype=np.float64)
             sources: List[Tuple[Path, float]] = []
             hold_gsms: List[str] = []
             for j, ct in enumerate(cell_types):
-                if truth[j] < 0.02:
+                if weights[j] < 0.02:
                     continue
                 pool = by_type.get(ct, [])[: int(max_per_type)]
                 if not pool:
                     continue
                 pick = pool[mix_idx % len(pool)]
                 hold_gsms.append(str(pick["gsm"]))
-                sources.append((_beta_cache_path(cache_dir, pick["gsm"]), float(truth[j])))
+                w = float(weights[j])
+                sources.append((_beta_cache_path(cache_dir, pick["gsm"]), w))
+                truth[j] = w
             if len(sources) < 2:
                 continue
+            tw = float(np.sum(truth))
+            if tw > 0:
+                truth = truth / tw
             mixed = build_mixed_beta_map(sources, cpg_markers)
             mix_id = f"{scenario}_{mix_idx:02d}"
             all_rows.extend(

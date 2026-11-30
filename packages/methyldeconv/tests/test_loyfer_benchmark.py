@@ -18,7 +18,7 @@ def test_benchmark_snapshot_structure() -> None:
     raw = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     assert raw.get("methodology") == "loyfer_synthetic_mix_real_beta"
     assert "summary_loyfer_mix_blood" in raw
-    assert raw.get("summary_salas_epic_mix")
+    assert raw.get("summary_salas_epic_mix_noob")
     assert raw.get("conclusions")
     for method, stats in raw["summary_loyfer_mix_blood"].items():
         assert "rmse" in stats, method

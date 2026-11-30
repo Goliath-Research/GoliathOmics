@@ -1,7 +1,6 @@
 {
   "gse": "GSE110554",
-  "citation": "Salas et al. 2018 Genome Biology; FlowSorted.Blood.EPIC Bioconductor vignette (GEO terms apply)",
-  "license_note": "DNA-weight proportions for artificial MIX samples (equal-allocation set MIX_1..MIX_6) transcribed from the published FlowSorted.Blood.EPIC vignette; full set of 12 mixtures requires R colData$normalmix or paper Table S1. Method B (MIX_7\u2013MIX_12) proportions are blood-skewed Dirichlet placeholders until colData$normalmix export replaces them.",
+  "citation": "Salas et al. 2018; FlowSorted.Blood.EPIC ExperimentHub EH1136",
   "cell_type_order": [
     "CD8T",
     "CD4T",
@@ -10,117 +9,246 @@
     "Mono",
     "Neu"
   ],
-  "mixtures_by_vignette_id": {
-    "MIX_1": [
-      0.1915,
-      0.0704,
-      0.1517,
-      0.1906,
-      0.1907,
-      0.2114
+  "mixtures_by_geo_title": {
+    "A2 mix": [
+      0.19,
+      0.07,
+      0.15,
+      0.19,
+      0.19,
+      0.21
     ],
-    "MIX_2": [
-      0.0464,
-      0.1757,
-      0.0181,
-      0.0444,
-      0.0584,
-      0.6699
+    "B6 mix": [
+      0.04,
+      0.15,
+      0.02,
+      0.04,
+      0.05,
+      0.7
     ],
-    "MIX_3": [
-      0.0672,
-      0.101,
-      0.0047,
-      0.0225,
-      0.1093,
-      0.7034
+    "B3 mix": [
+      0.06,
+      0.09,
+      0.0,
+      0.02,
+      0.1,
+      0.73
     ],
-    "MIX_4": [
-      0.121,
-      0.1778,
-      0.0201,
-      0.0168,
-      0.0765,
-      0.6032
+    "B2 mix": [
+      0.11,
+      0.16,
+      0.02,
+      0.01,
+      0.07,
+      0.63
     ],
-    "MIX_5": [
-      0.2893,
-      0.1599,
-      0.1526,
-      0.072,
-      0.2233,
-      0.112
+    "A4 mix": [
+      0.29,
+      0.16,
+      0.15,
+      0.07,
+      0.22,
+      0.11
     ],
-    "MIX_6": [
-      0.0963,
-      0.1573,
-      0.027,
-      0.0245,
-      0.0706,
-      0.6401
+    "B4 mix": [
+      0.08,
+      0.14,
+      0.03,
+      0.02,
+      0.06,
+      0.67
     ],
-    "MIX_7": [
-      0.08912711915787287,
-      0.1337944777447935,
-      0.06138437382593902,
-      0.025259920934870447,
-      0.09156547665898339,
-      0.5988686316775409
+    "A3 mix": [
+      0.33,
+      0.06,
+      0.11,
+      0.08,
+      0.19,
+      0.23
     ],
-    "MIX_8": [
-      0.022547269952944912,
-      0.19337211515106986,
-      0.021750706645411493,
-      0.05577502535310367,
-      0.13435051687252164,
-      0.5722043660249484
+    "B5 mix": [
+      0.05,
+      0.12,
+      0.07,
+      0.06,
+      0.04,
+      0.66
     ],
-    "MIX_9": [
-      0.007528550195251242,
-      0.0992755566044898,
-      0.10989683261786039,
-      0.03330877011853885,
-      0.08896669883664184,
-      0.6610235916272177
+    "B1 mix": [
+      0.02,
+      0.13,
+      0.04,
+      0.01,
+      0.05,
+      0.75
     ],
-    "MIX_10": [
-      0.07743932399803156,
-      0.15451590690745365,
-      0.0639784252190908,
-      0.05911242797408094,
-      0.06545383583965501,
-      0.5795000800616881
+    "A5 mix": [
+      0.2,
+      0.11,
+      0.22,
+      0.2,
+      0.1,
+      0.17
     ],
-    "MIX_11": [
-      0.01985779664463472,
-      0.14269539848332236,
-      0.1000467695107481,
-      0.051564021342216076,
-      0.15449533774747232,
-      0.5313406762716063
+    "A6 mix": [
+      0.13,
+      0.18,
+      0.15,
+      0.26,
+      0.22,
+      0.06
     ],
-    "MIX_12": [
-      0.030211768481691607,
-      0.24366427515939454,
-      0.0030548270892411054,
-      0.05316158877987898,
-      0.13149219942954896,
-      0.5384153410602448
+    "A1 mix": [
+      0.11,
+      0.13,
+      0.12,
+      0.16,
+      0.23,
+      0.25
     ]
   },
-  "mixtures_by_geo_title": {
-    "A1 mix": "MIX_1",
-    "A2 mix": "MIX_2",
-    "A3 mix": "MIX_3",
-    "A4 mix": "MIX_4",
-    "A5 mix": "MIX_5",
-    "A6 mix": "MIX_6",
-    "B1 mix": "MIX_7",
-    "B2 mix": "MIX_8",
-    "B3 mix": "MIX_9",
-    "B4 mix": "MIX_10",
-    "B5 mix": "MIX_11",
-    "B6 mix": "MIX_12"
+  "mixtures_by_vignette_id": {
+    "MIX_1": [
+      0.19,
+      0.07,
+      0.15,
+      0.19,
+      0.19,
+      0.21
+    ],
+    "MIX_2": [
+      0.04,
+      0.15,
+      0.02,
+      0.04,
+      0.05,
+      0.7
+    ],
+    "MIX_3": [
+      0.06,
+      0.09,
+      0.0,
+      0.02,
+      0.1,
+      0.73
+    ],
+    "MIX_4": [
+      0.11,
+      0.16,
+      0.02,
+      0.01,
+      0.07,
+      0.63
+    ],
+    "MIX_5": [
+      0.29,
+      0.16,
+      0.15,
+      0.07,
+      0.22,
+      0.11
+    ],
+    "MIX_6": [
+      0.08,
+      0.14,
+      0.03,
+      0.02,
+      0.06,
+      0.67
+    ],
+    "MIX_7": [
+      0.33,
+      0.06,
+      0.11,
+      0.08,
+      0.19,
+      0.23
+    ],
+    "MIX_8": [
+      0.05,
+      0.12,
+      0.07,
+      0.06,
+      0.04,
+      0.66
+    ],
+    "MIX_9": [
+      0.02,
+      0.13,
+      0.04,
+      0.01,
+      0.05,
+      0.75
+    ],
+    "MIX_10": [
+      0.2,
+      0.11,
+      0.22,
+      0.2,
+      0.1,
+      0.17
+    ],
+    "MIX_11": [
+      0.13,
+      0.18,
+      0.15,
+      0.26,
+      0.22,
+      0.06
+    ],
+    "MIX_12": [
+      0.11,
+      0.13,
+      0.12,
+      0.16,
+      0.23,
+      0.25
+    ]
   },
-  "signals_url": "https://www.ncbi.nlm.nih.gov/geo/download/?acc=GSE110554&format=file&file=GSE110554_signals.txt.gz"
+  "array_well_by_geo_title": {
+    "A2 mix": "201868590193_R01C01",
+    "B6 mix": "201868590243_R02C01",
+    "B3 mix": "201868590267_R01C01",
+    "B2 mix": "201868590267_R05C01",
+    "A4 mix": "201869680008_R01C01",
+    "B4 mix": "201869680008_R03C01",
+    "A3 mix": "201869680008_R06C01",
+    "B5 mix": "201869680030_R03C01",
+    "B1 mix": "201869680030_R07C01",
+    "A5 mix": "201870610056_R01C01",
+    "A6 mix": "201870610056_R03C01",
+    "A1 mix": "201870610111_R03C01"
+  },
+  "mixture_sources": {
+    "A2 mix": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "MIX_1": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "B6 mix": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "MIX_2": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "B3 mix": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "MIX_3": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "B2 mix": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "MIX_4": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "A4 mix": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "MIX_5": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "B4 mix": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "MIX_6": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "A3 mix": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "MIX_7": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "B5 mix": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "MIX_8": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "B1 mix": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "MIX_9": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "A5 mix": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "MIX_10": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "A6 mix": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "MIX_11": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "A1 mix": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)",
+    "MIX_12": "FlowSorted.Blood.EPIC::pData columns CD8T,CD4T,NK,Bcell,Mono,Neu (percent/100)"
+  },
+  "provenance": {
+    "primary": "FlowSorted.Blood.EPIC ExperimentHub EH1136 colData DNA-weight %",
+    "r_export_script": "export_flowsorted_truth.R"
+  },
+  "signals_url": "https://www.ncbi.nlm.nih.gov/geo/download/?acc=GSE110554&format=file&file=GSE110554_signals.txt.gz",
+  "noob_betas_path": "GSE110554_noob_betas_idol.tsv.gz"
 }

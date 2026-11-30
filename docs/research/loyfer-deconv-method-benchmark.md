@@ -2,7 +2,7 @@
 
 Snapshot: [`packages/methyldeconv/methyl_deconv/data/benchmark_loyfer_v1.snapshot.json`](../../packages/methyldeconv/methyl_deconv/data/benchmark_loyfer_v1.snapshot.json).
 
-Regenerate (downloads GEO data; not run in CI by default):
+Regenerate (downloads GEO `hg38.beta` ~57 MiB per sample; not run in CI by default):
 
 ```bash
 PYTHONPATH=packages/methyldeconv:packages/methylutils \
@@ -13,28 +13,37 @@ PYTHONPATH=packages/methyldeconv:packages/methylutils \
   --output-json packages/methyldeconv/methyl_deconv/data/benchmark_loyfer_v1.snapshot.json
 ```
 
+**VM footprint (regenerate):** ~40 GEO betas × ~58 MB ≈ 2.3 GB disk; peak RAM ≈ 8 GB during UXM/CelFiE H5 builds; wall time ~45–90 min on a typical cloud agent (HTTPS download + 9 synthetic mixes × 3 methods).
+
+Refresh Salas truths / noob betas (requires R + minfi + ExperimentHub `FlowSorted.Blood.EPIC` RDA, ~357 MB):
+
+```bash
+Rscript packages/methyldeconv/methyl_deconv/scripts/r/export_flowsorted_truth.R /path/FsBlood_EPIC.rda /tmp/flowsorted_normalmix.json
+python3 -m methyl_deconv.scripts.export_flowsorted_epic_reference --rda /path/FsBlood_EPIC.rda
+```
+
 ## Methodology
 
 | Regime | Reference | Ground truth | Methods |
 |--------|-----------|--------------|---------|
 | `loyfer_synthetic_mix` | Empirical UXM/CelFiE marker columns from **other** GSE186458 donors (LOSO); held-out donors combined as DNA-weighted **count mixtures** | Known mixture weights per scenario | `houseman_loso_beta`, `uxm_cpg_fallback`, `celfie_cpg_fallback` (production paths on CpG H5, not fragment PAT) |
-| `salas_epic_mix` | Packaged IDOL + HiTIMED buffy tree | Salas et al. 2018 DNA-weight fractions for **all 12** mixes (A1–A6, B1–B6) | `houseman`, `hitimed` on raw `M/(M+U)` betas from `GSE110554_signals.txt.gz` |
-| `salas_epic_purified` | Same IDOL basis | One-hot FACS labels from `gse110554_reference_manifest.json` | `houseman` sanity (max fraction ≥ 0.75) |
+| `salas_epic_mix_raw` / `salas_epic_mix_noob` | Packaged IDOL + HiTIMED buffy tree | Salas et al. 2018 DNA-weight fractions for **all 12** mixes from `FlowSorted.Blood.EPIC` colData | `houseman`, `hitimed` on raw `M/(M+U)` vs **preprocessNoob** betas (`GSE110554_noob_betas_idol.tsv.gz`) |
+| `salas_epic_purified_noob` | Same IDOL basis | One-hot FACS labels from `gse110554_reference_manifest.json` | `houseman` sanity (max fraction ≥ 0.75) |
 
 Scenarios: `blood_like` (immune bundle), `cfdna_like` (plasma-v1 bundle, `analyte=cfdna`), `tissue_like` (plasma bundle, tissue weights).
 
 ### Data licenses
 
-- **GSE186458** (Loyfer Nature 2023): NCBI GEO terms; per-sample `hg38.beta` via HTTPS (`gse186458_sample_index.json`).
-- **GSE110554** (Salas Genome Biology 2018): GEO terms; truths in `flowsorted_epic_mixture_truth_v1.json` (MIX_1–MIX_6 from vignette; MIX_7–MIX_12 method B placeholders until `colData$normalmix` export).
+- **GSE186458** (Loyfer Nature 2023): NCBI GEO terms; per-sample `hg38.beta` via HTTPS (`gse186458_sample_index.json`; FTP fallback in code).
+- **GSE110554** (Salas Genome Biology 2018): GEO terms; truths in `flowsorted_epic_mixture_truth_v1.json` (primary source recorded per mix; `tests/test_epic_truth_provenance.py` enforces non-empty `mixture_sources`).
 
 ## Conclusions table (committed snapshot)
 
-The snapshot JSON includes a `conclusions` array with guarded recommendations per sample type. **Always read `*_ci95_*` fields** before choosing a method in production.
+The snapshot JSON includes a `conclusions` array with guarded recommendations per sample type. **Always read `*_ci95_*` fields** before choosing a method in production. EPIC comparisons in `conclusions` use **noob** summaries (`summary_salas_epic_mix_noob`).
 
 | Sample type | Typical recommendation (this snapshot) | Evidence | Uncertainty |
 |-------------|----------------------------------------|----------|-------------|
-| Buffy EPIC (array) | Compare `houseman` vs `hitimed` via `summary_salas_epic_mix` pearson CIs | 12 Salas mixes + purified sanity | Raw signals vs minfi/noob in published IDOL rebuild |
+| Buffy EPIC (array) | Compare `houseman` vs `hitimed` via `summary_salas_epic_mix_noob` pearson CIs | 12 Salas mixes + purified sanity | Raw vs noob in `summary_salas_epic_mix_raw` |
 | WGBS blood-like | `houseman_loso_beta` when pearson CI beats UXM/CelFiE | Synthetic Loyfer immune mixtures | UXM/CelFiE are CpG-fallback only here |
 | WGBS cfDNA-like | Same; use plasma-v1 bundle rows | `cfdna_like` scenario | GEO cohort lacks some plasma atlas types |
 | WGBS tissue-like | Same; plasma bundle tissue weights | `tissue_like` scenario | Not comparable to EPIC |

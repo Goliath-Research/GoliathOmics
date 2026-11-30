@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+import shutil
+import subprocess
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -17,19 +20,60 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def fetch_file(url: str, dest: Path, *, timeout: int = 600) -> Path:
+def _fetch_with_curl(url: str, dest: Path, *, timeout: int) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.is_file() and dest.stat().st_size > 0:
-        return dest
+    tmp = dest.with_suffix(dest.suffix + ".part")
+    cmd = [
+        "curl",
+        "-fsSL",
+        "--retry",
+        "5",
+        "--retry-delay",
+        "3",
+        "-A",
+        "GoliathOmics-methyldeconv-benchmark/1.0",
+        "-m",
+        str(int(timeout)),
+        "-o",
+        str(tmp),
+        url,
+    ]
+    subprocess.run(cmd, check=True)
+    if tmp.stat().st_size <= 0:
+        tmp.unlink(missing_ok=True)
+        raise OSError(f"curl downloaded empty file from {url}")
+    tmp.replace(dest)
+
+
+def fetch_file(url: str, dest: Path, *, timeout: int = 600, attempts: int = 4) -> Path:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.is_file():
+        if dest.stat().st_size > 0:
+            return dest
+        dest.unlink(missing_ok=True)
     headers = {"User-Agent": "GoliathOmics-methyldeconv-benchmark/1.0"}
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp, dest.open("wb") as out:
-        while True:
-            chunk = resp.read(1 << 20)
-            if not chunk:
-                break
-            out.write(chunk)
-    return dest
+    last_err: BaseException | None = None
+    for attempt in range(int(attempts)):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=timeout) as resp, dest.open("wb") as out:
+                shutil.copyfileobj(resp, out, length=1 << 20)
+            if dest.stat().st_size > 0:
+                return dest
+            dest.unlink(missing_ok=True)
+        except (urllib.error.HTTPError, urllib.error.URLError, OSError, TimeoutError) as exc:
+            last_err = exc
+            dest.unlink(missing_ok=True)
+            time.sleep(min(30, 2**attempt))
+    try:
+        _fetch_with_curl(url, dest, timeout=timeout)
+        return dest
+    except (OSError, subprocess.CalledProcessError) as exc:
+        last_err = exc
+    dest.unlink(missing_ok=True)
+    if last_err is not None:
+        raise last_err
+    raise OSError(f"fetch failed for {url}")
 
 
 def read_beta_pair(beta_path: Path, cpg_index: int) -> Tuple[int, int]:

@@ -18,13 +18,17 @@ def write_methyl_h5(
     uC: np.ndarray,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.unlink(missing_ok=True)
     tnc = np.zeros(len(positions), dtype=np.uint8)
-    with h5py.File(path, "w") as f:
+    with h5py.File(tmp, "w") as f:
         g = f.create_group("methylation_data")
         g.create_dataset("pos", data=positions.astype(np.uint32))
         g.create_dataset("mC", data=mC.astype(np.uint32))
         g.create_dataset("uC", data=uC.astype(np.uint32))
         g.create_dataset("tnc", data=tnc)
+    tmp.replace(path)
 
 
 def build_sample_h5_from_markers(
