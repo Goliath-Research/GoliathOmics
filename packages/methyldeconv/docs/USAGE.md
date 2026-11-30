@@ -33,6 +33,8 @@ Missing `contexts` / `marker_min_coverage` / `min_marker_fraction` raises when b
 
 ## Operator-supplied Loyfer / Moss atlases
 
+Prebuilt immune bundle (QNAP inventory + public rebuild fallback): see [LOYFER_ATLAS_REFERENCE.md](./LOYFER_ATLAS_REFERENCE.md).
+
 Workers never fabricate atlas reference values. Build basis JSON offline from a published export:
 
 ```bash

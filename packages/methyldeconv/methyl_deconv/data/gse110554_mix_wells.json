@@ -1,0 +1,14 @@
+[
+  {"gsm": "GSM2998026", "title": "A2 mix", "well": "201868590193_R01C01", "method": "A"},
+  {"gsm": "GSM2998044", "title": "B6 mix", "well": "201868590243_R02C01", "method": "B"},
+  {"gsm": "GSM2998063", "title": "B3 mix", "well": "201868590267_R01C01", "method": "B"},
+  {"gsm": "GSM2998066", "title": "B2 mix", "well": "201868590267_R05C01", "method": "B"},
+  {"gsm": "GSM2998078", "title": "A4 mix", "well": "201869680008_R01C01", "method": "A"},
+  {"gsm": "GSM2998082", "title": "B4 mix", "well": "201869680008_R03C01", "method": "B"},
+  {"gsm": "GSM2998084", "title": "A3 mix", "well": "201869680008_R06C01", "method": "A"},
+  {"gsm": "GSM2998103", "title": "B5 mix", "well": "201869680030_R03C01", "method": "B"},
+  {"gsm": "GSM2998109", "title": "B1 mix", "well": "201869680030_R07C01", "method": "B"},
+  {"gsm": "GSM2998113", "title": "A5 mix", "well": "201870610056_R01C01", "method": "A"},
+  {"gsm": "GSM2998119", "title": "A6 mix", "well": "201870610056_R03C01", "method": "A"},
+  {"gsm": "GSM2998137", "title": "A1 mix", "well": "201870610111_R03C01", "method": "A"}
+]
