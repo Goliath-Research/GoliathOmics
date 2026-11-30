@@ -13,7 +13,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 CHECKSUM_PATH = DATA_DIR / "loyfer_public_checksums.json"
-BUILT_MANIFEST_PATH = DATA_DIR / "loyfer_built_atlas_immune_v1.manifest.json"
+BUILT_MANIFEST_IMMUNE = DATA_DIR / "loyfer_built_atlas_immune_v1.manifest.json"
+BUILT_MANIFEST_PLASMA = DATA_DIR / "loyfer_built_atlas_plasma_v1.manifest.json"
+BUILT_MANIFEST_PATH = BUILT_MANIFEST_IMMUNE
 REFERENCE_FIXTURE = (
     Path(__file__).resolve().parents[4]
     / "workflow_engine"
@@ -43,6 +45,21 @@ BLOOD_IMMUNE_TYPES = (
     "Blood-Mono+Macro",
     "Blood-Granul",
     "Eryth-prog",
+)
+
+PLASMA_CFDA_TYPES = (
+    "Blood-Granul",
+    "Blood-Mono+Macro",
+    "Blood-T",
+    "Blood-B",
+    "Blood-NK",
+    "Eryth-prog",
+    "Megakaryocytes",
+    "Liver-Hep",
+    "Endothel",
+    "Lung-Ep-Alveo",
+    "Colon-Ep",
+    "Pancreas-Alpha",
 )
 
 
@@ -113,7 +130,8 @@ def parse_atlas_u25_tsv(path: Path, *, cell_types: Optional[Sequence[str]] = Non
         row = dict(zip(header, parts))
         pol = str(row.get("direction") or "U").strip().upper()
         chrom = str(row["chr"]).replace("chr", "")
-        pos = int(row.get("startCpG") or row.get("start"))
+        cpg_index = int(row.get("startCpG") or row.get("start"))
+        genomic_pos = int(row.get("start") or row.get("startCpG"))
         signals = {}
         for ct in ct_cols:
             raw_val = row.get(ct, "")
@@ -121,12 +139,13 @@ def parse_atlas_u25_tsv(path: Path, *, cell_types: Optional[Sequence[str]] = Non
                 signals[ct] = float("nan")
             else:
                 signals[ct] = float(raw_val)
-        mid = str(row.get("name") or f"{chrom}:{pos}")
+        mid = str(row.get("name") or f"{chrom}:{genomic_pos}")
         markers.append(
             {
                 "marker_id": mid,
                 "chrom": chrom,
-                "pos": pos,
+                "pos": genomic_pos,
+                "cpg_index": cpg_index,
                 "context": "CG",
                 "polarity": pol,
                 "signals": signals,
@@ -138,7 +157,8 @@ def parse_atlas_u25_tsv(path: Path, *, cell_types: Optional[Sequence[str]] = Non
                 {
                     "marker_id": f"{mid}_M",
                     "chrom": chrom,
-                    "pos": pos,
+                    "pos": genomic_pos,
+                    "cpg_index": cpg_index,
                     "context": "CG",
                     "polarity": "M",
                     "signals": {ct: float(1.0 - signals[ct]) for ct in ct_cols},
@@ -158,6 +178,10 @@ def immune_subset_cell_types() -> Tuple[str, ...]:
     return BLOOD_IMMUNE_TYPES
 
 
+def plasma_cfdna_subset_cell_types() -> Tuple[str, ...]:
+    return PLASMA_CFDA_TYPES
+
+
 def write_operator_atlas_json(atlas: Dict[str, Any], path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(atlas, indent=2), encoding="utf-8")
@@ -169,8 +193,8 @@ def work_root() -> Path:
     return Path(root)
 
 
-def provisioned_atlas_dir() -> Path:
-    manifest = load_built_manifest()
+def provisioned_atlas_dir(subset: str = "immune") -> Path:
+    manifest = load_built_manifest(_manifest_path_for_subset(subset))
     template = str(manifest.get("provisioned_dest_root") or "")
     return Path(template.replace("{work_root}", str(work_root())))
 
@@ -198,7 +222,8 @@ def load_reference_fixture() -> Dict[str, Any]:
 def verify_built_atlas_dir(root: Path, *, manifest: Optional[Dict[str, Any]] = None) -> bool:
     manifest = manifest or load_built_manifest()
     files = manifest.get("files") or {}
-    manifest_on_disk = root / "loyfer_built_atlas_immune_v1.manifest.json"
+    manifest_name = str(manifest.get("manifest_filename") or BUILT_MANIFEST_IMMUNE.name)
+    manifest_on_disk = root / manifest_name
     if not manifest_on_disk.is_file():
         return False
     for name, spec in files.items():
@@ -211,8 +236,10 @@ def verify_built_atlas_dir(root: Path, *, manifest: Optional[Dict[str, Any]] = N
     return True
 
 
-def _write_bundle_manifest(root: Path) -> None:
-    shutil.copy2(BUILT_MANIFEST_PATH, root / BUILT_MANIFEST_PATH.name)
+def _manifest_path_for_subset(subset: str) -> Path:
+    if subset == "plasma":
+        return BUILT_MANIFEST_PLASMA
+    return BUILT_MANIFEST_IMMUNE
 
 
 def rebuild_built_atlas(
@@ -222,9 +249,15 @@ def rebuild_built_atlas(
     subset: str = "immune",
 ) -> ResolvedLoyferAtlas:
     cache = cache_dir or (dest.parent / "source_cache")
-    manifest = load_built_manifest()
+    manifest_path = _manifest_path_for_subset(subset)
+    manifest = load_built_manifest(manifest_path)
     paths = fetch_all(cache)
-    ctypes = immune_subset_cell_types() if subset == "immune" else None
+    if subset == "immune":
+        ctypes: Optional[Sequence[str]] = immune_subset_cell_types()
+    elif subset == "plasma":
+        ctypes = plasma_cfdna_subset_cell_types()
+    else:
+        ctypes = None
     atlas = parse_atlas_u25_tsv(paths["atlas_u25_hg38_full"], cell_types=ctypes)
     dest.mkdir(parents=True, exist_ok=True)
     op = dest / "operator_loyfer_atlas.json"
@@ -238,8 +271,8 @@ def rebuild_built_atlas(
     celfie_path = dest / "loyfer_celfie_basis.json"
     uxm_path.write_text(json.dumps(build_uxm(atlas, logical_op), indent=2), encoding="utf-8")
     celfie_path.write_text(json.dumps(build_celfie(atlas, logical_op), indent=2), encoding="utf-8")
-    _write_bundle_manifest(dest)
-    if not verify_built_atlas_dir(dest):
+    shutil.copy2(manifest_path, dest / manifest_path.name)
+    if not verify_built_atlas_dir(dest, manifest=manifest):
         raise ValueError(
             "Rebuilt Loyfer atlas bundle failed manifest verification; "
             "update loyfer_built_atlas_immune_v1.manifest.json file checksums."
@@ -257,10 +290,13 @@ def ensure_loyfer_built_atlas(
     dest: Optional[Path] = None,
     *,
     cache_dir: Optional[Path] = None,
+    subset: str = "immune",
 ) -> ResolvedLoyferAtlas:
     """Resolve built UXM/CelFiE bases: QNAP-provisioned tree, then local dest, else public rebuild."""
+    manifest_path = _manifest_path_for_subset(subset)
+    manifest = load_built_manifest(manifest_path)
     candidates: List[Tuple[str, Path]] = []
-    prov = provisioned_atlas_dir()
+    prov = provisioned_atlas_dir(subset)
     candidates.append(("qnap_provisioned", prov))
     if dest is not None:
         candidates.append(("local_cache", dest))
@@ -268,7 +304,7 @@ def ensure_loyfer_built_atlas(
         candidates.append(("local_cache", Path.home() / ".cache" / "goliath" / "loyfer_atlas_built"))
 
     for source, path in candidates:
-        if verify_built_atlas_dir(path):
+        if verify_built_atlas_dir(path, manifest=manifest):
             return ResolvedLoyferAtlas(
                 root=path,
                 operator_atlas=path / "operator_loyfer_atlas.json",
@@ -278,4 +314,4 @@ def ensure_loyfer_built_atlas(
             )
 
     fallback = dest or (Path.home() / ".cache" / "goliath" / "loyfer_atlas_built")
-    return rebuild_built_atlas(fallback, cache_dir=cache_dir)
+    return rebuild_built_atlas(fallback, cache_dir=cache_dir, subset=subset)

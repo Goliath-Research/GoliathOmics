@@ -72,16 +72,17 @@ def build_uxm(atlas: Dict[str, Any], atlas_path: Path) -> Dict[str, Any]:
         for ct in cell_types:
             if ct not in signals:
                 raise SystemExit(f"Marker {m.get('marker_id')} missing signal for cell type {ct}")
-        out_markers.append(
-            {
-                "marker_id": m.get("marker_id") or m.get("probe_id"),
-                "chrom": m["chrom"],
-                "pos": int(m["pos"]),
-                "context": m.get("context", "CG"),
-                "polarity": pol,
-                "signals": {ct: float(signals[ct]) for ct in cell_types},
-            }
-        )
+        out_m = {
+            "marker_id": m.get("marker_id") or m.get("probe_id"),
+            "chrom": m["chrom"],
+            "pos": int(m["pos"]),
+            "context": m.get("context", "CG"),
+            "polarity": pol,
+            "signals": {ct: float(signals[ct]) for ct in cell_types},
+        }
+        if m.get("cpg_index") is not None:
+            out_m["cpg_index"] = int(m["cpg_index"])
+        out_markers.append(out_m)
     return {
         "schema_version": 1,
         "basis_kind": "uxm_atlas",
@@ -106,15 +107,16 @@ def build_celfie(atlas: Dict[str, Any], atlas_path: Path) -> Dict[str, Any]:
         for ct in cell_types:
             if ct not in signals:
                 raise SystemExit(f"Marker {m.get('marker_id')} missing signal for cell type {ct}")
-        out_markers.append(
-            {
-                "marker_id": m.get("marker_id") or m.get("probe_id"),
-                "chrom": m["chrom"],
-                "pos": int(m["pos"]),
-                "context": m.get("context", "CG"),
-                "betas": {ct: float(np_clip(signals[ct])) for ct in cell_types},
-            }
-        )
+        out_m = {
+            "marker_id": m.get("marker_id") or m.get("probe_id"),
+            "chrom": m["chrom"],
+            "pos": int(m["pos"]),
+            "context": m.get("context", "CG"),
+            "betas": {ct: float(np_clip(signals[ct])) for ct in cell_types},
+        }
+        if m.get("cpg_index") is not None:
+            out_m["cpg_index"] = int(m["cpg_index"])
+        out_markers.append(out_m)
     return {
         "schema_version": 1,
         "basis_kind": "celfie_atlas",

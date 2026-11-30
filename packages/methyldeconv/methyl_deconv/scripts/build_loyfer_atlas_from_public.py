@@ -21,7 +21,7 @@ def main() -> None:
     parser.add_argument("-o", "--output-dir", type=Path, required=True)
     parser.add_argument(
         "--subset",
-        choices=("immune", "all"),
+        choices=("immune", "plasma", "all"),
         default="immune",
         help="Cell-type columns to include (immune = blood benchmark subset)",
     )

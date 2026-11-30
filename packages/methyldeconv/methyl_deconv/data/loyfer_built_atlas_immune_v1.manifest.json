@@ -1,5 +1,6 @@
 {
   "name": "loyfer-wgbs-atlas-immune",
+  "manifest_filename": "loyfer_built_atlas_immune_v1.manifest.json",
   "version": "1",
   "citation": "Loyfer et al., Nature 2023 (doi:10.1038/s41586-022-05580-6); UXM supplemental Atlas.U25 hg38",
   "genome_build": "hg38",
@@ -20,15 +21,15 @@
   },
   "files": {
     "operator_loyfer_atlas.json": {
-      "sha256": "84f935a516368a8c618113d1eb922f8f229ff9db03b65e9b6fc8e98107d45eee",
+      "sha256": "e9e9a24fb424748303cc87c26a85bc38b0c8aa2f6eb1d5893a0851ca4df75962",
       "role": "operator_atlas"
     },
     "loyfer_uxm_basis.json": {
-      "sha256": "516000ad7af4f3f840f3c5b6b2a56a9f98abe97f47ecf08110bcf698dff06acf",
+      "sha256": "5c906b1a0a6f7673024dcd5b63ec289a8715448099b92b2b1e9f11fb0157ca32",
       "role": "uxm_basis"
     },
     "loyfer_celfie_basis.json": {
-      "sha256": "9535360ba15436ee6a56ac777c5ab9bf6412e9e88c4448fd8d4d583521c3cce0",
+      "sha256": "840171acc3a98ad48eba1f703e27eccdd1790d6eb320ca37c184a6c6de462ca4",
       "role": "celfie_basis"
     }
   },

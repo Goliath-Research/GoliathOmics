@@ -14,13 +14,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache-dir", type=Path, default=Path.home() / ".cache" / "goliath" / "loyfer_atlas")
     parser.add_argument("--output-json", type=Path, required=True)
-    parser.add_argument("--replicates", type=int, default=12)
-    parser.add_argument("--max-markers", type=int, default=120)
+    parser.add_argument("--max-per-type", type=int, default=2, help="Max GEO samples per cell type for LOSO")
+    parser.add_argument("--skip-plasma", action="store_true")
+    parser.add_argument("--skip-epic", action="store_true")
     args = parser.parse_args()
     result = run_full_benchmark(
         args.cache_dir,
-        n_replicates=int(args.replicates),
-        max_markers=int(args.max_markers),
+        max_per_type=int(args.max_per_type),
+        run_plasma_bundle=not args.skip_plasma,
+        run_epic=not args.skip_epic,
     )
     args.output_json.parent.mkdir(parents=True, exist_ok=True)
     args.output_json.write_text(json.dumps(result, indent=2), encoding="utf-8")

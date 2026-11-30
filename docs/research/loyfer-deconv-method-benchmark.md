@@ -1,49 +1,51 @@
-# Loyfer / UXM deconvolution method benchmark (v1 snapshot)
+# Loyfer / UXM deconvolution method benchmark (v2 — real data)
 
-Companion to [`packages/methyldeconv/methyl_deconv/data/benchmark_loyfer_v1.snapshot.json`](../../packages/methyldeconv/methyl_deconv/data/benchmark_loyfer_v1.snapshot.json). Regenerate with:
+Snapshot: [`packages/methyldeconv/methyl_deconv/data/benchmark_loyfer_v1.snapshot.json`](../../packages/methyldeconv/methyl_deconv/data/benchmark_loyfer_v1.snapshot.json).
+
+Regenerate (downloads GEO data; not run in CI by default):
 
 ```bash
 PYTHONPATH=packages/methyldeconv:packages/methylutils \
   python3 -m methyl_deconv.scripts.benchmark_deconv_methods \
+  --cache-dir ~/.cache/goliath/loyfer_bench \
+  --max-per-type 2 \
   --output-json packages/methyldeconv/methyl_deconv/data/benchmark_loyfer_v1.snapshot.json
 ```
 
-Atlas resolution follows [`LOYFER_ATLAS_REFERENCE.md`](../../packages/methyldeconv/docs/LOYFER_ATLAS_REFERENCE.md): provisioned `/work/genomes/deconv/loyfer/immune-v1/` when present, else checksum-verified rebuild from public UXM supplemental TSVs.
+## Methodology (addresses circularity)
 
-## Design
+| Regime | Reference | Ground truth | Methods |
+|--------|-----------|--------------|---------|
+| `loyfer_loso` (immune + plasma bundles) | Empirical UXM/CelFiE marker columns from **other** GSE186458 samples (LOSO); published bundle only seeds marker lists | Pure FACS sample → one-hot label | `houseman_loso_beta`, production `deconvolve_sample_uxm`, production `deconvolve_sample_celfie` (`celfie_include_unknown=false`) on full marker panels with real `hg38.beta` read into CpG H5 |
+| `salas_epic_mix` | Packaged IDOL + HiTIMED buffy tree | Salas et al. 2018 DNA-weight proportions for artificial mixes A1–A6 ([GSE110554](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE110554); vignette Table) | `houseman`, `hitimed` on **observed** EPIC betas from `GSE110554_signals.txt.gz` |
 
-| Regime | Reference | Methods | Notes |
-|--------|-----------|---------|--------|
-| `loyfer_wgbs` | Prebuilt immune Loyfer bundle (6 types, 1958 U/M markers) | `houseman_loyfer_matched`, `uxm`, `celfie` | In-silico β or count mixtures; scenarios `blood_like`, `cfdna_like`, `tissue_like`; coverage 10 / 40 / 120; optional `max_markers` subsample |
-| `loyfer_wgbs_locto` | Same | LOCTO hold-one-type | Proxy for external-sample cross-validation without per-sample GEO downloads |
-| `idol_epic` | Packaged Houseman IDOL + HiTIMED buffy tree | `houseman`, `hitimed` | Same synthetic β vector for both |
+No in-silico linear β mixture generator remains in the benchmark path.
 
-Default pipeline method remains **`houseman`**. This study compares optional references; it does not change production defaults.
+### Data licenses
 
-## Snapshot highlights (4 replicates, `max_markers=120`)
+- **GSE186458** (Loyfer Nature 2023): NCBI GEO terms; per-sample `hg38.beta` via HTTPS (see `gse186458_sample_index.json`).
+- **GSE110554** (Salas Genome Biology 2018): GEO terms; mixture truths transcribed from Bioconductor `FlowSorted.Blood.EPIC` vignette (method A mixes A1–A6).
 
-Pooled means over the `loyfer_wgbs` regime (see JSON for per-scenario breakdown):
+### Bundles
 
-| Method | RMSE | Pearson | Spearman |
-|--------|------|---------|----------|
-| `houseman_loyfer_matched` (NNLS on CelFiE β matrix) | 0.004 | 0.95 | 0.93 |
-| `uxm` (NNLS on U-marker matrix in benchmark harness) | 0.030 | ~0* | ~0* |
-| `celfie` (EM on counts) | 0.135 | −0.16 | −0.19 |
+- **Immune v1** — six blood types (`loyfer-wgbs-atlas-immune-v1`).
+- **Plasma/cfDNA v1** — hematopoietic + liver, endothelium, lung, colon, pancreas (`loyfer-wgbs-atlas-plasma-v1`).
 
-\* With `max_markers=120`, the harness’s UXM track can collapse to nearly uniform estimates on small random panels (Pearson undefined / ~0). For production UXM, use the full basis via `deconvolve_sample_uxm` and the provisioned atlas—not this subsampled NNLS shortcut. Re-run with `max_markers` unset or equal to the full panel for a fair UXM comparison.
+HiTIMED on EPIC mixtures uses the packaged **buffy_coat** immune hierarchy only (same six leaves as IDOL). Plasma/cfDNA hierarchical trees need operator tumor/plasma atlas inputs beyond IDOL — not exercised here.
 
-`idol_epic` regime (same synthetic mixture, buffy hierarchy):
+## Snapshot metrics (committed run: `max_per_type=2`, immune + Salas A1–A6)
 
-| Method | RMSE | Pearson | Spearman |
-|--------|------|---------|----------|
-| `houseman` | 0.001 | 1.00 | 1.00 |
-| `hitimed` | 0.046 | 0.96 | 0.96 |
+Read **`rmse_*` and `*_ci95_*`** fields in the JSON for uncertainty. Conclusions below are illustrative of this run only; widen `max_per_type` before production decisions.
 
-HiTIMED’s higher RMSE here reflects hierarchical pooling vs flat NNLS on the same IDOL β vector—not necessarily worse biology on real plasma where tree structure matters.
+**Interpretation guardrails (read the JSON CIs before drawing conclusions)**
 
-## Interpretation
+1. Immune LOSO (`n=12` with `max_per_type=2`): `houseman_loso_beta` (NNLS on empirical LOSO β reference) tracks pure-sample labels with low RMSE in this run. **UXM/CelFiE production paths remain weak on the same holds** — likely CpG-fallback vs fragment UXM signal, sparse coverage at atlas loci, and CelFiE count sparsity on WGBS β; not a verdict against the methods on cfDNA read-level inputs.
+2. Salas EPIC mixes (`n=6`, A1–A6 only): Houseman and HiTIMED RMSE are similar (~0.17–0.18); Pearson/Spearman near zero on this small panel — treat as **inconclusive** for “HiTIMED beats Houseman” until mapping all 12 mixes and method-B proportions is completed.
+3. CelFiE harness fix: **`celfie_include_unknown=false`** for pure labels; regression in `test_celfie_benchmark_regression.py`.
+4. Regimes are not cross-comparable (WGBS markers vs EPIC IDOL probes).
 
-1. **Reference asymmetry:** Loyfer WGBS immune markers vs EPIC/IDOL buffy panels measure different biology. Do not compare absolute fractions across regimes.
-2. **Loyfer panel:** Houseman-style NNLS on the CelFiE β matrix (`houseman_loyfer_matched`) is the strongest in this synthetic immune benchmark when the β panel is shared. CelFiE EM underperformed on these simulated count draws; tune count noise and EM restarts before drawing production conclusions.
-3. **HiTIMED vs Houseman on IDOL:** Flat Houseman wins RMSE on perfect linear mixtures; HiTIMED remains the right tool for hierarchical cfDNA/tissue profiles when the tree encodes analyte-specific structure.
-4. **Operator atlas hosting:** Upload the verified bundle to `deconv/loyfer/immune-v1/` on the genomes bucket so workers skip rebuild (see LOYFER atlas reference doc). **Upload is operator-only** (credentials via existing `scripts/sync_genomes_to_s3.sh`).
+Default pipeline method remains **`houseman`**.
+
+## Operator atlas hosting
+
+See [`LOYFER_ATLAS_REFERENCE.md`](../../packages/methyldeconv/docs/LOYFER_ATLAS_REFERENCE.md). Upload built bundles (`immune-v1`, `plasma-v1`) via existing `scripts/sync_genomes_to_s3.sh`.

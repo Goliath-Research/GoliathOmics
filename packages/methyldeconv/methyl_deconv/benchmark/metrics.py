@@ -42,6 +42,20 @@ def spearman(true: np.ndarray, est: np.ndarray) -> float:
     return float(rho)
 
 
+def mean_with_ci95(values: Sequence[float]) -> Dict[str, float]:
+    arr = np.asarray([v for v in values if np.isfinite(v)], dtype=np.float64)
+    if arr.size == 0:
+        return {"n": 0.0, "mean": float("nan"), "ci95_low": float("nan"), "ci95_high": float("nan")}
+    mean = float(np.mean(arr))
+    if arr.size < 2:
+        return {"n": float(arr.size), "mean": mean, "ci95_low": mean, "ci95_high": mean}
+    from scipy import stats
+
+    sem = float(stats.sem(arr))
+    half = float(stats.t.ppf(0.975, arr.size - 1) * sem)
+    return {"n": float(arr.size), "mean": mean, "ci95_low": mean - half, "ci95_high": mean + half}
+
+
 def summarize_errors(
     cell_types: Sequence[str],
     true: np.ndarray,

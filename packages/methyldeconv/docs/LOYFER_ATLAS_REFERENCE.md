@@ -8,7 +8,8 @@ Prebuilt operator atlas and worker bases derived from the public [UXM_deconv](ht
 |------|--------|
 | QNAP/S3 prefix | `genomes/deconv/loyfer/immune-v1/` (inventory key `deconv/loyfer/immune-v1/`) |
 | Worker path | `/work/genomes/deconv/loyfer/immune-v1/` |
-| `cfg.reference_asset` | `loyfer-wgbs-atlas-immune-v1@1` (`assetType`: `deconv_loyfer_atlas`) |
+| `cfg.reference_asset` (immune) | `loyfer-wgbs-atlas-immune-v1@1` (`assetType`: `deconv_loyfer_atlas`) |
+| `cfg.reference_asset` (plasma/cfDNA) | `loyfer-wgbs-atlas-plasma-v1@1` |
 | Fixture | `workflow_engine/domain/fixtures/reference_assets/loyfer-wgbs-atlas-immune-v1.json` |
 | Bundle manifest (SHA-256 pins) | `packages/methyldeconv/methyl_deconv/data/loyfer_built_atlas_immune_v1.manifest.json` |
 | Upstream TSV checksums | `packages/methyldeconv/methyl_deconv/data/loyfer_public_checksums.json` |

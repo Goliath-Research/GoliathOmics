@@ -162,4 +162,20 @@ BEGIN
     SELECT 1 FROM cfg.reference_asset
     WHERE name = 'loyfer-wgbs-atlas-immune-v1' AND version = '1'
   );
+
+  INSERT INTO cfg.reference_asset (
+    name, version, status, content_hash, document_json, storage_endpoint_id, asset_type
+  )
+  SELECT
+    'loyfer-wgbs-atlas-plasma-v1',
+    '1',
+    'published',
+    md5('loyfer-wgbs-atlas-plasma-v1@1'),
+    '{"assetType":"deconv_loyfer_atlas","destRoot":"/work/genomes/deconv/loyfer/plasma-v1","storageEndpoint":"goliath-genomes","inventoryPrefix":"deconv/loyfer/plasma-v1","recipe":{"steps":[{"op":"mkdir"},{"op":"s3_sync","storageEndpoint":"goliath-genomes","key":"deconv/loyfer/plasma-v1/","dest":"/work/genomes/deconv/loyfer/plasma-v1"}]},"manifestFile":"loyfer_built_atlas_plasma_v1.manifest.json"}'::jsonb,
+    ep_id,
+    'deconv_loyfer_atlas'
+  WHERE NOT EXISTS (
+    SELECT 1 FROM cfg.reference_asset
+    WHERE name = 'loyfer-wgbs-atlas-plasma-v1' AND version = '1'
+  );
 END $$;

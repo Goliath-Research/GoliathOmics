@@ -1,0 +1,50 @@
+{
+  "name": "loyfer-wgbs-atlas-plasma",
+  "manifest_filename": "loyfer_built_atlas_plasma_v1.manifest.json",
+  "version": "1",
+  "citation": "Loyfer et al., Nature 2023 (doi:10.1038/s41586-022-05580-6); UXM supplemental Atlas.U25 hg38",
+  "genome_build": "hg38",
+  "subset": "plasma_cfdna",
+  "cell_types": [
+    "Blood-Granul",
+    "Blood-Mono+Macro",
+    "Blood-T",
+    "Blood-B",
+    "Blood-NK",
+    "Eryth-prog",
+    "Megakaryocytes",
+    "Liver-Hep",
+    "Endothel",
+    "Lung-Ep-Alveo",
+    "Colon-Ep",
+    "Pancreas-Alpha"
+  ],
+  "provisioned_dest_root": "{work_root}/genomes/deconv/loyfer/plasma-v1",
+  "inventory_prefix": "deconv/loyfer/plasma-v1",
+  "storage_endpoint": "goliath-genomes",
+  "upstream_sources": {
+    "atlas_u25_hg38_full": {
+      "url": "https://raw.githubusercontent.com/nloyfer/UXM_deconv/main/supplemental/Atlas.U25.l4.hg38.full.tsv",
+      "sha256": "e58fbec4fe6200a311540c6e1a16be901a2d1e9ed9d74b6a57888f2feb635f51"
+    },
+    "markers_u250_hg38": {
+      "url": "https://raw.githubusercontent.com/nloyfer/UXM_deconv/main/supplemental/Markers.U250.hg38.tsv",
+      "sha256": "f6efef2abae76305eb62036258c06e2fa9304191940e4f94fe9d48b27ace639f"
+    }
+  },
+  "files": {
+    "operator_loyfer_atlas.json": {
+      "sha256": "0574c7714d465f8d512390fcd3331d37c7c7cbb00cd2594dd3677093bf055d86",
+      "role": "operator_atlas"
+    },
+    "loyfer_uxm_basis.json": {
+      "sha256": "7efa1e6f3451e51b53431f6f55ad2f8d37c79e2117faed7f072c8fcb908e2342",
+      "role": "uxm_basis"
+    },
+    "loyfer_celfie_basis.json": {
+      "sha256": "b76d17b46852d79767fa74f58ca6e732ff4b9f23deb150799bdd00bb03c7d1e1",
+      "role": "celfie_basis"
+    }
+  },
+  "license_note": "Built from public UXM supplemental tables. GEO GSE186458 per-sample hg38.beta used for LOSO benchmarks; not bundled."
+}
