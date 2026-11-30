@@ -8,12 +8,14 @@ Regenerate (downloads GEO `hg38.beta` ~57 MiB per sample; not run in CI by def
 PYTHONPATH=packages/methyldeconv:packages/methylutils \
   python3 -m methyl_deconv.scripts.benchmark_deconv_methods \
   --cache-dir ~/.cache/goliath/loyfer_bench \
-  --max-per-type 3 \
-  --mixes-per-scenario 3 \
+  --max-per-type 5 \
+  --mixes-per-scenario 6 \
   --output-json packages/methyldeconv/methyl_deconv/data/benchmark_loyfer_v1.snapshot.json
 ```
 
-**VM footprint (regenerate):** ~40 GEO betas × ~58 MB ≈ 2.3 GB disk; peak RAM ≈ 8 GB during UXM/CelFiE H5 builds; wall time ~45–90 min on a typical cloud agent (HTTPS download + 9 synthetic mixes × 3 methods).
+**VM footprint (regenerate):** ~55 GEO betas × ~58 MB ≈ 3.2 GB disk; peak RAM ≈ 8 GB during UXM/CelFiE H5 builds; wall time ~60–120 min on a typical cloud agent (HTTPS download + 18 synthetic mixes × 3 methods).
+
+`hg38.beta` uint8 pairs are **(methylated count, coverage)** per global hg38 CpG index (`cpg_index` / `startCpG`, not genomic `pos`).
 
 Refresh Salas truths / noob betas (requires R + minfi + ExperimentHub `FlowSorted.Blood.EPIC` RDA, ~357 MB):
 
@@ -39,7 +41,9 @@ Scenarios: `blood_like` (immune bundle), `cfdna_like` (plasma-v1 bundle, `analyt
 
 ## Conclusions table (committed snapshot)
 
-The snapshot JSON includes a `conclusions` array with guarded recommendations per sample type. **Always read `*_ci95_*` fields** before choosing a method in production. EPIC comparisons in `conclusions` use **noob** summaries (`summary_salas_epic_mix_noob`).
+The snapshot JSON includes a `conclusions` array with guarded recommendations per sample type. A method is recommended only when **Pearson CI lower bound &gt; 0** and it beats alternatives on the snapshot; otherwise the label is **`inconclusive`**. **Always read `*_ci95_*` fields** before choosing a method in production. EPIC comparisons in `conclusions` use **noob** summaries (`summary_salas_epic_mix_noob`).
+
+**EPIC circularity note:** the packaged **IDOL** buffy reference was derived from the same Salas purified GSE110554 samples used in the purified sanity check, so this benchmark **favors flat Houseman on IDOL by construction**. HiTIMED’s advantages (deeper hierarchy, additional cell types, tumor contexts) are **not** exercised in this snapshot.
 
 | Sample type | Typical recommendation (this snapshot) | Evidence | Uncertainty |
 |-------------|----------------------------------------|----------|-------------|

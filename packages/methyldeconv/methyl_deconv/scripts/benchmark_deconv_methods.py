@@ -17,13 +17,13 @@ def main() -> None:
     parser.add_argument(
         "--max-per-type",
         type=int,
-        default=3,
+        default=5,
         help="Max GEO samples per cell type in synthetic mixture cohort",
     )
     parser.add_argument(
         "--mixes-per-scenario",
         type=int,
-        default=4,
+        default=6,
         help="Synthetic mixture replicates per Loyfer scenario",
     )
     parser.add_argument("--skip-plasma", action="store_true")

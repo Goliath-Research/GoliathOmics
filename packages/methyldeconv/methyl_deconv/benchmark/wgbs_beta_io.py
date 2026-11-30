@@ -1,4 +1,4 @@
-"""Read Loyfer-style wgbs_tools hg38.beta uint8 pairs (coverage, methylated)."""
+"""Read Loyfer-style wgbs_tools hg38.beta uint8 pairs (methylated, coverage)."""
 
 from __future__ import annotations
 
@@ -87,8 +87,10 @@ def read_beta_pair(beta_path: Path, cpg_index: int) -> Tuple[int, int]:
         raw = f.read(2)
     if len(raw) < 2:
         return 0, 0
-    cov = int(raw[0])
-    mc = int(raw[1])
+    mc = int(raw[0])
+    cov = int(raw[1])
+    if cov > 0 and mc > cov:
+        mc = min(mc, cov)
     return cov, mc
 
 

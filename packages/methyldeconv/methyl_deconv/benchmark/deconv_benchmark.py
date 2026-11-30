@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -131,17 +131,20 @@ def conclusions_table(rows: Sequence[BenchmarkRow]) -> List[Dict[str, str]]:
 
     def _pick(summary: Dict[str, Dict[str, float]], *, higher_pearson: bool = True) -> str:
         if not summary:
-            return "insufficient_data"
-        scored = []
+            return "inconclusive"
+        scored: List[Tuple[float, str]] = []
         for method, stats in summary.items():
             pear = stats.get("pearson", float("nan"))
+            pear_lo = stats.get("pearson_ci95_low", float("nan"))
             rmse = stats.get("rmse", float("nan"))
-            if not np.isfinite(pear) or not np.isfinite(rmse):
+            if not np.isfinite(pear) or not np.isfinite(pear_lo) or not np.isfinite(rmse):
                 continue
-            score = pear - rmse if higher_pearson else -rmse
+            if float(pear_lo) <= 0.0:
+                continue
+            score = float(pear) - float(rmse) if higher_pearson else -float(rmse)
             scored.append((score, method))
         if not scored:
-            return "insufficient_data"
+            return "inconclusive"
         return max(scored)[1]
 
     return [
@@ -149,7 +152,7 @@ def conclusions_table(rows: Sequence[BenchmarkRow]) -> List[Dict[str, str]]:
             "sample_type": "buffy_coat_epic",
             "recommended_method": _pick(epic),
             "evidence": "Salas GSE110554 artificial mixes (12); DNA-weight truth from FlowSorted.Blood.EPIC colData; noob betas vs IDOL (primary); raw in summary_salas_epic_mix_raw.",
-            "uncertainty": "Compare houseman vs hitimed pearson_ci in summary_salas_epic_mix_noob; purified sanity in salas_epic_purified.",
+            "uncertainty": "IDOL reference derives from the same Salas purified samples used here, so flat Houseman vs IDOL is favored by construction; HiTIMED hierarchy/tumor claims are not tested. Compare pearson_ci in summary_salas_epic_mix_noob.",
         },
         {
             "sample_type": "wgb_s_blood_tissue",
@@ -175,10 +178,10 @@ def conclusions_table(rows: Sequence[BenchmarkRow]) -> List[Dict[str, str]]:
 def run_full_benchmark(
     cache_dir: Path,
     *,
-    max_per_type: int = 3,
+    max_per_type: int = 5,
     run_plasma_bundle: bool = True,
     run_epic: bool = True,
-    mixes_per_scenario: int = 4,
+    mixes_per_scenario: int = 6,
 ) -> Dict[str, Any]:
     rows: List[BenchmarkRow] = []
     rows.extend(

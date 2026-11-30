@@ -56,6 +56,35 @@ def mean_with_ci95(values: Sequence[float]) -> Dict[str, float]:
     return {"n": float(arr.size), "mean": mean, "ci95_low": mean - half, "ci95_high": mean + half}
 
 
+def _aligned_participation(true: np.ndarray, est: np.ndarray, *, threshold: float = 1e-6) -> tuple[np.ndarray, np.ndarray]:
+    """Renormalize truth and estimate on mixture-participating cell types only."""
+    true = np.asarray(true, dtype=np.float64)
+    est = np.asarray(est, dtype=np.float64)
+    active = true > float(threshold)
+    if not np.any(active):
+        return true, est
+    t = true[active]
+    t = t / float(np.sum(t)) if float(np.sum(t)) > 0 else t
+    e = est[active]
+    es = float(np.nansum(e))
+    if es > 0:
+        e = e / es
+    full_t = np.zeros_like(true)
+    full_e = np.zeros_like(est)
+    full_t[active] = t
+    full_e[active] = e
+    return full_t, full_e
+
+
+def pearson_on_mixture(true: np.ndarray, est: np.ndarray) -> float:
+    t, e = _aligned_participation(true, est)
+    n_active = int(np.sum(t > 1e-6))
+    if n_active == 1:
+        j = int(np.argmax(t))
+        return float(e[j]) if np.isfinite(e[j]) else float("nan")
+    return pearson(t, e)
+
+
 def summarize_errors(
     cell_types: Sequence[str],
     true: np.ndarray,
@@ -63,11 +92,12 @@ def summarize_errors(
 ) -> Dict[str, float]:
     true = np.asarray(true, dtype=np.float64)
     est = np.asarray(est, dtype=np.float64)
-    bias = float(np.nanmean(est - true))
+    t_cmp, e_cmp = _aligned_participation(true, est)
+    bias = float(np.nanmean(e_cmp - t_cmp))
     return {
-        "rmse": rmse_per_type(true, est),
-        "pearson": pearson(true, est),
-        "spearman": spearman(true, est),
+        "rmse": rmse_per_type(t_cmp, e_cmp),
+        "pearson": pearson_on_mixture(true, est),
+        "spearman": spearman(t_cmp, e_cmp),
         "bias": bias,
-        "l1": float(np.nansum(np.abs(est - true))),
+        "l1": float(np.nansum(np.abs(e_cmp - t_cmp))),
     }
