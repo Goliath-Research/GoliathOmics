@@ -112,7 +112,7 @@ flowchart TB
   end
   subgraph cov [Post_freeze covariates cohort]
     DM[derived_measures]
-    CD["cell_deconvolution houseman or hitimed"]
+    CD["cell_deconvolution houseman hitimed uxm or celfie"]
     IM[info_measures]
   end
   subgraph bio [Biology and modeling]

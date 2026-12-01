@@ -3,15 +3,20 @@
 
 `methyldeconv` estimates the cell-type composition $\Omega$ of each sample from its methylation profile and writes those fractions as model covariates. It runs as the `pipeline.cell_deconvolution` action after the freeze mapper stage (see [§ two workflows](12-two-workflows.md#sec-two-workflows)) and feeds the ECDF second-stage stacker described in the [end-to-end workflow](../../architecture/end-to-end-workflow.md).
 
-The action exposes a `method` switch with two estimators that share one output contract:
+The action exposes a `method` switch (`actionConfig.cell_deconvolution.method`) with four estimators that share one output contract:
 
 - **`houseman`** (default) — a single flat constrained projection against a reference blood basis.
 - **`hitimed`** — an analyte-driven hierarchical tree that reuses the same per-node projection.
+- **`uxm`** — UXM-style U/M marker proportions against a Loyfer-2023–style WGBS atlas (`tissue` or `cfdna`).
+- **`celfie`** — CelFiE-style regional read-count EM for `cfdna` (optional unknown component).
 
 Relevant code:
 
 - `packages/methyldeconv/methyl_deconv/core/houseman.py` — flat projection and marker extraction
 - `packages/methyldeconv/methyl_deconv/core/hitimed.py` — hierarchical solver
+- `packages/methyldeconv/methyl_deconv/core/uxm.py` — UXM U/M marker projection
+- `packages/methyldeconv/methyl_deconv/core/celfie.py` — CelFiE EM on methylated/total counts
+- `packages/methyldeconv/methyl_deconv/core/marker_observation.py` — CpG H5 + `{chrom}-{ctx}.patterns.h5` observation
 - `packages/methyldeconv/methyl_deconv/config.py` — `CellDeconvStepConfig` / `CellDeconvRuntimeParams`
 - `packages/methyldeconv/methyl_deconv/core/runner.py` — method dispatch and CSV/manifest emission
 
@@ -62,9 +67,21 @@ Which tree root is used is selected by the sample **analyte**, resolved from the
 
 Leaf order is deterministic depth-first from the analyte root, so the `cell_fractions.csv` column set is stable per analyte.
 
+## UXM atlas deconvolution
+
+UXM (unmethylated / methylated marker) deconvolution separates **U** and **M** markers from an operator-built Loyfer-style WGBS atlas (`basis_kind = uxm_atlas`). For each marker, the sample signal is the fragment-level proportion of reads that are fully unmethylated (U) or fully methylated (M) in the tile covering the marker locus when `{chrom}-{ctx}.patterns.h5` sidecars exist; otherwise the signal falls back to CpG-level $(1-\beta)$ or $\beta$ from marginal `*.h5` coverage. Observed signals are projected with the same constrained least-squares used for Houseman ([Eq. houseman-qp](#eq-houseman-qp)). UXM is limited to **`tissue`** and **`cfdna`** analytes; buffy-coat blood composition should remain on `houseman` or `hitimed`.
+
+Offline basis: `python -m methyl_deconv.scripts.build_loyfer_atlas_basis --atlas /work/atlas/loyfer_export.json --emit uxm -o /work/refs/`. Point `uxm_basis_path` at the emitted JSON in site/profile `actionConfig.cell_deconvolution`.
+
+## CelFiE read-level EM (cfDNA)
+
+CelFiE models each atlas region’s methylated and total read counts as a mixture of binomial generators with cell-type–specific methylation probabilities $P_{j,k}$ from `basis_kind = celfie_atlas`. When pattern sidecars are present, counts are summed from tile pattern histograms; otherwise methylated/total come from marginal `mC` and `mC+uC` at the marker CpG. An optional **unknown** component (fixed methylation rate `celfie_unknown_methylation`, default 0.5) absorbs ctDNA or other unmodeled sources. EM uses multi-restart initialization; `cell_fractions.csv` records `em_iterations`, `em_loglik`, and `input_mode` (`read_level`, `cpg_level`, or both).
+
+Offline basis: same `build_loyfer_atlas_basis` script with `--emit celfie`. Set `method = celfie`, `celfie_basis_path`, and (for plasma) `celfie_include_unknown = true` in `actionConfig.cell_deconvolution`.
+
 ## Output Contract
 
-Both methods write `{output_base}/cell_fractions/cell_fractions.csv` plus `cell_fractions.manifest.json`. The manifest records `method`; HiTIMED additionally records `analyte` and `tree_root`. HiTIMED only *grows* the column set relative to Houseman, so the ECDF/tabular `covariates_path` contract in profiles is unchanged (see [§ project configuration](11-project-configuration.md#sec-project-configuration)). The `group` and `qp_status` columns are excluded from covariate auto-inference to guard against label leakage.
+All methods write `{output_base}/cell_fractions/cell_fractions.csv` plus `cell_fractions.manifest.json`. The manifest records `method`; HiTIMED additionally records `analyte` and `tree_root`; UXM/CelFiE record atlas provenance and input mode. Column sets differ by method and analyte (HiTIMED grows the Houseman immune set; UXM/CelFiE use atlas `cell_types`, with optional CelFiE `unknown`). Profiles wire the CSV into the ECDF/tabular `covariates_path` contract (see [§ project configuration](11-project-configuration.md#sec-project-configuration)); pipeline orchestration stores artifact paths in PostgreSQL via the worker manifest collector—no study schema change is required. Auto-infer excludes `group`, `qp_status`, `input_mode`, and EM diagnostics from covariates to avoid leakage.
 
 ## Method and Category Labels
 
@@ -79,10 +96,13 @@ Following the taxonomy in [§ limitations](10-limitations-and-open-questions.md#
 
 | Field | Meaning |
 |-------|---------|
-| `method` | `houseman` (default) or `hitimed` |
+| `method` | `houseman` (default), `hitimed`, `uxm`, or `celfie` |
 | `seed_basis_path` | flat IDOL basis override (`houseman`) |
 | `hierarchy_basis_path` | hierarchical v2 basis override (`hitimed`) |
-| `analyte` | tree selector; defaults to `regulatory.primary_analyte` |
+| `uxm_basis_path` | Loyfer UXM atlas JSON (`uxm`; required, no packaged default) |
+| `celfie_basis_path` | CelFiE atlas JSON (`celfie`; required) |
+| `celfie_include_unknown`, `celfie_unknown_methylation`, `celfie_max_em_iterations` | CelFiE EM knobs |
+| `analyte` | tree/atlas selector; defaults to `regulatory.primary_analyte` |
 | `contexts`, `marker_min_coverage`, `min_marker_fraction` | marker extraction and QP gating |
 
 The shipped `cell_deconv_hitimed.profile.json` profile sets `method = hitimed` with ALR composition covariates (and `tumor_fraction` for cfDNA). Design and provisioning details: [`docs/plans/hitimed-hierarchical-deconvolution.plan.md`](../../plans/hitimed-hierarchical-deconvolution.plan.md).

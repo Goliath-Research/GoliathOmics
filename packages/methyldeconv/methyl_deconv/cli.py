@@ -16,7 +16,7 @@ from .project_resolver import resolve_cell_deconv_step_config
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Houseman leukocyte cell-type deconvolution (FlowSorted.Blood.EPIC IDOL).",
+        description="Cell-type methylation deconvolution (Houseman, HiTIMED, UXM, CelFiE).",
     )
     parser.add_argument("--project", "-p", type=Path, required=True, help="Pipeline project JSON")
     parser.add_argument("--output-dir", "-o", type=Path, help="Override output directory")

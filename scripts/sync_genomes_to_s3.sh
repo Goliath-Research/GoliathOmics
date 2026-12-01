@@ -15,6 +15,8 @@
 #   pangenome/GRCh38/d9/1.70/       # stock HPRC Giraffe indexes
 #   pangenome/GRCh38/d9-bs/1.70/    # methylGrapher C2T+G2A BS bundle
 #   pangenome/canary/gse261315/...  # public HPRC/methylGrapher WGBS canary FASTQs
+#   deconv/loyfer/immune-v1/       # prebuilt UXM/CelFiE immune bundle
+#   deconv/loyfer/plasma-v1/       # plasma/cfDNA-oriented cell-type bundle
 #
 # Operator usage (upload local → QNAP):
 #   export AWS_ACCESS_KEY_ID=...

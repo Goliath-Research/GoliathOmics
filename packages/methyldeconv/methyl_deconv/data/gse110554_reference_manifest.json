@@ -1,0 +1,357 @@
+[
+  {
+    "well": "201868500150_R01C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.9319653784455814,
+    "kind": "purified",
+    "cell_type_truth": "Neu"
+  },
+  {
+    "well": "201868500150_R03C01",
+    "cell_type_inferred": "NK",
+    "houseman_max_fraction": 0.9275364020546681,
+    "kind": "purified",
+    "cell_type_truth": "NK"
+  },
+  {
+    "well": "201868500150_R05C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.8761588346560004,
+    "kind": "purified",
+    "cell_type_truth": "Neu"
+  },
+  {
+    "well": "201868500150_R07C01",
+    "cell_type_inferred": "Bcell",
+    "houseman_max_fraction": 0.9149649918385123,
+    "kind": "purified",
+    "cell_type_truth": "Bcell"
+  },
+  {
+    "well": "201868500150_R08C01",
+    "cell_type_inferred": "NK",
+    "houseman_max_fraction": 0.7922727027726204,
+    "kind": "purified",
+    "cell_type_truth": "NK"
+  },
+  {
+    "well": "201868590193_R01C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.22328996498210785,
+    "title": "A2 mix",
+    "gsm": "GSM2998026",
+    "kind": "mixture"
+  },
+  {
+    "well": "201868590193_R02C01",
+    "cell_type_inferred": "NK",
+    "houseman_max_fraction": 0.8725204028774821,
+    "kind": "purified",
+    "cell_type_truth": "NK"
+  },
+  {
+    "well": "201868590193_R03C01",
+    "cell_type_inferred": "CD4T",
+    "houseman_max_fraction": 0.8313806134986621,
+    "kind": "purified",
+    "cell_type_truth": "CD4T"
+  },
+  {
+    "well": "201868590193_R06C01",
+    "cell_type_inferred": "Bcell",
+    "houseman_max_fraction": 0.9257226299674817,
+    "kind": "purified",
+    "cell_type_truth": "Bcell"
+  },
+  {
+    "well": "201868590206_R02C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.9138994719725437,
+    "kind": "purified",
+    "cell_type_truth": "Neu"
+  },
+  {
+    "well": "201868590206_R04C01",
+    "cell_type_inferred": "CD8T",
+    "houseman_max_fraction": 0.8591015496563223,
+    "kind": "purified",
+    "cell_type_truth": "CD8T"
+  },
+  {
+    "well": "201868590206_R05C01",
+    "cell_type_inferred": "CD8T",
+    "houseman_max_fraction": 0.8795762946085751,
+    "kind": "purified",
+    "cell_type_truth": "CD8T"
+  },
+  {
+    "well": "201868590206_R06C01",
+    "cell_type_inferred": "Mono",
+    "houseman_max_fraction": 0.9160387769469261,
+    "kind": "purified",
+    "cell_type_truth": "Mono"
+  },
+  {
+    "well": "201868590206_R08C01",
+    "cell_type_inferred": "CD4T",
+    "houseman_max_fraction": 0.8964686001046718,
+    "kind": "purified",
+    "cell_type_truth": "CD4T"
+  },
+  {
+    "well": "201868590243_R02C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.6120726106818021,
+    "title": "B6 mix",
+    "gsm": "GSM2998044",
+    "kind": "mixture"
+  },
+  {
+    "well": "201868590243_R03C01",
+    "cell_type_inferred": "CD4T",
+    "houseman_max_fraction": 0.7974585301178343,
+    "kind": "purified",
+    "cell_type_truth": "CD4T"
+  },
+  {
+    "well": "201868590243_R04C01",
+    "cell_type_inferred": "Mono",
+    "houseman_max_fraction": 0.8630464304970128,
+    "kind": "purified",
+    "cell_type_truth": "Mono"
+  },
+  {
+    "well": "201868590243_R06C01",
+    "cell_type_inferred": "CD8T",
+    "houseman_max_fraction": 0.8082542039097101,
+    "kind": "purified",
+    "cell_type_truth": "CD8T"
+  },
+  {
+    "well": "201868590243_R07C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.9029946585607462,
+    "kind": "purified",
+    "cell_type_truth": "Neu"
+  },
+  {
+    "well": "201868590243_R08C01",
+    "cell_type_inferred": "Mono",
+    "houseman_max_fraction": 0.8823719713713828,
+    "kind": "purified",
+    "cell_type_truth": "Mono"
+  },
+  {
+    "well": "201868590267_R01C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.6491401359560366,
+    "title": "B3 mix",
+    "gsm": "GSM2998063",
+    "kind": "mixture"
+  },
+  {
+    "well": "201868590267_R05C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.5641922410423512,
+    "title": "B2 mix",
+    "gsm": "GSM2998066",
+    "kind": "mixture"
+  },
+  {
+    "well": "201868590267_R06C01",
+    "cell_type_inferred": "CD8T",
+    "houseman_max_fraction": 0.9118279732871819,
+    "kind": "purified",
+    "cell_type_truth": "CD8T"
+  },
+  {
+    "well": "201868590267_R07C01",
+    "cell_type_inferred": "Mono",
+    "houseman_max_fraction": 0.9059734125303751,
+    "kind": "purified",
+    "cell_type_truth": "Mono"
+  },
+  {
+    "well": "201868590267_R08C01",
+    "cell_type_inferred": "CD8T",
+    "houseman_max_fraction": 0.9724680418222234,
+    "kind": "purified",
+    "cell_type_truth": "CD8T"
+  },
+  {
+    "well": "201869680008_R01C01",
+    "cell_type_inferred": "CD8T",
+    "houseman_max_fraction": 0.24987114001912542,
+    "title": "A4 mix",
+    "gsm": "GSM2998078",
+    "kind": "mixture"
+  },
+  {
+    "well": "201869680008_R03C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.5952858441640465,
+    "title": "B4 mix",
+    "gsm": "GSM2998082",
+    "kind": "mixture"
+  },
+  {
+    "well": "201869680008_R06C01",
+    "cell_type_inferred": "CD8T",
+    "houseman_max_fraction": 0.2895296930420688,
+    "title": "A3 mix",
+    "gsm": "GSM2998084",
+    "kind": "mixture"
+  },
+  {
+    "well": "201869680009_R06C01",
+    "cell_type_inferred": "Bcell",
+    "houseman_max_fraction": 0.9190098351654982,
+    "kind": "purified",
+    "cell_type_truth": "Bcell"
+  },
+  {
+    "well": "201869680009_R07C01",
+    "cell_type_inferred": "Mono",
+    "houseman_max_fraction": 0.8799612347865698,
+    "kind": "purified",
+    "cell_type_truth": "Mono"
+  },
+  {
+    "well": "201869680009_R08C01",
+    "cell_type_inferred": "CD8T",
+    "houseman_max_fraction": 0.8468040882957755,
+    "kind": "purified",
+    "cell_type_truth": "CD8T"
+  },
+  {
+    "well": "201869680030_R01C01",
+    "cell_type_inferred": "CD4T",
+    "houseman_max_fraction": 0.9248134908886725,
+    "kind": "purified",
+    "cell_type_truth": "CD4T"
+  },
+  {
+    "well": "201869680030_R02C01",
+    "cell_type_inferred": "Bcell",
+    "houseman_max_fraction": 0.8950865320472525,
+    "kind": "purified",
+    "cell_type_truth": "Bcell"
+  },
+  {
+    "well": "201869680030_R03C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.5832831353033177,
+    "title": "B5 mix",
+    "gsm": "GSM2998103",
+    "kind": "mixture"
+  },
+  {
+    "well": "201869680030_R06C01",
+    "cell_type_inferred": "CD4T",
+    "houseman_max_fraction": 0.9364959154126296,
+    "kind": "purified",
+    "cell_type_truth": "CD4T"
+  },
+  {
+    "well": "201869680030_R07C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.6613664439029223,
+    "title": "B1 mix",
+    "gsm": "GSM2998109",
+    "kind": "mixture"
+  },
+  {
+    "well": "201870610056_R01C01",
+    "cell_type_inferred": "NK",
+    "houseman_max_fraction": 0.23586429847708618,
+    "title": "A5 mix",
+    "gsm": "GSM2998113",
+    "kind": "mixture"
+  },
+  {
+    "well": "201870610056_R02C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.9021713060198558,
+    "kind": "purified",
+    "cell_type_truth": "Neu"
+  },
+  {
+    "well": "201870610056_R03C01",
+    "cell_type_inferred": "Bcell",
+    "houseman_max_fraction": 0.25471567536574713,
+    "title": "A6 mix",
+    "gsm": "GSM2998119",
+    "kind": "mixture"
+  },
+  {
+    "well": "201870610056_R04C01",
+    "cell_type_inferred": "Bcell",
+    "houseman_max_fraction": 0.8807948306219656,
+    "kind": "purified",
+    "cell_type_truth": "Bcell"
+  },
+  {
+    "well": "201870610056_R07C01",
+    "cell_type_inferred": "NK",
+    "houseman_max_fraction": 0.9307560939340968,
+    "kind": "purified",
+    "cell_type_truth": "NK"
+  },
+  {
+    "well": "201870610056_R08C01",
+    "cell_type_inferred": "Mono",
+    "houseman_max_fraction": 0.8997028747965258,
+    "kind": "purified",
+    "cell_type_truth": "Mono"
+  },
+  {
+    "well": "201870610111_R01C01",
+    "cell_type_inferred": "NK",
+    "houseman_max_fraction": 0.9386927208231441,
+    "kind": "purified",
+    "cell_type_truth": "NK"
+  },
+  {
+    "well": "201870610111_R02C01",
+    "cell_type_inferred": "Bcell",
+    "houseman_max_fraction": 0.8995048360498753,
+    "kind": "purified",
+    "cell_type_truth": "Bcell"
+  },
+  {
+    "well": "201870610111_R03C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.25484029544306713,
+    "title": "A1 mix",
+    "gsm": "GSM2998137",
+    "kind": "mixture"
+  },
+  {
+    "well": "201870610111_R04C01",
+    "cell_type_inferred": "CD4T",
+    "houseman_max_fraction": 0.9003396027221924,
+    "kind": "purified",
+    "cell_type_truth": "CD4T"
+  },
+  {
+    "well": "201870610111_R05C01",
+    "cell_type_inferred": "Neu",
+    "houseman_max_fraction": 0.9006743390317679,
+    "kind": "purified",
+    "cell_type_truth": "Neu"
+  },
+  {
+    "well": "201870610111_R06C01",
+    "cell_type_inferred": "CD4T",
+    "houseman_max_fraction": 0.8996728665905677,
+    "kind": "purified",
+    "cell_type_truth": "CD4T"
+  },
+  {
+    "well": "201870610111_R07C01",
+    "cell_type_inferred": "NK",
+    "houseman_max_fraction": 0.954236114521294,
+    "kind": "purified",
+    "cell_type_truth": "NK"
+  }
+]

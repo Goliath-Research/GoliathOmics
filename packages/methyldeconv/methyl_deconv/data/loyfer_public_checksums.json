@@ -1,0 +1,16 @@
+{
+  "citation": "Loyfer et al., Nature 2023; UXM_deconv supplemental (GitHub, no redistribution of file bodies in git).",
+  "license_note": "UXM_deconv repo license is Other (see github.com/nloyfer/UXM_deconv). GEO GSE186458 processed data subject to NCBI/GEO terms. This repo stores only URLs and SHA-256 checksums; operators fetch at build time.",
+  "assets": [
+    {
+      "name": "atlas_u25_hg38_full",
+      "url": "https://raw.githubusercontent.com/nloyfer/UXM_deconv/main/supplemental/Atlas.U25.l4.hg38.full.tsv",
+      "sha256": "e58fbec4fe6200a311540c6e1a16be901a2d1e9ed9d74b6a57888f2feb635f51"
+    },
+    {
+      "name": "markers_u250_hg38",
+      "url": "https://raw.githubusercontent.com/nloyfer/UXM_deconv/main/supplemental/Markers.U250.hg38.tsv",
+      "sha256": "f6efef2abae76305eb62036258c06e2fa9304191940e4f94fe9d48b27ace639f"
+    }
+  ]
+}
