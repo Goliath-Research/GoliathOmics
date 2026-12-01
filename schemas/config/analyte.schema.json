@@ -17,6 +17,11 @@
       "description": "Document version (cfg.analyte.version)."
     },
     "description": { "type": "string" },
+    "molecular_class": {
+      "type": "string",
+      "enum": ["cfDNA", "gDNA", "mixed"],
+      "description": "Underlying DNA molecular class for biologists (cfDNA vs gDNA). Physical specimen matrix stays in name; ctDNA is a derived oncology signal inside cfdna."
+    },
     "aliases": {
       "type": "array",
       "description": "Alternate tokens normalized to this analyte (see normalize_primary_analyte).",

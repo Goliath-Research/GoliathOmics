@@ -2,6 +2,7 @@
   "name": "combined",
   "version": "1",
   "description": "Mixed / combined analyte framing (no cfDNA fragmentomics auto-enable).",
+  "molecular_class": "mixed",
   "aliases": ["mixed"],
   "catalog": {
     "title": "Combined / mixed",

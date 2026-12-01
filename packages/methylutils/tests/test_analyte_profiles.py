@@ -5,6 +5,7 @@ from methyl_utils.analyte_profiles import (
     cisbp_mode_label,
     is_cfdna_analyte,
     merge_step_config,
+    molecular_class_for_analyte,
     normalize_primary_analyte,
     profile_for_analyte,
     resolve_cisbp_modes,
@@ -16,9 +17,37 @@ from methyl_utils.pipeline_config import ProjectConfig, load_project
 def test_normalize_primary_analyte():
     assert normalize_primary_analyte("Plasma cfDNA") == "cfdna"
     assert normalize_primary_analyte("buffy") == "buffy_coat"
+    assert normalize_primary_analyte("tissue") == "tissue"
+    assert normalize_primary_analyte("tumor-tissue") == "tissue"
+    assert normalize_primary_analyte("FFPE") == "tissue"
     assert normalize_primary_analyte("plant") == "plant_tissue"
     assert normalize_primary_analyte("leaf") == "plant_tissue"
     assert normalize_primary_analyte("plant-tissue") == "plant_tissue"
+
+
+def test_molecular_class_for_analyte():
+    assert molecular_class_for_analyte("cfdna") == "cfDNA"
+    assert molecular_class_for_analyte("plasma") == "cfDNA"
+    assert molecular_class_for_analyte("buffy_coat") == "gDNA"
+    assert molecular_class_for_analyte("tissue") == "gDNA"
+    assert molecular_class_for_analyte("ffpe") == "gDNA"
+    assert molecular_class_for_analyte("plant_tissue") == "gDNA"
+    assert molecular_class_for_analyte("combined") == "mixed"
+
+
+def test_tissue_profile_defaults():
+    align = merge_step_config("alignment_qc", {}, "tissue")
+    assert align["auto_profile_from_analyte"] is False
+    assert align["bisulfite_conversion"]["enabled"] is True
+    assert align["bisulfite_conversion"]["max_non_cpg_methylation_pct"] == 2.0
+    assert align["alignment_guardrails"]["enabled"] is True
+    assert align["alignment_guardrails"]["min_mapping_rate"] == 0.90
+    frag = merge_step_config("fragmentomics", {}, "tissue")
+    assert frag["enabled"] is False
+    enr = merge_step_config("enricher", {}, "tissue")
+    assert enr["cisbp"]["cisbp_modes"] == ["gene_sets"]
+    val = merge_step_config("validation", {}, "tissue")
+    assert val["enforce_training_analyte_match"] is True
 
 
 def test_analyte_token_and_is_cfdna_analyte():

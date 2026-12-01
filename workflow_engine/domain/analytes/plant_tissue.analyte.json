@@ -1,7 +1,8 @@
 {
   "name": "plant_tissue",
   "version": "1",
-  "description": "Plant tissue WGBS matrix (CG/CHG/CHH biology).",
+  "description": "Plant tissue genomic DNA (gDNA) WGBS matrix (CG/CHG/CHH biology).",
+  "molecular_class": "gDNA",
   "aliases": ["plant", "leaf", "plant_leaf", "root_tissue", "root", "meristem", "seed"],
   "catalog": {
     "title": "Plant tissue",

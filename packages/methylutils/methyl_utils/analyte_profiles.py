@@ -3,8 +3,8 @@ Analyte-driven step_config defaults for MethylPipeline projects.
 
 When ``step_config.validation.regulatory.primary_analyte`` is set and
 ``auto_apply_analyte_profile`` is not false, missing keys under each step are
-filled from a profile (cfDNA vs buffy coat vs combined). Explicit project JSON
-always wins (deep setdefault merge).
+filled from a profile (cfDNA, buffy coat, solid tissue, plant tissue, or
+combined). Explicit project JSON always wins (deep setdefault merge).
 """
 
 from __future__ import annotations
@@ -17,6 +17,19 @@ from typing import Any, Dict, List, Optional
 CFDNA_ANALYTE_TOKENS = frozenset(
     {"cfdna", "cf_dna", "cell_free_dna", "plasma", "plasma_cfdna"}
 )
+
+# Underlying molecular class for each canonical specimen matrix.
+# ``primary_analyte`` names the physical sample matrix; ``ctDNA`` is a derived
+# tumor sub-fraction inferred downstream inside ``cfdna``, while ``buffy_coat``,
+# ``tissue``, and ``plant_tissue`` are genomic DNA (``gDNA``) matrices that need
+# distinct deconvolution and QC rules.
+ANALYTE_MOLECULAR_CLASS: Dict[str, str] = {
+    "cfdna": "cfDNA",
+    "buffy_coat": "gDNA",
+    "tissue": "gDNA",
+    "plant_tissue": "gDNA",
+    "combined": "mixed",
+}
 
 
 def analyte_token(value: Optional[str]) -> Optional[str]:
@@ -61,6 +74,16 @@ def normalize_primary_analyte(value: Optional[str]) -> Optional[str]:
         return "cfdna"
     if cleaned in {"buffy_coat", "buffy", "buffy_coat_dna", "wbmc"}:
         return "buffy_coat"
+    if cleaned in {
+        "tissue",
+        "solid_tissue",
+        "tumor",
+        "tumor_tissue",
+        "ffpe",
+        "ffpe_tissue",
+        "tissue_gdna",
+    }:
+        return "tissue"
     if cleaned in {"combined", "mixed"}:
         return "combined"
     if cleaned in {
@@ -75,6 +98,14 @@ def normalize_primary_analyte(value: Optional[str]) -> Optional[str]:
     }:
         return "plant_tissue"
     return cleaned or None
+
+
+def molecular_class_for_analyte(value: Optional[str]) -> Optional[str]:
+    """Return the DNA molecular class (``cfDNA``, ``gDNA``, or ``mixed``) for an analyte."""
+    canonical = normalize_primary_analyte(value)
+    if not canonical:
+        return None
+    return ANALYTE_MOLECULAR_CLASS.get(canonical)
 
 
 def _deep_setdefault(target: Dict[str, Any], defaults: Dict[str, Any]) -> Dict[str, Any]:
@@ -162,6 +193,38 @@ def profile_for_analyte(analyte: str) -> Dict[str, Dict[str, Any]]:
             },
             "validation": {
                 "enforce_training_analyte_match": False,
+            },
+        }
+
+    if key == "tissue":
+        # Solid tissue / tumor gDNA (fresh-frozen or FFPE): mammalian bisulfite
+        # caps apply, cfDNA fragmentomics stays disabled, and training-analyte
+        # matching is enforced so tumor gDNA is not mixed into blood/cfDNA models.
+        return {
+            "alignment_qc": {
+                "auto_profile_from_analyte": False,
+                "bisulfite_conversion": bisulfite_default,
+                "alignment_guardrails": {
+                    "enabled": True,
+                    "min_mapping_rate": 0.90,
+                    "max_secondary_supplementary_rate": 0.05,
+                    "flagstat_enabled": True,
+                    "min_properly_paired_rate": 0.90,
+                    "max_supplementary_rate_flagstat": 0.02,
+                },
+            },
+            "fragmentomics": {
+                "enabled": False,
+            },
+            "enricher": {
+                "cisbp": {
+                    "enabled": True,
+                    "cisbp_modes": ["gene_sets"],
+                    "species": "Homo_sapiens",
+                },
+            },
+            "validation": {
+                "enforce_training_analyte_match": True,
             },
         }
 
