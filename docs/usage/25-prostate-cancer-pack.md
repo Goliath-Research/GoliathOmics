@@ -401,5 +401,6 @@ if you add those later.
 - Gatekeeper clinical SOW: [Prostate Cancer Detection](../research/Prostate%20Cancer%20Detection.md)
 - Fitness vs that SOW: [Prostate_Cancer_Detection_MethylPipeline_Fitness](../research/Prostate_Cancer_Detection_MethylPipeline_Fitness.md)
 - Wong et al. 2026 EM-Seq mCRPC prognosis (MHB/MHL + OS nomogram): use procedure `cfdna_emseq_mhl_survival` + study `survival_path`. Gap note (implemented / remaining): [Wong2026_EMSeq_mCRPC_MethylPipeline_Gaps](../research/Wong2026_EMSeq_mCRPC_MethylPipeline_Gaps.md). Florida community-access framing: [partnership brief](../research/florida-community-access-partnership-brief.md)
+- Gallagher et al. 2026 adaptive therapy PSA biomarkers (Lotka–Volterra first-cycle fit; research-only plan, not shipped): [Gallagher2026_AdaptiveTherapy_Biomarkers_Plan](../research/Gallagher2026_AdaptiveTherapy_Biomarkers_Plan.md)
 - Tutorial (healthy vs stages): [ch.16](16-tutorial-healthy-vs-cancer-stages.md)
 - Command cookbook: [ch.12](12-command-cookbook.md)
