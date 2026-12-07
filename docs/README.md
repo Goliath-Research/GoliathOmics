@@ -33,6 +33,7 @@ Its ready-to-run **SamplePrep** workflow processes paired FASTQ files through al
 | [operators](operators/start-sample-prep.md) | Start a SamplePrep instance, configure process packs, and release, deploy, and enroll workers |
 | [theory](theory/index.md) | Statistical and biological background for methylation, feature selection, and validation |
 | [regulatory](regulatory/README.md) | SaMD lifecycle and operational controls |
+| [security](security/hipaa-compliance-plan.md) | HIPAA compliance plan: deployment options, de-identification and results-tier rules, monitored external storage |
 | [research](research/README.md) | Disease application deep-dives, notes, and assessments |
 | [deploy-targets](deploy-targets.md) | Deployment profiles and target configurations |
 | [rollouts](rollouts.md) | Deployment reporting |
