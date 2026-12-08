@@ -133,6 +133,7 @@
     },
     "missing_artifacts": {
       "items": {
+        "maxLength": 4096,
         "type": "string"
       },
       "title": "Missing Artifacts",

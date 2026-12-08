@@ -108,6 +108,7 @@
     },
     "fastqFiles": {
       "items": {
+        "maxLength": 4096,
         "type": "string"
       },
       "title": "Fastqfiles",

@@ -43,6 +43,348 @@
       ],
       "title": "ArtifactRef",
       "type": "object"
+    },
+    "ResolvedComparisonOutput": {
+      "additionalProperties": false,
+      "description": "Materialized comparison (``ResolvedComparison``); the dirs are read by ``bind_resolved_project_paths``.",
+      "properties": {
+        "$type": {
+          "const": "ResolvedComparison",
+          "default": "ResolvedComparison",
+          "title": "$Type",
+          "type": "string"
+        },
+        "centroid1Dir": {
+          "maxLength": 4096,
+          "title": "Centroid1Dir",
+          "type": "string"
+        },
+        "centroid2Dir": {
+          "maxLength": 4096,
+          "title": "Centroid2Dir",
+          "type": "string"
+        },
+        "classifierOutDir": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Classifieroutdir"
+        },
+        "comparisonLabel": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Comparisonlabel"
+        },
+        "controlGroup": {
+          "maxLength": 256,
+          "title": "Controlgroup",
+          "type": "string"
+        },
+        "controlSamplePaths": {
+          "items": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "title": "Controlsamplepaths",
+          "type": "array"
+        },
+        "detectOutDir": {
+          "maxLength": 4096,
+          "title": "Detectoutdir",
+          "type": "string"
+        },
+        "diseaseGroup": {
+          "maxLength": 256,
+          "title": "Diseasegroup",
+          "type": "string"
+        },
+        "diseaseSamplePaths": {
+          "items": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "title": "Diseasesamplepaths",
+          "type": "array"
+        },
+        "enricherOutDir": {
+          "maxLength": 4096,
+          "title": "Enricheroutdir",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 256,
+          "title": "Label",
+          "type": "string"
+        },
+        "mapperOutDir": {
+          "maxLength": 4096,
+          "title": "Mapperoutdir",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "controlGroup",
+        "diseaseGroup",
+        "centroid1Dir",
+        "centroid2Dir",
+        "detectOutDir",
+        "mapperOutDir",
+        "enricherOutDir"
+      ],
+      "title": "ResolvedComparisonOutput",
+      "type": "object"
+    },
+    "ResolvedGroup": {
+      "additionalProperties": false,
+      "description": "Cohort group (``MethylGroup``) with its members, as built by ``groups_from_project``.",
+      "properties": {
+        "$type": {
+          "const": "MethylGroup",
+          "default": "MethylGroup",
+          "title": "$Type",
+          "type": "string"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Count"
+        },
+        "label": {
+          "maxLength": 256,
+          "title": "Label",
+          "type": "string"
+        },
+        "projectPath": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Projectpath"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "control",
+                "disease",
+                "stage",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
+        "sampleRefs": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ResolvedSampleRef"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Samplerefs"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "ResolvedGroup",
+      "type": "object"
+    },
+    "ResolvedProjectOutput": {
+      "additionalProperties": false,
+      "description": "Typed ``ResolvedProject``: study manifest paths and cohorts (``methyl_domain.types.ResolvedProject``).",
+      "properties": {
+        "$type": {
+          "const": "ResolvedProject",
+          "default": "ResolvedProject",
+          "title": "$Type",
+          "type": "string"
+        },
+        "centroid1Dir": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Shared control centroid dir for the primary comparison when applicable.",
+          "title": "Centroid1Dir"
+        },
+        "centroidSeedGroups": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ResolvedSeedGroup"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional MC seed centroid groups when monteCarloRunsRoot is resolved.",
+          "title": "Centroidseedgroups"
+        },
+        "chromosomes": {
+          "items": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "title": "Chromosomes",
+          "type": "array"
+        },
+        "comparisons": {
+          "items": {
+            "$ref": "#/$defs/ResolvedComparisonOutput"
+          },
+          "title": "Comparisons",
+          "type": "array"
+        },
+        "contexts": {
+          "items": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "title": "Contexts",
+          "type": "array"
+        },
+        "groups": {
+          "items": {
+            "$ref": "#/$defs/ResolvedGroup"
+          },
+          "title": "Groups",
+          "type": "array"
+        },
+        "projectPath": {
+          "description": "Provenance path to the study manifest.",
+          "maxLength": 4096,
+          "title": "Projectpath",
+          "type": "string"
+        }
+      },
+      "required": [
+        "projectPath"
+      ],
+      "title": "ResolvedProjectOutput",
+      "type": "object"
+    },
+    "ResolvedSampleRef": {
+      "additionalProperties": false,
+      "description": "Sample handle as ``context.resolve_project`` emits it (``methyl_domain.helpers.groups_from_project``).\n\nOnly ``sampleId`` and ``sampleDir`` are ever set here; the richer ``MethylSampleRef`` fields\n(BAM, QC, methylation matrix, archive) belong to sample-prep outputs, not to this action.",
+      "properties": {
+        "$type": {
+          "const": "MethylSampleRef",
+          "default": "MethylSampleRef",
+          "title": "$Type",
+          "type": "string"
+        },
+        "sampleDir": {
+          "maxLength": 4096,
+          "title": "Sampledir",
+          "type": "string"
+        },
+        "sampleId": {
+          "maxLength": 256,
+          "title": "Sampleid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sampleId",
+        "sampleDir"
+      ],
+      "title": "ResolvedSampleRef",
+      "type": "object"
+    },
+    "ResolvedSeedGroup": {
+      "additionalProperties": false,
+      "description": "Monte Carlo centroid seed group (``CentroidSeedGroup``).",
+      "properties": {
+        "$type": {
+          "const": "CentroidSeedGroup",
+          "default": "CentroidSeedGroup",
+          "title": "$Type",
+          "type": "string"
+        },
+        "addSamples": {
+          "items": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "title": "Addsamples",
+          "type": "array"
+        },
+        "centroidDir": {
+          "maxLength": 4096,
+          "title": "Centroiddir",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 256,
+          "title": "Label",
+          "type": "string"
+        },
+        "removeSamples": {
+          "items": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "title": "Removesamples",
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "centroidDir"
+      ],
+      "title": "ResolvedSeedGroup",
+      "type": "object"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -132,10 +474,8 @@
       "title": "Manifest Path"
     },
     "resolvedProject": {
-      "additionalProperties": true,
-      "description": "Tagged ResolvedProject domain object.",
-      "title": "Resolvedproject",
-      "type": "object"
+      "$ref": "#/$defs/ResolvedProjectOutput",
+      "description": "Tagged ResolvedProject domain object."
     },
     "result_code": {
       "default": 0,

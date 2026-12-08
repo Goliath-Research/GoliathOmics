@@ -160,6 +160,7 @@
     },
     "missingConfiguration": {
       "items": {
+        "maxLength": 256,
         "type": "string"
       },
       "title": "Missingconfiguration",
@@ -223,6 +224,7 @@
     },
     "skippedFiles": {
       "items": {
+        "maxLength": 4096,
         "type": "string"
       },
       "title": "Skippedfiles",
@@ -282,6 +284,7 @@
     },
     "uploadedFiles": {
       "items": {
+        "maxLength": 4096,
         "type": "string"
       },
       "title": "Uploadedfiles",

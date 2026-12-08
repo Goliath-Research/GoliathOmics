@@ -10,7 +10,7 @@ from methyl_validation.planner_models import (
 )
 from pydantic import BaseModel, ConfigDict, Field
 
-from .base import ActionOutputBase
+from .base import ActionOutputBase, BoundedPath
 
 
 class ValidationPlanTaskOutput(ActionOutputBase):
@@ -203,12 +203,12 @@ class ValidationFinalizeFreezeModelBundleOutput(ActionOutputBase):
 class ValidationFreezeReadinessOutput(ActionOutputBase):
     ready: bool = False
     outputDir: Optional[str] = None
-    missing_artifacts: List[str] = Field(default_factory=list)
+    missing_artifacts: List[BoundedPath] = Field(default_factory=list)
 
 
 class ValidationLinkArtifactsOutput(ActionOutputBase):
     bundleDir: Optional[str] = None
-    linked_files: List[str] = Field(default_factory=list)
+    linked_files: List[BoundedPath] = Field(default_factory=list)
 
 
 class ValidationModelBundleOutput(ActionOutputBase):

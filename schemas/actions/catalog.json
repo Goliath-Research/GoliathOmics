@@ -79,7 +79,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "334511342d724d5d850aa2e8959d5a25bc56135d66648e1e6d3c98d8afb6cc2e",
+          "content_hash": "693c036719fceb14852ad19610d0453901a8e0b0c38b120c80ca296f50e5de29",
           "schema_id": "goliath.actions/omics/context.resolve_project/output/1",
           "schema_json": {
             "$defs": {
@@ -125,6 +125,348 @@
                   "path"
                 ],
                 "title": "ArtifactRef",
+                "type": "object"
+              },
+              "ResolvedComparisonOutput": {
+                "additionalProperties": false,
+                "description": "Materialized comparison (``ResolvedComparison``); the dirs are read by ``bind_resolved_project_paths``.",
+                "properties": {
+                  "$type": {
+                    "const": "ResolvedComparison",
+                    "default": "ResolvedComparison",
+                    "title": "$Type",
+                    "type": "string"
+                  },
+                  "centroid1Dir": {
+                    "maxLength": 4096,
+                    "title": "Centroid1Dir",
+                    "type": "string"
+                  },
+                  "centroid2Dir": {
+                    "maxLength": 4096,
+                    "title": "Centroid2Dir",
+                    "type": "string"
+                  },
+                  "classifierOutDir": {
+                    "anyOf": [
+                      {
+                        "maxLength": 4096,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Classifieroutdir"
+                  },
+                  "comparisonLabel": {
+                    "anyOf": [
+                      {
+                        "maxLength": 256,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Comparisonlabel"
+                  },
+                  "controlGroup": {
+                    "maxLength": 256,
+                    "title": "Controlgroup",
+                    "type": "string"
+                  },
+                  "controlSamplePaths": {
+                    "items": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "title": "Controlsamplepaths",
+                    "type": "array"
+                  },
+                  "detectOutDir": {
+                    "maxLength": 4096,
+                    "title": "Detectoutdir",
+                    "type": "string"
+                  },
+                  "diseaseGroup": {
+                    "maxLength": 256,
+                    "title": "Diseasegroup",
+                    "type": "string"
+                  },
+                  "diseaseSamplePaths": {
+                    "items": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "title": "Diseasesamplepaths",
+                    "type": "array"
+                  },
+                  "enricherOutDir": {
+                    "maxLength": 4096,
+                    "title": "Enricheroutdir",
+                    "type": "string"
+                  },
+                  "label": {
+                    "maxLength": 256,
+                    "title": "Label",
+                    "type": "string"
+                  },
+                  "mapperOutDir": {
+                    "maxLength": 4096,
+                    "title": "Mapperoutdir",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "controlGroup",
+                  "diseaseGroup",
+                  "centroid1Dir",
+                  "centroid2Dir",
+                  "detectOutDir",
+                  "mapperOutDir",
+                  "enricherOutDir"
+                ],
+                "title": "ResolvedComparisonOutput",
+                "type": "object"
+              },
+              "ResolvedGroup": {
+                "additionalProperties": false,
+                "description": "Cohort group (``MethylGroup``) with its members, as built by ``groups_from_project``.",
+                "properties": {
+                  "$type": {
+                    "const": "MethylGroup",
+                    "default": "MethylGroup",
+                    "title": "$Type",
+                    "type": "string"
+                  },
+                  "count": {
+                    "anyOf": [
+                      {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Count"
+                  },
+                  "label": {
+                    "maxLength": 256,
+                    "title": "Label",
+                    "type": "string"
+                  },
+                  "projectPath": {
+                    "anyOf": [
+                      {
+                        "maxLength": 4096,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Projectpath"
+                  },
+                  "role": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "control",
+                          "disease",
+                          "stage",
+                          "other"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Role"
+                  },
+                  "sampleRefs": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "$ref": "#/$defs/ResolvedSampleRef"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Samplerefs"
+                  }
+                },
+                "required": [
+                  "label"
+                ],
+                "title": "ResolvedGroup",
+                "type": "object"
+              },
+              "ResolvedProjectOutput": {
+                "additionalProperties": false,
+                "description": "Typed ``ResolvedProject``: study manifest paths and cohorts (``methyl_domain.types.ResolvedProject``).",
+                "properties": {
+                  "$type": {
+                    "const": "ResolvedProject",
+                    "default": "ResolvedProject",
+                    "title": "$Type",
+                    "type": "string"
+                  },
+                  "centroid1Dir": {
+                    "anyOf": [
+                      {
+                        "maxLength": 4096,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Shared control centroid dir for the primary comparison when applicable.",
+                    "title": "Centroid1Dir"
+                  },
+                  "centroidSeedGroups": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "$ref": "#/$defs/ResolvedSeedGroup"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional MC seed centroid groups when monteCarloRunsRoot is resolved.",
+                    "title": "Centroidseedgroups"
+                  },
+                  "chromosomes": {
+                    "items": {
+                      "maxLength": 64,
+                      "type": "string"
+                    },
+                    "title": "Chromosomes",
+                    "type": "array"
+                  },
+                  "comparisons": {
+                    "items": {
+                      "$ref": "#/$defs/ResolvedComparisonOutput"
+                    },
+                    "title": "Comparisons",
+                    "type": "array"
+                  },
+                  "contexts": {
+                    "items": {
+                      "maxLength": 64,
+                      "type": "string"
+                    },
+                    "title": "Contexts",
+                    "type": "array"
+                  },
+                  "groups": {
+                    "items": {
+                      "$ref": "#/$defs/ResolvedGroup"
+                    },
+                    "title": "Groups",
+                    "type": "array"
+                  },
+                  "projectPath": {
+                    "description": "Provenance path to the study manifest.",
+                    "maxLength": 4096,
+                    "title": "Projectpath",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "projectPath"
+                ],
+                "title": "ResolvedProjectOutput",
+                "type": "object"
+              },
+              "ResolvedSampleRef": {
+                "additionalProperties": false,
+                "description": "Sample handle as ``context.resolve_project`` emits it (``methyl_domain.helpers.groups_from_project``).\n\nOnly ``sampleId`` and ``sampleDir`` are ever set here; the richer ``MethylSampleRef`` fields\n(BAM, QC, methylation matrix, archive) belong to sample-prep outputs, not to this action.",
+                "properties": {
+                  "$type": {
+                    "const": "MethylSampleRef",
+                    "default": "MethylSampleRef",
+                    "title": "$Type",
+                    "type": "string"
+                  },
+                  "sampleDir": {
+                    "maxLength": 4096,
+                    "title": "Sampledir",
+                    "type": "string"
+                  },
+                  "sampleId": {
+                    "maxLength": 256,
+                    "title": "Sampleid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sampleId",
+                  "sampleDir"
+                ],
+                "title": "ResolvedSampleRef",
+                "type": "object"
+              },
+              "ResolvedSeedGroup": {
+                "additionalProperties": false,
+                "description": "Monte Carlo centroid seed group (``CentroidSeedGroup``).",
+                "properties": {
+                  "$type": {
+                    "const": "CentroidSeedGroup",
+                    "default": "CentroidSeedGroup",
+                    "title": "$Type",
+                    "type": "string"
+                  },
+                  "addSamples": {
+                    "items": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "title": "Addsamples",
+                    "type": "array"
+                  },
+                  "centroidDir": {
+                    "maxLength": 4096,
+                    "title": "Centroiddir",
+                    "type": "string"
+                  },
+                  "label": {
+                    "maxLength": 256,
+                    "title": "Label",
+                    "type": "string"
+                  },
+                  "removeSamples": {
+                    "items": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "title": "Removesamples",
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "label",
+                  "centroidDir"
+                ],
+                "title": "ResolvedSeedGroup",
                 "type": "object"
               }
             },
@@ -214,10 +556,8 @@
                 "title": "Manifest Path"
               },
               "resolvedProject": {
-                "additionalProperties": true,
-                "description": "Tagged ResolvedProject domain object.",
-                "title": "Resolvedproject",
-                "type": "object"
+                "$ref": "#/$defs/ResolvedProjectOutput",
+                "description": "Tagged ResolvedProject domain object."
               },
               "result_code": {
                 "default": 0,
@@ -12178,7 +12518,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "5c3fd929afbe761baafdaed09b3cb936cbc8d7d515111d7fe0279f516730e99f",
+          "content_hash": "827b2b97537e946cafdabef02b04d344a16515b7df02f8bd7baa9a182931f657",
           "schema_id": "goliath.actions/omics/sample.archive_sample/output/1",
           "schema_json": {
             "$defs": {
@@ -12341,6 +12681,7 @@
               },
               "missingConfiguration": {
                 "items": {
+                  "maxLength": 256,
                   "type": "string"
                 },
                 "title": "Missingconfiguration",
@@ -12404,6 +12745,7 @@
               },
               "skippedFiles": {
                 "items": {
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 "title": "Skippedfiles",
@@ -12463,6 +12805,7 @@
               },
               "uploadedFiles": {
                 "items": {
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 "title": "Uploadedfiles",
@@ -16023,7 +16366,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "3f49f3eafce54d8ec657dcd5b84dbf54a5c781a198f497bd2ef4485998b3b81a",
+          "content_hash": "1f0f78d089306edc1a5dd0213b573c0fd185931037f452dd5d042fcf4b151f1d",
           "schema_id": "goliath.actions/omics/sample.download_fastq/output/1",
           "schema_json": {
             "$defs": {
@@ -16134,6 +16477,7 @@
               },
               "fastqFiles": {
                 "items": {
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 "title": "Fastqfiles",
@@ -17150,7 +17494,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "3f49f3eafce54d8ec657dcd5b84dbf54a5c781a198f497bd2ef4485998b3b81a",
+          "content_hash": "1f0f78d089306edc1a5dd0213b573c0fd185931037f452dd5d042fcf4b151f1d",
           "schema_id": "goliath.actions/omics/sample.download_msdata/output/1",
           "schema_json": {
             "$defs": {
@@ -17261,6 +17605,7 @@
               },
               "fastqFiles": {
                 "items": {
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 "title": "Fastqfiles",
@@ -21317,7 +21662,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "32b3214fc456b02dd9366eed0ceca10ce126dc95f090b9a2d52b486a54104612",
+          "content_hash": "2ea4c447fa68bcb03d277cc727d780525d2e1b774e1d12d0cc974397eaac104a",
           "schema_id": "goliath.actions/omics/sample.methyl_extract/output/1",
           "schema_json": {
             "$defs": {
@@ -21441,6 +21786,7 @@
               },
               "h5Files": {
                 "items": {
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 "title": "H5Files",
@@ -23847,7 +24193,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "32b3214fc456b02dd9366eed0ceca10ce126dc95f090b9a2d52b486a54104612",
+          "content_hash": "2ea4c447fa68bcb03d277cc727d780525d2e1b774e1d12d0cc974397eaac104a",
           "schema_id": "goliath.actions/omics/sample.methylgrapher_wgbs_extract/output/1",
           "schema_json": {
             "$defs": {
@@ -23971,6 +24317,7 @@
               },
               "h5Files": {
                 "items": {
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 "title": "H5Files",
@@ -29934,7 +30281,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "0fa612c95b7bac203a0787818b2086e9e3ea17938548f59b6046a41a55305422",
+          "content_hash": "a0f44b6dace8f3eae0fbe342d7b6226c906570a19b39cf905cde7c4245fd62f6",
           "schema_id": "goliath.actions/omics/validation.link_artifacts/output/1",
           "schema_json": {
             "$defs": {
@@ -30070,6 +30417,7 @@
               },
               "linked_files": {
                 "items": {
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 "title": "Linked Files",
@@ -34153,7 +34501,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "729ae3e17f5b64ef9729e33f1c925cf972b8cb2f243bee815781124929a40e5f",
+          "content_hash": "228f7be7992ec2af69151ee499630928f4807ece1f09457fe9b5a112c9edd529",
           "schema_id": "goliath.actions/omics/validation.stability_freeze_readiness/output/1",
           "schema_json": {
             "$defs": {
@@ -34289,6 +34637,7 @@
               },
               "missing_artifacts": {
                 "items": {
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 "title": "Missing Artifacts",

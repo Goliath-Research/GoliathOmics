@@ -12,11 +12,8 @@ from typing import Annotated, Dict, List, Literal, Optional
 from methyl_domain.fastq_storage import FastqSourceLocation
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .base import ActionOutputBase
+from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr
 
-BoundedCode = Annotated[str, Field(max_length=64)]
-BoundedStr = Annotated[str, Field(max_length=256)]
-BoundedPath = Annotated[str, Field(max_length=4096)]
 
 
 class DownloadNanoporeReadsTaskInput(BaseModel):

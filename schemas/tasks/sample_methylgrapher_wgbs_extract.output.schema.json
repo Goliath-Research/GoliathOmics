@@ -121,6 +121,7 @@
     },
     "h5Files": {
       "items": {
+        "maxLength": 4096,
         "type": "string"
       },
       "title": "H5Files",
