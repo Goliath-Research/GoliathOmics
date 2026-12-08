@@ -263,13 +263,18 @@ class MethylDetectorConfig(BaseModel):
     @classmethod
     def validate_contexts(cls, v):
         """Validate that contexts are valid methylation contexts."""
-        valid_contexts = {"CG", "CHG", "CHH"}
+        from methyl_utils.pipeline_config import CANONICAL_METHYLATION_CONTEXTS
+
         if not v:
             raise ValueError("At least one context must be specified")
+        normalized = []
         for ctx in v:
-            if ctx not in valid_contexts:
-                raise ValueError(f"Invalid context '{ctx}'. Valid contexts are: {valid_contexts}")
-        return v
+            canon = CANONICAL_METHYLATION_CONTEXTS.get(str(ctx).strip().lower())
+            if canon is None:
+                valid = sorted(CANONICAL_METHYLATION_CONTEXTS.values())
+                raise ValueError(f"Invalid context '{ctx}'. Valid contexts are: {valid}")
+            normalized.append(canon)
+        return normalized
 
     @field_validator('temperature', mode='before')
     @classmethod

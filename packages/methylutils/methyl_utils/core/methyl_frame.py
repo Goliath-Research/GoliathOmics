@@ -663,6 +663,8 @@ class MethylFrame:
         with h5py.File(path, "w") as f:
             # Store metadata as attributes
             for key, value in self._metadata.items():
+                if value is None:
+                    continue
                 if isinstance(value, (dict, list)):
                     import json
                     f.attrs[key] = json.dumps(value)
@@ -1075,6 +1077,8 @@ class MethylCentroid(MethylFrame):
             raise ValueError("Centroid must have binned_stats (bin_edges, bin_counts) before saving to H5")
         with h5py.File(path, "w") as f:
             for key, value in self._metadata.items():
+                if value is None:
+                    continue
                 if isinstance(value, (dict, list)):
                     import json
                     f.attrs[key] = json.dumps(value)

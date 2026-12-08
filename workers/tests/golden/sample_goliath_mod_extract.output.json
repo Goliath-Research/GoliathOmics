@@ -1,0 +1,14 @@
+{
+  "status": "ok",
+  "sampleId": "TST-0000-0001",
+  "h5Files": [
+    "/work/samples/TST-0000-0001/TST_BACT_CHR1-m6A.h5"
+  ],
+  "n_h5_files": 1,
+  "contextsExtracted": [
+    "m6A",
+    "m4C",
+    "5mC"
+  ],
+  "extractionManifestPath": "/work/samples/TST-0000-0001/TST-0000-0001.extraction_manifest.json"
+}

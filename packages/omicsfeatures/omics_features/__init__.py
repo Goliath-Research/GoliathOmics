@@ -8,6 +8,7 @@ from .feature_store import (
 )
 from .matrix import load_feature_matrix
 from .de_select import DeSelectConfig, run_de_select, select_de_features
+from .bacterial_motif import BacterialMotifCompareConfig, run_bacterial_motif_compare
 
 __all__ = [
     "feature_h5_path",
@@ -18,4 +19,6 @@ __all__ = [
     "DeSelectConfig",
     "select_de_features",
     "run_de_select",
+    "BacterialMotifCompareConfig",
+    "run_bacterial_motif_compare",
 ]

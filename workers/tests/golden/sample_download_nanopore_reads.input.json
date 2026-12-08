@@ -1,0 +1,10 @@
+{
+  "tool": "SampleDownloadNanoporeReads",
+  "sampleId": "TST-0000-0001",
+  "sampleDir": "/work/samples/TST-0000-0001",
+  "fastqSource": {
+    "type": "file",
+    "basePath": "/data/fastq",
+    "prefix": "S1/"
+  }
+}

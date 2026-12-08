@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Iterable, Optional
 
 from ..guardrails import evaluate_guardrails
 from ..manifest import load_extraction_manifest, manifest_path
@@ -33,12 +33,14 @@ def build_extraction_qc_payload(
     manifest: Dict[str, Any],
     guardrail_config: ExtractionQCGuardrailConfig,
     expected_chromosomes: list[str],
+    expected_contexts: Iterable[str] = ("CG",),
     panel_metrics: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     guardrails = evaluate_guardrails(
         manifest,
         config=guardrail_config,
         expected_chromosomes=expected_chromosomes,
+        expected_contexts=expected_contexts,
         panel_metrics=panel_metrics,
     )
     metadata = manifest.get("metadata") or {}
@@ -84,6 +86,7 @@ def process_sample_extraction_qc(
         manifest=manifest,
         guardrail_config=cfg.guardrails,
         expected_chromosomes=cfg.expected_chromosomes,
+        expected_contexts=cfg.expected_contexts,
         panel_metrics=panel_metrics,
     )
     return write_extraction_qc_json(payload, extraction_qc_output_path(sample_path, sample_id))

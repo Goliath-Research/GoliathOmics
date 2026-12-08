@@ -571,6 +571,433 @@
         }
       }
     },
+    "pipeline.bacterial_motif_compare": {
+      "base_namespace": null,
+      "capability": "bacterial-motif-compare",
+      "description": "Compare bacterial RM-motif methylation and phasevarion switching across cohorts.",
+      "display_name": "Bacterial Motif Compare",
+      "entity_code": "pipeline",
+      "exposure": "rbac",
+      "level": "domain",
+      "namespace": "omics",
+      "required_permission": null,
+      "schema_version": "1",
+      "schemas": {
+        "input": {
+          "content_hash": "6340988888c609186e2b274b5ca4e287b393c836f3ac7eb73571b1855406802b",
+          "schema_id": "goliath.actions/omics/pipeline.bacterial_motif_compare/input/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "comparison": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Comparison"
+              },
+              "outputDir": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Outputdir"
+              },
+              "project": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Project"
+              },
+              "projectPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Projectpath"
+              },
+              "resolvedConfigPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Resolvedconfigpath"
+              },
+              "stepOverride": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stepoverride"
+              },
+              "tool": {
+                "default": "BacterialMotifCompare",
+                "title": "Tool",
+                "type": "string"
+              }
+            },
+            "title": "BacterialMotifCompareTaskInput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        },
+        "output": {
+          "content_hash": "3deed576ad072634b1989052e1599f0e56421b61b6071a4a8632e8c9be32caac",
+          "schema_id": "goliath.actions/omics/pipeline.bacterial_motif_compare/output/1",
+          "schema_json": {
+            "$defs": {
+              "ArtifactRef": {
+                "additionalProperties": false,
+                "description": "Reference to a file or object written under shared storage (/work).",
+                "properties": {
+                  "bytes": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Bytes"
+                  },
+                  "kind": {
+                    "default": "file",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "path": {
+                    "title": "Path",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Sha256"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "ArtifactRef",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "action_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Action Name"
+              },
+              "artifacts": {
+                "items": {
+                  "$ref": "#/$defs/ArtifactRef"
+                },
+                "title": "Artifacts",
+                "type": "array"
+              },
+              "balanced_accuracy": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Balanced Accuracy"
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Capability"
+              },
+              "comparison": {
+                "anyOf": [
+                  {
+                    "maxLength": 256,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Comparison"
+              },
+              "control_label": {
+                "anyOf": [
+                  {
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Control Label"
+              },
+              "cross_strain_mode": {
+                "default": false,
+                "title": "Cross Strain Mode",
+                "type": "boolean"
+              },
+              "disease_label": {
+                "anyOf": [
+                  {
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Disease Label"
+              },
+              "domainSample": {
+                "anyOf": [
+                  {},
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Domainsample"
+              },
+              "duration_ms": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Duration Ms"
+              },
+              "exit_code": {
+                "default": 0,
+                "title": "Exit Code",
+                "type": "integer"
+              },
+              "feature_mode": {
+                "const": "bacterial_motif",
+                "default": "bacterial_motif",
+                "maxLength": 32,
+                "title": "Feature Mode",
+                "type": "string"
+              },
+              "finished_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Finished At Utc"
+              },
+              "manifest_path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Manifest Path"
+              },
+              "motif_compare_csv": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Motif Compare Csv"
+              },
+              "n_control": {
+                "default": 0,
+                "title": "N Control",
+                "type": "integer"
+              },
+              "n_differential_motifs": {
+                "default": 0,
+                "title": "N Differential Motifs",
+                "type": "integer"
+              },
+              "n_disease": {
+                "default": 0,
+                "title": "N Disease",
+                "type": "integer"
+              },
+              "n_gain_motifs": {
+                "default": 0,
+                "title": "N Gain Motifs",
+                "type": "integer"
+              },
+              "n_loss_motifs": {
+                "default": 0,
+                "title": "N Loss Motifs",
+                "type": "integer"
+              },
+              "n_motifs_compared": {
+                "default": 0,
+                "title": "N Motifs Compared",
+                "type": "integer"
+              },
+              "n_phasevarion_motifs": {
+                "default": 0,
+                "title": "N Phasevarion Motifs",
+                "type": "integer"
+              },
+              "result_code": {
+                "default": 0,
+                "title": "Result Code",
+                "type": "integer"
+              },
+              "results_json": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Results Json"
+              },
+              "schema_version": {
+                "const": "1.0",
+                "default": "1.0",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "started_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Started At Utc"
+              },
+              "status": {
+                "default": "ok",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "stdout_tail": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stdout Tail"
+              },
+              "tool": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Tool"
+              }
+            },
+            "title": "BacterialMotifCompareTaskOutput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        }
+      }
+    },
     "pipeline.cell_deconvolution": {
       "base_namespace": null,
       "capability": "methyl-cell-deconv",
@@ -12956,6 +13383,295 @@
         }
       }
     },
+    "sample.delete_nanopore_reads": {
+      "base_namespace": null,
+      "capability": "nanopore-cleanup",
+      "description": "Delete raw Nanopore uBAM/POD5/FASTQ inputs after archive or terminal QC.",
+      "display_name": "Delete Nanopore Reads",
+      "entity_code": "sample",
+      "exposure": "rbac",
+      "level": "domain",
+      "namespace": "omics",
+      "required_permission": null,
+      "schema_version": "1",
+      "schemas": {
+        "input": {
+          "content_hash": "66cfa4ba5a90f484563738ab412b1ad57b7e49ebe9fed820c99b5649a2df8f36",
+          "schema_id": "goliath.actions/omics/sample.delete_nanopore_reads/input/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "keepPod5": {
+                "default": false,
+                "title": "Keeppod5",
+                "type": "boolean"
+              },
+              "sampleDir": {
+                "title": "Sampledir",
+                "type": "string"
+              },
+              "sampleId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleid"
+              },
+              "sampleRoot": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleroot"
+              },
+              "tool": {
+                "default": "SampleDeleteNanoporeReads",
+                "title": "Tool",
+                "type": "string"
+              }
+            },
+            "required": [
+              "sampleDir"
+            ],
+            "title": "DeleteNanoporeReadsTaskInput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        },
+        "output": {
+          "content_hash": "2de0e4128bef723ec4930bfbca21cd059300b56f10566a2182c34103f5abf481",
+          "schema_id": "goliath.actions/omics/sample.delete_nanopore_reads/output/1",
+          "schema_json": {
+            "$defs": {
+              "ArtifactRef": {
+                "additionalProperties": false,
+                "description": "Reference to a file or object written under shared storage (/work).",
+                "properties": {
+                  "bytes": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Bytes"
+                  },
+                  "kind": {
+                    "default": "file",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "path": {
+                    "title": "Path",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Sha256"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "ArtifactRef",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "action_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Action Name"
+              },
+              "artifacts": {
+                "items": {
+                  "$ref": "#/$defs/ArtifactRef"
+                },
+                "title": "Artifacts",
+                "type": "array"
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Capability"
+              },
+              "deleted": {
+                "default": false,
+                "title": "Deleted",
+                "type": "boolean"
+              },
+              "domainSample": {
+                "anyOf": [
+                  {},
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Domainsample"
+              },
+              "duration_ms": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Duration Ms"
+              },
+              "exit_code": {
+                "default": 0,
+                "title": "Exit Code",
+                "type": "integer"
+              },
+              "finished_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Finished At Utc"
+              },
+              "manifest_path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Manifest Path"
+              },
+              "n_files_removed": {
+                "default": 0,
+                "title": "N Files Removed",
+                "type": "integer"
+              },
+              "result_code": {
+                "default": 0,
+                "title": "Result Code",
+                "type": "integer"
+              },
+              "sampleId": {
+                "anyOf": [
+                  {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleid"
+              },
+              "schema_version": {
+                "const": "1.0",
+                "default": "1.0",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "started_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Started At Utc"
+              },
+              "status": {
+                "default": "ok",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "stdout_tail": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stdout Tail"
+              },
+              "tool": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Tool"
+              }
+            },
+            "title": "DeleteNanoporeReadsTaskOutput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        }
+      }
+    },
     "sample.demultiplex": {
       "base_namespace": null,
       "capability": "sample.demultiplex",
@@ -16649,6 +17365,1193 @@
         }
       }
     },
+    "sample.download_nanopore_reads": {
+      "base_namespace": null,
+      "capability": "nanopore-download",
+      "description": "Download per-sample Nanopore reads (MM/ML uBAM, linear modBAM, or POD5).",
+      "display_name": "Download Nanopore Reads",
+      "entity_code": "sample",
+      "exposure": "rbac",
+      "level": "domain",
+      "namespace": "omics",
+      "required_permission": null,
+      "schema_version": "1",
+      "schemas": {
+        "input": {
+          "content_hash": "bc8b3337c048ebc1a955ed6cd7a2a1149dc7806347414363b597093aaeaec9f5",
+          "schema_id": "goliath.actions/omics/sample.download_nanopore_reads/input/1",
+          "schema_json": {
+            "$defs": {
+              "AzureAccountKeyCredentials": {
+                "additionalProperties": false,
+                "properties": {
+                  "accountKey": {
+                    "format": "password",
+                    "title": "Accountkey",
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "authMode": {
+                    "const": "account_key",
+                    "default": "account_key",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  }
+                },
+                "required": [
+                  "accountKey"
+                ],
+                "title": "AzureAccountKeyCredentials",
+                "type": "object"
+              },
+              "AzureConnectionStringCredentials": {
+                "additionalProperties": false,
+                "properties": {
+                  "authMode": {
+                    "const": "connection_string",
+                    "default": "connection_string",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "connectionString": {
+                    "format": "password",
+                    "title": "Connectionstring",
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  }
+                },
+                "required": [
+                  "connectionString"
+                ],
+                "title": "AzureConnectionStringCredentials",
+                "type": "object"
+              },
+              "AzureDefaultCredentialCredentials": {
+                "additionalProperties": false,
+                "properties": {
+                  "authMode": {
+                    "const": "default_credential",
+                    "default": "default_credential",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  }
+                },
+                "title": "AzureDefaultCredentialCredentials",
+                "type": "object"
+              },
+              "AzureFastqSource": {
+                "additionalProperties": false,
+                "properties": {
+                  "account": {
+                    "title": "Account",
+                    "type": "string"
+                  },
+                  "container": {
+                    "title": "Container",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "cfg.credential.content_hash; workers refresh node-local cache when this changes.",
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "cfg.credential name bound at expand time.",
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Published credential version bound into task JSON.",
+                    "title": "Credentialversion"
+                  },
+                  "credentials": {
+                    "discriminator": {
+                      "mapping": {
+                        "account_key": "#/$defs/AzureAccountKeyCredentials",
+                        "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
+                        "connection_string": "#/$defs/AzureConnectionStringCredentials",
+                        "default_credential": "#/$defs/AzureDefaultCredentialCredentials",
+                        "encrypted_file": "#/$defs/EncryptedFileCredentials"
+                      },
+                      "propertyName": "authMode"
+                    },
+                    "oneOf": [
+                      {
+                        "$ref": "#/$defs/AzureAccountKeyCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/AzureConnectionStringCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/AzureDefaultCredentialCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/AzureKeyVaultCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/EncryptedFileCredentials"
+                      }
+                    ],
+                    "title": "Credentials"
+                  },
+                  "prefix": {
+                    "title": "Prefix",
+                    "type": "string"
+                  },
+                  "scope": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "lab_ingress",
+                          "archive",
+                          "shared"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Admin RBAC hint: lab_ingress vs archive vs shared.",
+                    "title": "Scope"
+                  },
+                  "type": {
+                    "const": "azure_blob",
+                    "default": "azure_blob",
+                    "title": "Type",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "account",
+                  "container",
+                  "prefix",
+                  "credentials"
+                ],
+                "title": "AzureFastqSource",
+                "type": "object"
+              },
+              "AzureKeyVaultCredentials": {
+                "additionalProperties": false,
+                "description": "Credential *reference* resolved on the worker via Managed Identity (optional escape hatch).",
+                "properties": {
+                  "authMode": {
+                    "const": "azure_key_vault",
+                    "default": "azure_key_vault",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  },
+                  "materializeAs": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "explicit_keys",
+                          "account_key",
+                          "connection_string"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional hint for how to interpret a plain-string secret value.",
+                    "title": "Materializeas"
+                  },
+                  "secretName": {
+                    "description": "Secret name holding JSON or accessKeyId:secret.",
+                    "title": "Secretname",
+                    "type": "string"
+                  },
+                  "vaultUrl": {
+                    "description": "Azure Key Vault URL (https://\u2026.vault.azure.net/).",
+                    "title": "Vaulturl",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "vaultUrl",
+                  "secretName"
+                ],
+                "title": "AzureKeyVaultCredentials",
+                "type": "object"
+              },
+              "EncryptedFileCredentials": {
+                "additionalProperties": false,
+                "description": "Credential *reference* to a Fernet-encrypted local file (node-local / air-gapped).",
+                "properties": {
+                  "authMode": {
+                    "const": "encrypted_file",
+                    "default": "encrypted_file",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  },
+                  "materializeAs": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "explicit_keys",
+                          "account_key",
+                          "connection_string"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional hint for how to interpret a plain-string secret value.",
+                    "title": "Materializeas"
+                  },
+                  "path": {
+                    "description": "Path to encrypted credential file (owner rw only).",
+                    "title": "Path",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "EncryptedFileCredentials",
+                "type": "object"
+              },
+              "FileFastqSource": {
+                "additionalProperties": false,
+                "properties": {
+                  "basePath": {
+                    "title": "Basepath",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "cfg.credential.content_hash; workers refresh node-local cache when this changes.",
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "cfg.credential name bound at expand time.",
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Published credential version bound into task JSON.",
+                    "title": "Credentialversion"
+                  },
+                  "prefix": {
+                    "default": "",
+                    "title": "Prefix",
+                    "type": "string"
+                  },
+                  "scope": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "lab_ingress",
+                          "archive",
+                          "shared"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Admin RBAC hint: lab_ingress vs archive vs shared.",
+                    "title": "Scope"
+                  },
+                  "type": {
+                    "const": "file",
+                    "default": "file",
+                    "title": "Type",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "basePath"
+                ],
+                "title": "FileFastqSource",
+                "type": "object"
+              },
+              "S3ExplicitKeysCredentials": {
+                "additionalProperties": false,
+                "properties": {
+                  "accessKeyId": {
+                    "title": "Accesskeyid",
+                    "type": "string"
+                  },
+                  "authMode": {
+                    "const": "explicit_keys",
+                    "default": "explicit_keys",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  },
+                  "secretAccessKey": {
+                    "format": "password",
+                    "title": "Secretaccesskey",
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "sessionToken": {
+                    "anyOf": [
+                      {
+                        "format": "password",
+                        "type": "string",
+                        "writeOnly": true
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Sessiontoken",
+                    "writeOnly": true
+                  }
+                },
+                "required": [
+                  "accessKeyId",
+                  "secretAccessKey"
+                ],
+                "title": "S3ExplicitKeysCredentials",
+                "type": "object"
+              },
+              "S3FastqSource": {
+                "additionalProperties": false,
+                "properties": {
+                  "bucket": {
+                    "title": "Bucket",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "cfg.credential.content_hash; workers refresh node-local cache when this changes.",
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "cfg.credential name bound at expand time.",
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Published credential version bound into task JSON.",
+                    "title": "Credentialversion"
+                  },
+                  "credentials": {
+                    "discriminator": {
+                      "mapping": {
+                        "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
+                        "encrypted_file": "#/$defs/EncryptedFileCredentials",
+                        "explicit_keys": "#/$defs/S3ExplicitKeysCredentials",
+                        "instance_profile": "#/$defs/S3InstanceProfileCredentials"
+                      },
+                      "propertyName": "authMode"
+                    },
+                    "oneOf": [
+                      {
+                        "$ref": "#/$defs/S3ExplicitKeysCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/S3InstanceProfileCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/AzureKeyVaultCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/EncryptedFileCredentials"
+                      }
+                    ],
+                    "title": "Credentials"
+                  },
+                  "endpointUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Endpointurl"
+                  },
+                  "prefix": {
+                    "title": "Prefix",
+                    "type": "string"
+                  },
+                  "region": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Region"
+                  },
+                  "scope": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "lab_ingress",
+                          "archive",
+                          "shared"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Admin RBAC hint: lab_ingress vs archive vs shared.",
+                    "title": "Scope"
+                  },
+                  "type": {
+                    "const": "s3",
+                    "default": "s3",
+                    "title": "Type",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "bucket",
+                  "prefix",
+                  "credentials"
+                ],
+                "title": "S3FastqSource",
+                "type": "object"
+              },
+              "S3InstanceProfileCredentials": {
+                "additionalProperties": false,
+                "properties": {
+                  "authMode": {
+                    "const": "instance_profile",
+                    "default": "instance_profile",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  }
+                },
+                "title": "S3InstanceProfileCredentials",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "executionScopeId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Executionscopeid"
+              },
+              "fastqSource": {
+                "anyOf": [
+                  {
+                    "discriminator": {
+                      "mapping": {
+                        "azure_blob": "#/$defs/AzureFastqSource",
+                        "file": "#/$defs/FileFastqSource",
+                        "s3": "#/$defs/S3FastqSource"
+                      },
+                      "propertyName": "type"
+                    },
+                    "oneOf": [
+                      {
+                        "$ref": "#/$defs/FileFastqSource"
+                      },
+                      {
+                        "$ref": "#/$defs/S3FastqSource"
+                      },
+                      {
+                        "$ref": "#/$defs/AzureFastqSource"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Fastqsource"
+              },
+              "nanoporeSource": {
+                "anyOf": [
+                  {
+                    "discriminator": {
+                      "mapping": {
+                        "azure_blob": "#/$defs/AzureFastqSource",
+                        "file": "#/$defs/FileFastqSource",
+                        "s3": "#/$defs/S3FastqSource"
+                      },
+                      "propertyName": "type"
+                    },
+                    "oneOf": [
+                      {
+                        "$ref": "#/$defs/FileFastqSource"
+                      },
+                      {
+                        "$ref": "#/$defs/S3FastqSource"
+                      },
+                      {
+                        "$ref": "#/$defs/AzureFastqSource"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Nanoporesource"
+              },
+              "projectPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Projectpath"
+              },
+              "resolvedConfig": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Resolvedconfig"
+              },
+              "sampleDir": {
+                "title": "Sampledir",
+                "type": "string"
+              },
+              "sampleId": {
+                "title": "Sampleid",
+                "type": "string"
+              },
+              "sampleRoot": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleroot"
+              },
+              "tool": {
+                "default": "SampleDownloadNanoporeReads",
+                "title": "Tool",
+                "type": "string"
+              }
+            },
+            "required": [
+              "sampleId",
+              "sampleDir"
+            ],
+            "title": "DownloadNanoporeReadsTaskInput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        },
+        "output": {
+          "content_hash": "eeaae52e54fb2e49a6f2d40fa37c7059eaf3122a2f98b6d4f49835e07e413e59",
+          "schema_id": "goliath.actions/omics/sample.download_nanopore_reads/output/1",
+          "schema_json": {
+            "$defs": {
+              "ArtifactRef": {
+                "additionalProperties": false,
+                "description": "Reference to a file or object written under shared storage (/work).",
+                "properties": {
+                  "bytes": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Bytes"
+                  },
+                  "kind": {
+                    "default": "file",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "path": {
+                    "title": "Path",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Sha256"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "ArtifactRef",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "action_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Action Name"
+              },
+              "artifacts": {
+                "items": {
+                  "$ref": "#/$defs/ArtifactRef"
+                },
+                "title": "Artifacts",
+                "type": "array"
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Capability"
+              },
+              "domainSample": {
+                "anyOf": [
+                  {},
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Domainsample"
+              },
+              "downloadedFiles": {
+                "items": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "title": "Downloadedfiles",
+                "type": "array"
+              },
+              "duration_ms": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Duration Ms"
+              },
+              "exit_code": {
+                "default": 0,
+                "title": "Exit Code",
+                "type": "integer"
+              },
+              "finished_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Finished At Utc"
+              },
+              "inputKind": {
+                "default": "ubam",
+                "enum": [
+                  "ubam",
+                  "modbam",
+                  "pod5",
+                  "fastq",
+                  "mixed"
+                ],
+                "title": "Inputkind",
+                "type": "string"
+              },
+              "manifest_path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Manifest Path"
+              },
+              "n_files": {
+                "default": 0,
+                "title": "N Files",
+                "type": "integer"
+              },
+              "result_code": {
+                "default": 0,
+                "title": "Result Code",
+                "type": "integer"
+              },
+              "sampleDir": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampledir"
+              },
+              "sampleId": {
+                "anyOf": [
+                  {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleid"
+              },
+              "schema_version": {
+                "const": "1.0",
+                "default": "1.0",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "started_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Started At Utc"
+              },
+              "status": {
+                "default": "ok",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "stdout_tail": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stdout Tail"
+              },
+              "tool": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Tool"
+              }
+            },
+            "title": "DownloadNanoporeReadsTaskOutput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        }
+      }
+    },
     "sample.extraction_qc": {
       "base_namespace": null,
       "capability": "methyl-extraction-qc",
@@ -17379,6 +19282,1234 @@
               "outputDir"
             ],
             "title": "FragmentomicsTaskOutput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        }
+      }
+    },
+    "sample.goliath_longread_align": {
+      "base_namespace": null,
+      "capability": "goliath_align.longread",
+      "description": "Align Nanopore uBAM/FASTQ via MIT GoliathAlign MojoLongReadAlign (NVIDIA/AMD/CPU), preserving MM/ML tags.",
+      "display_name": "Goliath Longread Align",
+      "entity_code": "sample",
+      "exposure": "rbac",
+      "level": "domain",
+      "namespace": "omics",
+      "required_permission": null,
+      "schema_version": "1",
+      "schemas": {
+        "input": {
+          "content_hash": "6967759198f4b3c60da342a4af41ff2b0f46c266de9139ca7485e0f5eb32f6ed",
+          "schema_id": "goliath.actions/omics/sample.goliath_longread_align/input/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "executionScopeId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Executionscopeid"
+              },
+              "project": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Project"
+              },
+              "projectPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Projectpath"
+              },
+              "referenceFasta": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Referencefasta"
+              },
+              "resolvedConfig": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Resolvedconfig"
+              },
+              "sampleDir": {
+                "title": "Sampledir",
+                "type": "string"
+              },
+              "sampleId": {
+                "title": "Sampleid",
+                "type": "string"
+              },
+              "sampleRoot": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleroot"
+              },
+              "siteConfigPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Siteconfigpath"
+              },
+              "tool": {
+                "default": "GoliathLongReadAlign",
+                "title": "Tool",
+                "type": "string"
+              },
+              "workflowNodeKey": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Workflownodekey"
+              }
+            },
+            "required": [
+              "sampleId",
+              "sampleDir"
+            ],
+            "title": "GoliathLongReadAlignTaskInput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        },
+        "output": {
+          "content_hash": "4b1dc1ff132314141057edd8b159df01566304492d342e6776051a7940bfab31",
+          "schema_id": "goliath.actions/omics/sample.goliath_longread_align/output/1",
+          "schema_json": {
+            "$defs": {
+              "ArtifactRef": {
+                "additionalProperties": false,
+                "description": "Reference to a file or object written under shared storage (/work).",
+                "properties": {
+                  "bytes": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Bytes"
+                  },
+                  "kind": {
+                    "default": "file",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "path": {
+                    "title": "Path",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Sha256"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "ArtifactRef",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "action_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Action Name"
+              },
+              "artifacts": {
+                "items": {
+                  "$ref": "#/$defs/ArtifactRef"
+                },
+                "title": "Artifacts",
+                "type": "array"
+              },
+              "baiPath": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Baipath"
+              },
+              "bamPath": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Bampath"
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Capability"
+              },
+              "device": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "auto",
+                      "cpu",
+                      "nvidia",
+                      "amd"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Device"
+              },
+              "domainSample": {
+                "anyOf": [
+                  {},
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Domainsample"
+              },
+              "duration_ms": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Duration Ms"
+              },
+              "exit_code": {
+                "default": 0,
+                "title": "Exit Code",
+                "type": "integer"
+              },
+              "finished_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Finished At Utc"
+              },
+              "manifest_path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Manifest Path"
+              },
+              "mapper": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "mojo",
+                      "minimap2",
+                      "auto"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Mapper"
+              },
+              "metricsJson": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Metricsjson"
+              },
+              "modTagsPreserved": {
+                "default": true,
+                "title": "Modtagspreserved",
+                "type": "boolean"
+              },
+              "n_reads_mapped": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "N Reads Mapped"
+              },
+              "n_reads_total": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "N Reads Total"
+              },
+              "result_code": {
+                "default": 0,
+                "title": "Result Code",
+                "type": "integer"
+              },
+              "sampleId": {
+                "anyOf": [
+                  {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleid"
+              },
+              "schema_version": {
+                "const": "1.0",
+                "default": "1.0",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "started_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Started At Utc"
+              },
+              "status": {
+                "default": "ok",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "stdout_tail": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stdout Tail"
+              },
+              "tool": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Tool"
+              }
+            },
+            "title": "GoliathLongReadAlignTaskOutput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        }
+      }
+    },
+    "sample.goliath_mod_extract": {
+      "base_namespace": null,
+      "capability": "goliath_extractor.modbam",
+      "description": "Extract linear modBAM via GoliathExtractor --mod-bam into strand-preserved {contig}-{m6A,m4C,5mC}.h5.",
+      "display_name": "Goliath Mod Extract",
+      "entity_code": "sample",
+      "exposure": "rbac",
+      "level": "domain",
+      "namespace": "omics",
+      "required_permission": null,
+      "schema_version": "1",
+      "schemas": {
+        "input": {
+          "content_hash": "2c281e8200827cc1c1ebb64316efb491dcc56caa2067edeccc8037f259503f01",
+          "schema_id": "goliath.actions/omics/sample.goliath_mod_extract/input/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "executionScopeId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Executionscopeid"
+              },
+              "project": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Project"
+              },
+              "projectPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Projectpath"
+              },
+              "referenceFasta": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Referencefasta"
+              },
+              "resolvedConfig": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Resolvedconfig"
+              },
+              "sampleDir": {
+                "title": "Sampledir",
+                "type": "string"
+              },
+              "sampleId": {
+                "title": "Sampleid",
+                "type": "string"
+              },
+              "siteConfigPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Siteconfigpath"
+              },
+              "tool": {
+                "default": "GoliathModExtract",
+                "title": "Tool",
+                "type": "string"
+              },
+              "workflowNodeKey": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Workflownodekey"
+              }
+            },
+            "required": [
+              "sampleId",
+              "sampleDir"
+            ],
+            "title": "GoliathModExtractTaskInput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        },
+        "output": {
+          "content_hash": "a5cb182876c75c6282c41446419482da3709f725f40a6479df95e5fb25d14735",
+          "schema_id": "goliath.actions/omics/sample.goliath_mod_extract/output/1",
+          "schema_json": {
+            "$defs": {
+              "ArtifactRef": {
+                "additionalProperties": false,
+                "description": "Reference to a file or object written under shared storage (/work).",
+                "properties": {
+                  "bytes": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Bytes"
+                  },
+                  "kind": {
+                    "default": "file",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "path": {
+                    "title": "Path",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Sha256"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "ArtifactRef",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "action_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Action Name"
+              },
+              "artifacts": {
+                "items": {
+                  "$ref": "#/$defs/ArtifactRef"
+                },
+                "title": "Artifacts",
+                "type": "array"
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Capability"
+              },
+              "contextsExtracted": {
+                "items": {
+                  "enum": [
+                    "m6A",
+                    "m4C",
+                    "5mC",
+                    "5hmC"
+                  ],
+                  "type": "string"
+                },
+                "title": "Contextsextracted",
+                "type": "array"
+              },
+              "domainSample": {
+                "anyOf": [
+                  {},
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Domainsample"
+              },
+              "duration_ms": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Duration Ms"
+              },
+              "exit_code": {
+                "default": 0,
+                "title": "Exit Code",
+                "type": "integer"
+              },
+              "extractionManifestPath": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Extractionmanifestpath"
+              },
+              "finished_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Finished At Utc"
+              },
+              "h5Files": {
+                "items": {
+                  "maxLength": 4096,
+                  "type": "string"
+                },
+                "title": "H5Files",
+                "type": "array"
+              },
+              "manifest_path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Manifest Path"
+              },
+              "n_h5_files": {
+                "default": 0,
+                "title": "N H5 Files",
+                "type": "integer"
+              },
+              "result_code": {
+                "default": 0,
+                "title": "Result Code",
+                "type": "integer"
+              },
+              "sampleId": {
+                "anyOf": [
+                  {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleid"
+              },
+              "schema_version": {
+                "const": "1.0",
+                "default": "1.0",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "started_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Started At Utc"
+              },
+              "status": {
+                "default": "ok",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "stdout_tail": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stdout Tail"
+              },
+              "tool": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Tool"
+              }
+            },
+            "title": "GoliathModExtractTaskOutput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        }
+      }
+    },
+    "sample.goliath_motif_profile": {
+      "base_namespace": null,
+      "capability": "goliath_align.motif_profile",
+      "description": "Discover and evaluate bacterial RM motifs via MIT GoliathAlign MojoMotifProfile (NVIDIA/AMD/CPU).",
+      "display_name": "Goliath Motif Profile",
+      "entity_code": "sample",
+      "exposure": "rbac",
+      "level": "domain",
+      "namespace": "omics",
+      "required_permission": null,
+      "schema_version": "1",
+      "schemas": {
+        "input": {
+          "content_hash": "28255f14423c275928eb239aaf20eaff7c76ff57be6c844e387a339312f9d221",
+          "schema_id": "goliath.actions/omics/sample.goliath_motif_profile/input/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "executionScopeId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Executionscopeid"
+              },
+              "project": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Project"
+              },
+              "projectPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Projectpath"
+              },
+              "referenceFasta": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Referencefasta"
+              },
+              "resolvedConfig": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Resolvedconfig"
+              },
+              "sampleDir": {
+                "title": "Sampledir",
+                "type": "string"
+              },
+              "sampleId": {
+                "title": "Sampleid",
+                "type": "string"
+              },
+              "siteConfigPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Siteconfigpath"
+              },
+              "tool": {
+                "default": "MojoMotifProfile",
+                "title": "Tool",
+                "type": "string"
+              },
+              "workflowNodeKey": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Workflownodekey"
+              }
+            },
+            "required": [
+              "sampleId",
+              "sampleDir"
+            ],
+            "title": "GoliathMotifProfileTaskInput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        },
+        "output": {
+          "content_hash": "64b1693acc87303425b62a59f999fbf26b6731c8f52349bb1fc9a6aa354c220a",
+          "schema_id": "goliath.actions/omics/sample.goliath_motif_profile/output/1",
+          "schema_json": {
+            "$defs": {
+              "ArtifactRef": {
+                "additionalProperties": false,
+                "description": "Reference to a file or object written under shared storage (/work).",
+                "properties": {
+                  "bytes": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Bytes"
+                  },
+                  "kind": {
+                    "default": "file",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "path": {
+                    "title": "Path",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Sha256"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "ArtifactRef",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "action_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Action Name"
+              },
+              "artifacts": {
+                "items": {
+                  "$ref": "#/$defs/ArtifactRef"
+                },
+                "title": "Artifacts",
+                "type": "array"
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Capability"
+              },
+              "device": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "auto",
+                      "cpu",
+                      "nvidia",
+                      "amd"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Device"
+              },
+              "domainSample": {
+                "anyOf": [
+                  {},
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Domainsample"
+              },
+              "duration_ms": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Duration Ms"
+              },
+              "exit_code": {
+                "default": 0,
+                "title": "Exit Code",
+                "type": "integer"
+              },
+              "finished_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Finished At Utc"
+              },
+              "manifest_path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Manifest Path"
+              },
+              "motifsH5Path": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Motifsh5Path"
+              },
+              "n_known_motifs_evaluated": {
+                "default": 0,
+                "title": "N Known Motifs Evaluated",
+                "type": "integer"
+              },
+              "n_motifs_discovered": {
+                "default": 0,
+                "title": "N Motifs Discovered",
+                "type": "integer"
+              },
+              "result_code": {
+                "default": 0,
+                "title": "Result Code",
+                "type": "integer"
+              },
+              "sampleId": {
+                "anyOf": [
+                  {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleid"
+              },
+              "schema_version": {
+                "const": "1.0",
+                "default": "1.0",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "started_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Started At Utc"
+              },
+              "status": {
+                "default": "ok",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "stdout_tail": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stdout Tail"
+              },
+              "summaryJsonPath": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Summaryjsonpath"
+              },
+              "tool": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Tool"
+              }
+            },
+            "title": "GoliathMotifProfileTaskOutput",
             "type": "object"
           },
           "schema_version": "1"
@@ -20919,6 +24050,846 @@
               }
             },
             "title": "MethylExtractTaskOutput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        }
+      }
+    },
+    "sample.nanopore_align_qc": {
+      "base_namespace": null,
+      "capability": "nanopore-qc",
+      "description": "Evaluate single-end long-read Nanopore alignment QC guardrails (MetricsFamily.NANOPORE_LINEAR).",
+      "display_name": "Nanopore Align Qc",
+      "entity_code": "sample",
+      "exposure": "rbac",
+      "level": "domain",
+      "namespace": "omics",
+      "required_permission": null,
+      "schema_version": "1",
+      "schemas": {
+        "input": {
+          "content_hash": "6ff9be96e94eb996e186cfde53de4011071866cd6cdabfcb968f216d1487242a",
+          "schema_id": "goliath.actions/omics/sample.nanopore_align_qc/input/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "executionScopeId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Executionscopeid"
+              },
+              "project": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Project"
+              },
+              "projectPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Projectpath"
+              },
+              "resolvedConfig": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Resolvedconfig"
+              },
+              "sampleContext": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Samplecontext"
+              },
+              "sampleDir": {
+                "title": "Sampledir",
+                "type": "string"
+              },
+              "sampleId": {
+                "title": "Sampleid",
+                "type": "string"
+              },
+              "tool": {
+                "default": "NanoporeAlignQc",
+                "title": "Tool",
+                "type": "string"
+              },
+              "workflowNodeKey": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Workflownodekey"
+              }
+            },
+            "required": [
+              "sampleId",
+              "sampleDir"
+            ],
+            "title": "NanoporeAlignQcTaskInput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        },
+        "output": {
+          "content_hash": "252ac05938b1bc0e3c1cbda97190a6809ebde2236099bb1e918ba9190610abe0",
+          "schema_id": "goliath.actions/omics/sample.nanopore_align_qc/output/1",
+          "schema_json": {
+            "$defs": {
+              "ArtifactRef": {
+                "additionalProperties": false,
+                "description": "Reference to a file or object written under shared storage (/work).",
+                "properties": {
+                  "bytes": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Bytes"
+                  },
+                  "kind": {
+                    "default": "file",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "path": {
+                    "title": "Path",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Sha256"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "ArtifactRef",
+                "type": "object"
+              },
+              "NanoporeGuardrailsOutput": {
+                "additionalProperties": false,
+                "description": "W17/G5-closed guardrails summary for Nanopore single-end linear BAM QC.",
+                "properties": {
+                  "chimeric_rate": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Chimeric Rate"
+                  },
+                  "failed_metrics": {
+                    "items": {
+                      "maxLength": 64,
+                      "type": "string"
+                    },
+                    "title": "Failed Metrics",
+                    "type": "array"
+                  },
+                  "mapping_rate": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Mapping Rate"
+                  },
+                  "mean_depth": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Mean Depth"
+                  },
+                  "median_qscore": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Median Qscore"
+                  },
+                  "metrics_family": {
+                    "const": "nanopore_linear",
+                    "default": "nanopore_linear",
+                    "title": "Metrics Family",
+                    "type": "string"
+                  },
+                  "mod_tags_present": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Mod Tags Present"
+                  },
+                  "overall_pass": {
+                    "title": "Overall Pass",
+                    "type": "boolean"
+                  },
+                  "read_length_n50": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Read Length N50"
+                  }
+                },
+                "required": [
+                  "overall_pass"
+                ],
+                "title": "NanoporeGuardrailsOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "action_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Action Name"
+              },
+              "artifacts": {
+                "items": {
+                  "$ref": "#/$defs/ArtifactRef"
+                },
+                "title": "Artifacts",
+                "type": "array"
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Capability"
+              },
+              "domainSample": {
+                "anyOf": [
+                  {},
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Domainsample"
+              },
+              "duration_ms": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Duration Ms"
+              },
+              "exit_code": {
+                "default": 0,
+                "title": "Exit Code",
+                "type": "integer"
+              },
+              "finished_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Finished At Utc"
+              },
+              "guardrails": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/NanoporeGuardrailsOutput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "manifest_path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Manifest Path"
+              },
+              "modCodesFound": {
+                "items": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "title": "Modcodesfound",
+                "type": "array"
+              },
+              "nanoporeQcPass": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Nanoporeqcpass"
+              },
+              "qcPath": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Qcpath"
+              },
+              "result_code": {
+                "default": 0,
+                "title": "Result Code",
+                "type": "integer"
+              },
+              "sampleId": {
+                "anyOf": [
+                  {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleid"
+              },
+              "schema_version": {
+                "const": "1.0",
+                "default": "1.0",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "started_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Started At Utc"
+              },
+              "status": {
+                "default": "ok",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "stdout_tail": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stdout Tail"
+              },
+              "tool": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Tool"
+              }
+            },
+            "title": "NanoporeAlignQcTaskOutput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        }
+      }
+    },
+    "sample.nanopore_basecall": {
+      "base_namespace": null,
+      "capability": "nanopore.basecall_plugin",
+      "description": "Run optional operator-configured POD5 basecalling plugin hook -> uBAM.",
+      "display_name": "Nanopore Basecall",
+      "entity_code": "sample",
+      "exposure": "rbac",
+      "level": "domain",
+      "namespace": "omics",
+      "required_permission": null,
+      "schema_version": "1",
+      "schemas": {
+        "input": {
+          "content_hash": "89f690acbb0e890752a2f9ac46e17addc17bcb890789ba6eae52b5e83ae6e050",
+          "schema_id": "goliath.actions/omics/sample.nanopore_basecall/input/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "executionScopeId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Executionscopeid"
+              },
+              "project": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Project"
+              },
+              "projectPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Projectpath"
+              },
+              "resolvedConfig": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Resolvedconfig"
+              },
+              "sampleDir": {
+                "title": "Sampledir",
+                "type": "string"
+              },
+              "sampleId": {
+                "title": "Sampleid",
+                "type": "string"
+              },
+              "sampleRoot": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleroot"
+              },
+              "tool": {
+                "default": "SampleNanoporeBasecall",
+                "title": "Tool",
+                "type": "string"
+              },
+              "workflowNodeKey": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Workflownodekey"
+              }
+            },
+            "required": [
+              "sampleId",
+              "sampleDir"
+            ],
+            "title": "NanoporeBasecallTaskInput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        },
+        "output": {
+          "content_hash": "43943013389692f2f63ccad9b2c53dbfb69bb2b479560d83219c6bb09148f7d2",
+          "schema_id": "goliath.actions/omics/sample.nanopore_basecall/output/1",
+          "schema_json": {
+            "$defs": {
+              "ArtifactRef": {
+                "additionalProperties": false,
+                "description": "Reference to a file or object written under shared storage (/work).",
+                "properties": {
+                  "bytes": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Bytes"
+                  },
+                  "kind": {
+                    "default": "file",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "path": {
+                    "title": "Path",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Sha256"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "ArtifactRef",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "action_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Action Name"
+              },
+              "artifacts": {
+                "items": {
+                  "$ref": "#/$defs/ArtifactRef"
+                },
+                "title": "Artifacts",
+                "type": "array"
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Capability"
+              },
+              "domainSample": {
+                "anyOf": [
+                  {},
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Domainsample"
+              },
+              "duration_ms": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Duration Ms"
+              },
+              "engine": {
+                "anyOf": [
+                  {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Engine"
+              },
+              "exit_code": {
+                "default": 0,
+                "title": "Exit Code",
+                "type": "integer"
+              },
+              "finished_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Finished At Utc"
+              },
+              "manifest_path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Manifest Path"
+              },
+              "n_reads_basecalled": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "N Reads Basecalled"
+              },
+              "result_code": {
+                "default": 0,
+                "title": "Result Code",
+                "type": "integer"
+              },
+              "sampleId": {
+                "anyOf": [
+                  {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleid"
+              },
+              "schema_version": {
+                "const": "1.0",
+                "default": "1.0",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "started_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Started At Utc"
+              },
+              "status": {
+                "default": "ok",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "stdout_tail": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stdout Tail"
+              },
+              "tool": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Tool"
+              },
+              "ubamPath": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Ubampath"
+              }
+            },
+            "title": "NanoporeBasecallTaskOutput",
             "type": "object"
           },
           "schema_version": "1"
@@ -24677,6 +28648,396 @@
               "trimmedR2"
             ],
             "title": "TrimFastqTaskOutput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        }
+      }
+    },
+    "sample.validate_mod_bam": {
+      "base_namespace": null,
+      "capability": "nanopore.validate_mod_bam",
+      "description": "Validate pre-aligned coordinate-sorted linear modBAM and MM/ML tags.",
+      "display_name": "Validate Mod Bam",
+      "entity_code": "sample",
+      "exposure": "rbac",
+      "level": "domain",
+      "namespace": "omics",
+      "required_permission": null,
+      "schema_version": "1",
+      "schemas": {
+        "input": {
+          "content_hash": "111dbef61be932ad1e30748ff1e7ac47e4e6e0bbd8f4b616dde8a670cef3c70e",
+          "schema_id": "goliath.actions/omics/sample.validate_mod_bam/input/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "executionScopeId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Executionscopeid"
+              },
+              "project": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Project"
+              },
+              "projectPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Projectpath"
+              },
+              "resolvedConfig": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Resolvedconfig"
+              },
+              "sampleDir": {
+                "title": "Sampledir",
+                "type": "string"
+              },
+              "sampleId": {
+                "title": "Sampleid",
+                "type": "string"
+              },
+              "sampleRoot": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleroot"
+              },
+              "tool": {
+                "default": "SampleValidateModBam",
+                "title": "Tool",
+                "type": "string"
+              },
+              "workflowNodeKey": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Workflownodekey"
+              }
+            },
+            "required": [
+              "sampleId",
+              "sampleDir"
+            ],
+            "title": "ValidateModBamTaskInput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        },
+        "output": {
+          "content_hash": "df50d3d4c684deb4e516ee150279d323210ebeb950218c11a53c39fad8f03dbe",
+          "schema_id": "goliath.actions/omics/sample.validate_mod_bam/output/1",
+          "schema_json": {
+            "$defs": {
+              "ArtifactRef": {
+                "additionalProperties": false,
+                "description": "Reference to a file or object written under shared storage (/work).",
+                "properties": {
+                  "bytes": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Bytes"
+                  },
+                  "kind": {
+                    "default": "file",
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "path": {
+                    "title": "Path",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Sha256"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "ArtifactRef",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "action_name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Action Name"
+              },
+              "artifacts": {
+                "items": {
+                  "$ref": "#/$defs/ArtifactRef"
+                },
+                "title": "Artifacts",
+                "type": "array"
+              },
+              "baiPath": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Baipath"
+              },
+              "bamPath": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Bampath"
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Capability"
+              },
+              "coordinateSorted": {
+                "default": true,
+                "title": "Coordinatesorted",
+                "type": "boolean"
+              },
+              "domainSample": {
+                "anyOf": [
+                  {},
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Domainsample"
+              },
+              "duration_ms": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Duration Ms"
+              },
+              "exit_code": {
+                "default": 0,
+                "title": "Exit Code",
+                "type": "integer"
+              },
+              "finished_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Finished At Utc"
+              },
+              "indexed": {
+                "default": true,
+                "title": "Indexed",
+                "type": "boolean"
+              },
+              "manifest_path": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Manifest Path"
+              },
+              "metricsJson": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Metricsjson"
+              },
+              "modCodesFound": {
+                "items": {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                "title": "Modcodesfound",
+                "type": "array"
+              },
+              "modTagsPresent": {
+                "default": true,
+                "title": "Modtagspresent",
+                "type": "boolean"
+              },
+              "result_code": {
+                "default": 0,
+                "title": "Result Code",
+                "type": "integer"
+              },
+              "sampleId": {
+                "anyOf": [
+                  {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Sampleid"
+              },
+              "schema_version": {
+                "const": "1.0",
+                "default": "1.0",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "started_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Started At Utc"
+              },
+              "status": {
+                "default": "ok",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "stdout_tail": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stdout Tail"
+              },
+              "tool": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Tool"
+              }
+            },
+            "title": "ValidateModBamTaskOutput",
             "type": "object"
           },
           "schema_version": "1"

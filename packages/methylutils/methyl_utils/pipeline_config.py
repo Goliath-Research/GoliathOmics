@@ -36,6 +36,17 @@ from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_valid
 logger = logging.getLogger(__name__)
 
 
+CANONICAL_METHYLATION_CONTEXTS: Dict[str, str] = {
+    "cg": "CG",
+    "chg": "CHG",
+    "chh": "CHH",
+    "m6a": "m6A",
+    "m4c": "m4C",
+    "5mc": "5mC",
+    "5hmc": "5hmC",
+}
+
+
 class ControlDiseaseSide(BaseModel):
     """One side (control or disease) with a display label and one or more sub-groups."""
 
@@ -294,9 +305,11 @@ class ProjectConfig(BaseModel):
         default=None,
         description="Shared chromosome list (e.g. ['1','2',...,'X','Y'])",
     )
-    contexts: Optional[List[Literal["CG", "CHG", "CHH"]]] = Field(
+    contexts: Optional[
+        List[Literal["CG", "CHG", "CHH", "m6A", "m4C", "5mC", "5hmC"]]
+    ] = Field(
         default=None,
-        description="Shared contexts (e.g. ['CG'])",
+        description="Shared contexts (e.g. ['CG'] or ['m6A', 'm4C', '5mC'])",
     )
     path_remap: Optional[Dict[str, str]] = Field(
         default=None,
@@ -347,14 +360,16 @@ class ProjectConfig(BaseModel):
         else:
             return value
         normalized: List[str] = []
-        allowed = {"CG", "CHG", "CHH"}
         for token in tokens:
-            text = str(token).strip().upper()
-            if not text:
+            raw = str(token).strip()
+            if not raw:
                 continue
-            if text not in allowed:
-                raise ValueError(f"contexts must contain only {sorted(allowed)}")
-            normalized.append(text)
+            canon = CANONICAL_METHYLATION_CONTEXTS.get(raw.lower())
+            if canon is None:
+                raise ValueError(
+                    f"contexts must contain only {sorted(CANONICAL_METHYLATION_CONTEXTS.values())}"
+                )
+            normalized.append(canon)
         return normalized or None
 
     @model_validator(mode="before")

@@ -1,0 +1,9 @@
+{
+  "status": "ok",
+  "sampleId": "TST-0000-0001",
+  "bamPath": "/tmp/methyl-pb/bam/TST-0000-0001/TST-0000-0001.bam",
+  "metricsJson": "/work/samples/TST-0000-0001/TST-0000-0001.alignment_metrics.json",
+  "device": "cpu",
+  "mapper": "mojo",
+  "modTagsPreserved": true
+}

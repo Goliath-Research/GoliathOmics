@@ -1,0 +1,17 @@
+{
+  "status": "ok",
+  "comparison": "ctrl_vs_treated",
+  "control_label": "ctrl",
+  "disease_label": "treated",
+  "n_control": 3,
+  "n_disease": 3,
+  "n_motifs_compared": 4,
+  "n_differential_motifs": 2,
+  "n_phasevarion_motifs": 1,
+  "n_gain_motifs": 1,
+  "n_loss_motifs": 1,
+  "cross_strain_mode": false,
+  "motif_compare_csv": "/work/p/bacterial_motif_compare/bacterial_motif_compare.csv",
+  "results_json": "/work/p/bacterial_motif_compare/bacterial_motif_compare.json",
+  "feature_mode": "bacterial_motif"
+}

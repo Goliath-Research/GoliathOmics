@@ -67,8 +67,8 @@ Examples:
     parser.add_argument(
         "-x",
         "--context",
-        choices=["CG", "CHG", "CHH"],
-        help="Context type (CG, CHG, or CHH) - required when not using --config",
+        choices=["CG", "CHG", "CHH", "m6A", "m4C", "5mC", "5hmC"],
+        help="Context type (CG, CHG, CHH, m6A, m4C, 5mC, or 5hmC) - required when not using --config",
     )
 
     parser.add_argument(

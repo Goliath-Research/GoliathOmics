@@ -65,6 +65,15 @@
         "GO_Molecular_Function_2023",
         "GO_Cellular_Component_2023"
       ]
+    },
+    "bacterial-core": {
+      "description": "Bacterial methylome enrichment (default E. coli K-12 MG1655 STRING taxon 511145, configurable via string_species / organism / custom KEGG+GO+COG GMTs). Drops human oncology/CNS pathway and disease-prior libraries (include_default is false; no human Open Targets / DisGeNET / CIS-BP).",
+      "include_default": false,
+      "libraries": [
+        "GO_Biological_Process_2023",
+        "GO_Molecular_Function_2023",
+        "GO_Cellular_Component_2023"
+      ]
     }
   }
 }

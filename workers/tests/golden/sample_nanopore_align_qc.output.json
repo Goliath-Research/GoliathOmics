@@ -1,0 +1,16 @@
+{
+  "status": "ok",
+  "sampleId": "TST-0000-0001",
+  "qcPath": "/work/samples/TST-0000-0001/TST-0000-0001.alignment_qc.json",
+  "guardrails": {
+    "overall_pass": true,
+    "metrics_family": "nanopore_linear",
+    "failed_metrics": []
+  },
+  "nanoporeQcPass": true,
+  "modCodesFound": [
+    "21839",
+    "a",
+    "m"
+  ]
+}

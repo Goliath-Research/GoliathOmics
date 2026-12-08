@@ -324,9 +324,14 @@ def _run_methyl_extraction_qc(
             if manifest_path.is_file():
                 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
                 per_chr = manifest.get("per_chromosome") or {}
+                meta_ctxs = (manifest.get("metadata") or {}).get("contexts_extracted") or []
+                non_bis_ctxs = [
+                    str(c) for c in meta_ctxs if str(c) in {"m6A", "m4C", "5mC", "5hmC"}
+                ]
                 if isinstance(per_chr, dict) and per_chr:
                     config = ExtractionQCConfig(
-                        expected_chromosomes=[str(k) for k in per_chr.keys()]
+                        expected_chromosomes=[str(k) for k in per_chr.keys()],
+                        expected_contexts=list(meta_ctxs) if non_bis_ctxs else ["CG"],
                     )
                 else:
                     config = None

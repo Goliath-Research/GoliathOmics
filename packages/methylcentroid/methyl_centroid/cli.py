@@ -81,7 +81,7 @@ Examples:
     )
     params_group.add_argument(
         '--context', '-x',
-        choices=['CG', 'CHG', 'CHH'],
+        choices=['CG', 'CHG', 'CHH', 'm6A', 'm4C', '5mC', '5hmC'],
         help='Context type'
     )
     params_group.add_argument(
