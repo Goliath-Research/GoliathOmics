@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "keepPod5": {
+      "default": false,
+      "title": "Keeppod5",
+      "type": "boolean"
+    },
+    "sampleDir": {
+      "title": "Sampledir",
+      "type": "string"
+    },
+    "sampleId": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sampleid"
+    },
+    "sampleRoot": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sampleroot"
+    },
+    "tool": {
+      "default": "SampleDeleteNanoporeReads",
+      "title": "Tool",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sampleDir"
+  ],
+  "title": "DeleteNanoporeReadsTaskInput",
+  "type": "object"
+}

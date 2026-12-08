@@ -3134,7 +3134,10 @@ if __name__ == "__main__":
     parser.add_argument("--output-dir", type=str, help="Output directory for centroids")
     parser.add_argument("--chrom", type=str, default="1", help="Chromosome to process")
     parser.add_argument(
-        "--ctx", type=str, default="CG", help="Context to process (CG, CHG, CHH)"
+        "--ctx",
+        type=str,
+        default="CG",
+        help="Context to process (CG, CHG, CHH, m6A, m4C, 5mC, 5hmC)",
     )
     parser.add_argument(
         "--min-coverage", type=int, default=4, help="Minimum coverage threshold"

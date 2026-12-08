@@ -64,5 +64,36 @@ def test_enforce_study_primary_analyte_skips_rnaseq() -> None:
 def test_refuse_methyl_action_under_rnaseq() -> None:
     with pytest.raises(ValueError, match="methylation-pack-only"):
         refuse_methyl_action_for_modality("pipeline.centroid", "rnaseq")
+    with pytest.raises(ValueError, match="methylation-pack-only"):
+        refuse_methyl_action_for_modality("sample.goliath_longread_align", "rnaseq")
+    with pytest.raises(ValueError, match="methylation-pack-only"):
+        refuse_methyl_action_for_modality("pipeline.bacterial_motif_compare", "rnaseq")
     refuse_methyl_action_for_modality("pipeline.centroid", "methylation")
+    refuse_methyl_action_for_modality("sample.goliath_longread_align", "methylation")
+    refuse_methyl_action_for_modality("pipeline.bacterial_motif_compare", "methylation")
     refuse_methyl_action_for_modality("pipeline.rna_de_select", "rnaseq")
+
+
+def test_bacterial_nanopore_pack_pairing() -> None:
+    assert infer_program_family("sample_prep_nanopore.program.json") == "methylation"
+    assert infer_program_family("bacterial_methylome_study_lifecycle.program.json") == "methylation"
+    assert infer_profile_family("bacterial_ont_linear_motif") == "methylation"
+    enforce_pack_pairing(
+        {
+            "program_path": "bacterial_methylome_study_lifecycle.program.json",
+            "pipelineProfile": "samd_research",
+            "regulatory": {
+                "primary_modality": "methylation",
+                "primary_analyte": "bacterial_isolate",
+            },
+        }
+    )
+    enforce_study_primary_analyte(
+        {
+            "program_path": "bacterial_methylome_study_lifecycle.program.json",
+            "regulatory": {
+                "primary_modality": "methylation",
+                "primary_analyte": "microbial_gdna",
+            },
+        }
+    )

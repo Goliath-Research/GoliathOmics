@@ -160,6 +160,19 @@ class StoredProcedureConfig(BaseModel):
         gt=0.0,
         description="Weight for unknown region DMPs"
     )
+    promoter_downstream: int = Field(
+        default=0,
+        ge=0,
+        description="Optional downstream window past TSS included in promoter BED (bp, e.g. 50 for bacterial -250..+50)."
+    )
+    circular_contigs: Optional[List[str]] = Field(
+        default=None,
+        description="Optional circular contig names (prokaryotic chromosomes/plasmids) to wrap promoter/terminator windows across origin."
+    )
+    contig_lengths: Optional[Dict[str, int]] = Field(
+        default=None,
+        description="Optional contig lengths in bp used when wrapping circular_contigs."
+    )
     
     @field_validator('upstream_size', 'downstream_size', 'min_intron_size')
     @classmethod

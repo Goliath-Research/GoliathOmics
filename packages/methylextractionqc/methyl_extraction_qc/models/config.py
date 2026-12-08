@@ -13,6 +13,14 @@ class ExtractionQCGuardrailConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     min_cpg_weighted_mean_coverage: float = 10.0
+    min_context_weighted_mean_coverage: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        description=(
+            "Weighted mean coverage floor across expected non-CpG / bacterial contexts "
+            "(falls back to min_cpg_weighted_mean_coverage when unset)."
+        ),
+    )
     max_chh_methylation_level: float = 0.02
     max_chg_methylation_level: float = 0.02
     min_autosomal_coverage_uniformity_ratio: float = 0.5
@@ -47,6 +55,10 @@ class ExtractionQCConfig(BaseModel):
 
     guardrails: ExtractionQCGuardrailConfig = Field(default_factory=ExtractionQCGuardrailConfig)
     expected_chromosomes: List[str] = Field(default_factory=lambda: list(DEFAULT_EXPECTED_CHROMOSOMES))
+    expected_contexts: List[str] = Field(
+        default_factory=lambda: ["CG"],
+        description="Expected extracted methylation contexts (e.g. ['CG'] or ['m6A', 'm4C', '5mC']).",
+    )
     sample_paths: List[str] = Field(default_factory=list)
     target_panel_bed: Optional[str] = Field(
         default=None,

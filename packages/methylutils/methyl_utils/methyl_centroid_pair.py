@@ -283,13 +283,24 @@ class MethylCentroidPair:
 
         n_positions = len(positions)
         # Create dummy tnc values based on context
-        from methyl_utils import CONTEXT_CG, CONTEXT_CHG, CONTEXT_CHH, CONTEXT_SHIFT
+        from methyl_utils import (
+            CONTEXT_CG,
+            CONTEXT_CHG,
+            CONTEXT_CHH,
+            CONTEXT_SHIFT,
+            CONTEXT_UNKNOWN,
+        )
+
         context_map = {
             "CG": CONTEXT_CG << CONTEXT_SHIFT,
             "CHG": CONTEXT_CHG << CONTEXT_SHIFT,
-            "CHH": CONTEXT_CHH << CONTEXT_SHIFT
+            "CHH": CONTEXT_CHH << CONTEXT_SHIFT,
+            "m6A": CONTEXT_UNKNOWN << CONTEXT_SHIFT,
+            "m4C": CONTEXT_UNKNOWN << CONTEXT_SHIFT,
+            "5mC": CONTEXT_UNKNOWN << CONTEXT_SHIFT,
+            "5hmC": CONTEXT_UNKNOWN << CONTEXT_SHIFT,
         }
-        tnc_base = context_map.get(context, 0)
+        tnc_base = context_map.get(context, CONTEXT_UNKNOWN << CONTEXT_SHIFT)
         dummy_tnc = np.full(n_positions, tnc_base, dtype=np.uint8)
 
         df = pd.DataFrame({

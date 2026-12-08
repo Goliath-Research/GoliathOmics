@@ -1,0 +1,10 @@
+{
+  "status": "ok",
+  "sampleId": "TST-0000-0001",
+  "sampleDir": "/work/samples/TST-0000-0001",
+  "downloadedFiles": [
+    "/work/samples/TST-0000-0001/reads.ubam.bam"
+  ],
+  "n_files": 1,
+  "inputKind": "ubam"
+}

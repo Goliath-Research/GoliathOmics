@@ -196,6 +196,14 @@ Workers do not use the database. The gateway holds the database password, and wa
 
 `GOLIATH_WORKER_CAPABILITY` is optional. Leave it unset so `methyl-worker enroll` probes the GPU host (that probe uses `nvidia-smi`). Set it only to pin a catalog capability such as `parabricks.fq2bam`. The Rollouts message always includes the GPU name `nvidia-smi` printed, plus `RUNPOD_POD_ID`, the hostname, and `arch`.
 
+## Nanopore bacterial methylome workers
+
+`SamplePrepNanoporePipeline` and `BacterialMethylomeStudyLifecycle` use a commercially clean MIT stack without ONT Public License dependencies:
+
+- **Alignment & motif discovery (`GoliathAlign`)**: `MojoLongReadAlign` (`goliath_align.longread`) and `MojoMotifProfile` (`goliath_align.motif_profile`) execute via Mojo `DeviceContext` (`nvidia`, `amd`, or `cpu`). Configure `GOLIATH_ALIGN_IMAGE` or `GOLIATH_ALIGN_BIN` (`methylGrapher`).
+- **Base-modification extraction (`GoliathExtractor`)**: `sample.goliath_mod_extract` (`goliath_extractor.modbam`) requires a `goliath-extractor` binary compiled with `htslib` `--mod-bam` support (`GOLIATH_EXTRACTOR_BIN`), alongside host `samtools` for `nanopore.validate_mod_bam` and `nanopore-qc`.
+- **Optional basecaller hook**: The default workflow starts from `MM`/`ML`-tagged `uBAM` or aligned `modBAM` (`skipBasecall: true`). `nanopore.basecall_plugin` (`sample.nanopore_basecall`) is advertised only when the operator supplies `METHYL_NANOPORE_BASECALL_IMAGE` or `METHYL_NANOPORE_BASECALL_BIN` for `POD5` inputs (`skipBasecall: false`).
+
 `RUNPOD_POD_ID` is injected by RunPod. Do not set it. The adapter copies it into `GOLIATH_NODE_ID`. The shared start script does not read `RUNPOD_*`.
 
 ## Gateway certificate

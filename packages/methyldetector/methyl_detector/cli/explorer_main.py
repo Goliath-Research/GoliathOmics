@@ -52,7 +52,7 @@ logger = logging.getLogger(__name__)
 @click.option(
     "--context",
     default="CG",
-    type=click.Choice(["CG", "CHG", "CHH"]),
+    type=click.Choice(["CG", "CHG", "CHH", "m6A", "m4C", "5mC", "5hmC"]),
     help="Methylation context. Used with centroid1-dir/centroid2-dir and --chromosome.",
 )
 @click.option(

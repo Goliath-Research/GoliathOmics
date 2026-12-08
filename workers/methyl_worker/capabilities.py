@@ -50,6 +50,8 @@ HOST_SAMTOOLS_CAPABILITIES: FrozenSet[str] = frozenset(
         "methylgrapher.wgbs_align",
         "methylgrapher.wgbs_gpu_align",
         "methyl-qc",  # optional flagstat path
+        "nanopore-qc",
+        "nanopore.validate_mod_bam",
     }
 )
 
@@ -66,6 +68,9 @@ _PROBE_PARABRICKS = "parabricks"
 _PROBE_DOCKER_GPU = "docker_gpu"
 _PROBE_SAGE = "sage"
 _PROBE_EXTRACTOR = "extractor"
+_PROBE_EXTRACTOR_MODBAM = "extractor_modbam"
+_PROBE_NANOPORE_BASECALL = "nanopore_basecall"
+_PROBE_GOLIATH_ALIGN = "goliath_align"
 
 
 def _capability_probe_kind(capability: str, *, execution_mode: str, cli_tool: Optional[str]) -> str:
@@ -83,6 +88,12 @@ def _capability_probe_kind(capability: str, *, execution_mode: str, cli_tool: Op
         return _PROBE_SAGE
     if capability == "methyl-extract":
         return _PROBE_EXTRACTOR
+    if capability == "goliath_extractor.modbam":
+        return _PROBE_EXTRACTOR_MODBAM
+    if capability == "nanopore.basecall_plugin":
+        return _PROBE_NANOPORE_BASECALL
+    if capability in ("goliath_align.longread", "goliath_align.motif_profile"):
+        return _PROBE_GOLIATH_ALIGN
     if execution_mode == "cli" and cli_tool:
         return _PROBE_CLI
     return _PROBE_ALWAYS
@@ -166,6 +177,58 @@ def _extractor_available() -> bool:
         shutil.which(DEFAULT_EXTRACTOR_CLI) is not None
         or shutil.which(LEGACY_EXTRACTOR_CLI) is not None
     )
+
+
+def _extractor_modbam_available() -> bool:
+    if not _extractor_available():
+        return False
+    override = os.environ.get("GOLIATH_EXTRACTOR_MODBAM_ENABLED", "").strip().lower()
+    if override in {"1", "true", "yes"}:
+        return True
+    if override in {"0", "false", "no"}:
+        return False
+    bin_path = (
+        resolve_extractor_bin_env()
+        or shutil.which(DEFAULT_EXTRACTOR_CLI)
+        or shutil.which(LEGACY_EXTRACTOR_CLI)
+        or ""
+    )
+    if not bin_path:
+        return False
+    try:
+        import subprocess
+
+        proc = subprocess.run(
+            [bin_path, "--help"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        return "--mod-bam" in (proc.stdout + proc.stderr)
+    except Exception:
+        return False
+
+
+def _nanopore_basecall_available() -> bool:
+    if os.environ.get("METHYL_NANOPORE_BASECALL_IMAGE", "").strip() and shutil.which("docker"):
+        return True
+    binary = os.environ.get("METHYL_NANOPORE_BASECALL_BIN", "").strip()
+    return bool(binary and shutil.which(binary))
+
+
+def _goliath_align_available() -> bool:
+    explicit = (
+        os.environ.get("GOLIATH_ALIGN_BIN", "").strip()
+        or os.environ.get("METHYL_METHYLGRAPHER_BIN", "").strip()
+    )
+    if explicit and (os.path.isfile(explicit) or shutil.which(explicit)):
+        return True
+    if shutil.which("methylGrapher") is not None:
+        return True
+    from methyl_worker.mojo_align_env import image_pin
+
+    return bool(image_pin() and shutil.which("docker"))
 
 
 def _cli_on_path(binary: str) -> bool:
@@ -255,6 +318,18 @@ def resolve_worker_capabilities(
             if extractor_ok:
                 caps.add(capability)
             continue
+        if kind == _PROBE_EXTRACTOR_MODBAM:
+            if _extractor_modbam_available():
+                caps.add(capability)
+            continue
+        if kind == _PROBE_NANOPORE_BASECALL:
+            if _nanopore_basecall_available():
+                caps.add(capability)
+            continue
+        if kind == _PROBE_GOLIATH_ALIGN:
+            if _goliath_align_available():
+                caps.add(capability)
+            continue
 
     # Fleet marker for GH200 dual-graph Align (not a separate action capability).
     # Operators filter enroll / pools by this string when using align_engine=gpu_giraffe.
@@ -310,6 +385,21 @@ def assert_node_can_serve_capability(capability: str) -> None:
         raise RuntimeError(
             "Worker configured for methyl-extract but GoliathExtractor is not on PATH. "
             "Set GOLIATH_EXTRACTOR_BIN (or METHYL_EXTRACTOR_BIN) or install goliath-extractor."
+        )
+    if capability == "goliath_extractor.modbam" and not _extractor_modbam_available():
+        raise RuntimeError(
+            "Worker configured for goliath_extractor.modbam but goliath-extractor --mod-bam is unavailable. "
+            "Set GOLIATH_EXTRACTOR_BIN to a --mod-bam capable GoliathExtractor build."
+        )
+    if capability == "nanopore.basecall_plugin" and not _nanopore_basecall_available():
+        raise RuntimeError(
+            "Worker configured for nanopore.basecall_plugin but neither "
+            "METHYL_NANOPORE_BASECALL_IMAGE nor METHYL_NANOPORE_BASECALL_BIN is available."
+        )
+    if capability in ("goliath_align.longread", "goliath_align.motif_profile") and not _goliath_align_available():
+        raise RuntimeError(
+            f"Worker configured for {capability!r} but GoliathAlign is not available. "
+            "Set GOLIATH_ALIGN_BIN or GOLIATH_ALIGN_IMAGE."
         )
     if capability in HOST_SAMTOOLS_CAPABILITIES and not _cli_on_path("samtools"):
         raise RuntimeError(

@@ -12,10 +12,12 @@ class MetricsFamily(str, Enum):
     PARABRICKS = "parabricks"
     MOJO_LINEAR = "mojo_linear"
     METHYLGRAPHER_WGBS = "methylgrapher_wgbs"
+    NANOPORE_LINEAR = "nanopore_linear"
 
 
 _WGBS_MODES = frozenset({"pangenome_wgbs", "wgbs_pangenome", "methylgrapher_wgbs"})
 _PARABRICKS_MODES = frozenset({"linear", "pangenome", "fq2bam", "giraffe"})
+_NANOPORE_MODES = frozenset({"nanopore_linear", "nanopore", "ont_linear"})
 
 
 def normalize_alignment_mode(alignment_mode: Optional[str]) -> Optional[str]:
@@ -47,6 +49,25 @@ def is_methylgrapher_provenance(raw: Dict[str, Any]) -> bool:
     tool = str(raw.get("tool") or "").lower()
     return "methylgrapher" in tool or str(raw.get("action") or "").startswith(
         "sample.methylgrapher"
+    )
+
+
+def is_nanopore_alignment_provenance(raw: Dict[str, Any]) -> bool:
+    """True when alignment_metrics.json originates from MojoLongReadAlign or validate_mod_bam."""
+    mode = str(raw.get("alignment_mode") or "").strip().lower()
+    if mode in _NANOPORE_MODES:
+        return True
+    tool = str(raw.get("tool") or "").strip().lower()
+    if tool in {
+        "mojolongreadalign",
+        "goliathlongreadalign",
+        "sample.goliath_longread_align",
+        "sample.validate_mod_bam",
+    }:
+        return True
+    action = str(raw.get("action") or "").strip()
+    return action.startswith("sample.goliath_longread") or action.startswith(
+        "sample.validate_mod_bam"
     )
 
 
@@ -116,6 +137,9 @@ def detect_metrics_family(
             )
         return MetricsFamily.METHYLGRAPHER_WGBS, prov_path, prov
 
+    if mode in _NANOPORE_MODES:
+        return MetricsFamily.NANOPORE_LINEAR, prov_path, prov
+
     if mode in _PARABRICKS_MODES:
         if mojo_linear:
             return MetricsFamily.MOJO_LINEAR, None, None
@@ -144,6 +168,9 @@ def detect_metrics_family(
             f"linear/Parabricks metrics are present. Pass alignmentMode "
             f"(linear|pangenome|pangenome_wgbs) on sample.methyl_qc."
         )
+    nano_ok = prov is not None and is_nanopore_alignment_provenance(prov)
+    if nano_ok and not mg_ok and not linear_ok:
+        return MetricsFamily.NANOPORE_LINEAR, prov_path, prov
     if mg_ok:
         return MetricsFamily.METHYLGRAPHER_WGBS, prov_path, prov
     if mojo_linear:

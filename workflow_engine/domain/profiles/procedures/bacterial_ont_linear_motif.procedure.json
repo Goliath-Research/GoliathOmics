@@ -1,0 +1,63 @@
+{
+  "pipelineProcedure": "bacterial_ont_linear_motif",
+  "catalog": {
+    "title": "Bacterial ONT linear + m6A/m4C/5mC motifs",
+    "summary": "Prokaryotic native long-read methylome using MIT GoliathAlign (Mojo CUDA/HIP/CPU) and GoliathExtractor --mod-bam.",
+    "visibility": "operator",
+    "lifecycle": "active",
+    "family": "specialty"
+  },
+  "description": "Bacterial Nanopore methylome procedure: MIT GoliathAlign MojoLongReadAlign (NVIDIA/AMD/CPU, preserves MM/ML tags) or pre-aligned modBAM -> GoliathExtractor --mod-bam ({contig}-{m6A,m4C,5mC}.h5) -> GoliathAlign MojoMotifProfile (motifs.h5) -> locus MC/detector/mapper + cohort RM-motif/phasevarion comparison (no blood cell deconvolution).",
+  "pipelineProfile": "samd_research",
+  "researchMode": "gene_fc",
+  "analyteExpectation": [
+    "bacterial_isolate",
+    "microbial_gdna",
+    "bacterial_gdna",
+    "bacteria",
+    "bacterial",
+    "microbial",
+    "prokaryote",
+    "bacterial_culture"
+  ],
+  "libraryProtocol": "nanopore_native",
+  "alignmentMode": "nanopore_linear",
+  "usePangenome": false,
+  "useNanopore": true,
+  "skipBasecall": true,
+  "skipAlign": false,
+  "samplePrepProgram": "workflow_engine/domain/fixtures/sample_prep_nanopore.program.json",
+  "lifecycleProgram": "workflow_engine/domain/fixtures/bacterial_methylome_study_lifecycle.program.json",
+  "runDmpSelection": false,
+  "runGeneFeaturecuts": true,
+  "stabilityFeaturecutsEnabled": false,
+  "stabilityGeneFeaturecutsEnabled": true,
+  "actionConfig": {
+    "sample_prep": {
+      "library_protocol": "nanopore_native",
+      "skip_basecall": true,
+      "skip_align": false
+    },
+    "goliath_longread_align": {
+      "alignment_mode": "nanopore_linear",
+      "device": "auto",
+      "preserve_mod_tags": true
+    },
+    "goliath_mod_extract": {
+      "contexts": ["m6A", "m4C", "5mC"],
+      "strand_specific": true,
+      "min_cov": 10
+    },
+    "goliath_motif_profile": {
+      "device": "auto",
+      "mod_contexts": ["m6A", "m4C", "5mC"]
+    },
+    "cell_deconvolution": null,
+    "validation": {
+      "dmp_modeling_mode": "raw_pool",
+      "gene_modeling_mode": "featurecuts",
+      "stability_featurecuts_enabled": false,
+      "stability_gene_featurecuts_enabled": true
+    }
+  }
+}

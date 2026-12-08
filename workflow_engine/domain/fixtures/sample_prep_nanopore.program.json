@@ -1,0 +1,190 @@
+{
+  "programVersion": 2,
+  "name": "SamplePrepNanoporePipeline",
+  "description": "Per-sample Nanopore upstream preprocessing: download uBAM/linear modBAM/POD5, optional pluggable basecall hook (skipBasecall=true default), GoliathAlign MojoLongReadAlign (NVIDIA/AMD/CPU) or validate_mod_bam, single-end long-read Nanopore QC gate, GoliathExtractor --mod-bam ({contig}-{m6A,m4C,5mC}.h5), GoliathAlign MojoMotifProfile (motifs.h5), extraction QC, and archive.",
+  "projectPath": "${var.projectPath}",
+  "scopeDefaults": ["centroid1Dir"],
+  "variables": {
+    "skipBasecall": {
+      "schemaRef": "schemas/vars/bool.schema.json",
+      "description": "When true (default), skip sample.nanopore_basecall (MM/ML uBAM or modBAM already basecalled)."
+    },
+    "skipAlign": {
+      "schemaRef": "schemas/vars/bool.schema.json",
+      "description": "When true, validate pre-aligned modBAM via sample.validate_mod_bam instead of running MojoLongReadAlign."
+    },
+    "qcPass": {
+      "schemaRef": "schemas/vars/bool.schema.json",
+      "description": "Nanopore alignment QC overall_pass from sample.nanopore_align_qc (catalog binding $.guardrails.overall_pass)."
+    },
+    "extractionQcPass": {
+      "schemaRef": "schemas/vars/bool.schema.json",
+      "description": "Extraction QC overall_pass from sample.extraction_qc (catalog binding $.guardrails.overall_pass)."
+    },
+    "sampleArchived": {
+      "schemaRef": "schemas/vars/bool.schema.json",
+      "description": "Archive completion flag from sample.archive_sample."
+    },
+    "deleteNanoporeReads": {
+      "schemaRef": "schemas/vars/bool.schema.json",
+      "description": "When true (default), delete staged raw Nanopore uBAM/POD5/FASTQ inputs after archive or terminal QC."
+    }
+  },
+  "phases": [
+    {
+      "name": "sample_prep_nanopore",
+      "foreach": {
+        "collection": "samples",
+        "item": "sample",
+        "index": "sampleIndex",
+        "parallel": true
+      },
+      "steps": [
+        {
+          "action": "sample.download_nanopore_reads",
+          "node_key": "download_nanopore_reads"
+        },
+        {
+          "if": "${skipBasecall}",
+          "then": [],
+          "else": [
+            {
+              "action": "sample.nanopore_basecall",
+              "node_key": "nanopore_basecall"
+            }
+          ]
+        },
+        {
+          "if": "${skipAlign}",
+          "then": [
+            {
+              "action": "sample.validate_mod_bam",
+              "node_key": "validate_mod_bam"
+            }
+          ],
+          "else": [
+            {
+              "action": "sample.goliath_longread_align",
+              "node_key": "goliath_longread_align"
+            }
+          ]
+        },
+        {
+          "action": "sample.nanopore_align_qc",
+          "node_key": "nanopore_align_qc",
+          "with": {
+            "sampleContext": "${var.sample}",
+            "resolvedConfig": "${var.resolvedConfig__nanopore_qc}"
+          }
+        },
+        {
+          "if": "${qcPass}",
+          "then": [
+            {
+              "action": "sample.goliath_mod_extract",
+              "node_key": "goliath_mod_extract"
+            },
+            {
+              "action": "sample.goliath_motif_profile",
+              "node_key": "goliath_motif_profile"
+            },
+            {
+              "action": "sample.extraction_qc",
+              "node_key": "extraction_qc",
+              "with": {
+                "sampleContext": "${var.sample}",
+                "resolvedConfig": "${var.resolvedConfig__extraction_qc}"
+              }
+            },
+            {
+              "if": "${extractionQcPass}",
+              "then": [
+                {
+                  "action": "sample.archive_sample",
+                  "node_key": "archive_sample",
+                  "with": {
+                    "mode": "full",
+                    "rejectReason": null
+                  }
+                },
+                {
+                  "if": "${deleteNanoporeReads}",
+                  "then": [
+                    {
+                      "action": "sample.delete_nanopore_reads",
+                      "node_key": "delete_nanopore_reads"
+                    }
+                  ]
+                },
+                {
+                  "action": "sample.delete_bam",
+                  "node_key": "delete_bam"
+                }
+              ],
+              "else": [
+                {
+                  "action": "sample.archive_sample",
+                  "node_key": "archive_sample_extraction_qc_only",
+                  "with": {
+                    "mode": "qc_only",
+                    "rejectReason": "extraction_qc_failed"
+                  }
+                },
+                {
+                  "if": "${deleteNanoporeReads}",
+                  "then": [
+                    {
+                      "action": "sample.delete_nanopore_reads",
+                      "node_key": "delete_nanopore_reads_extraction_fail"
+                    }
+                  ]
+                },
+                {
+                  "action": "sample.delete_bam",
+                  "node_key": "delete_bam_extraction_fail"
+                },
+                {
+                  "action": "sample.qc_failed",
+                  "node_key": "extraction_qc_failed",
+                  "with": {
+                    "reason": "extraction_qc_failed"
+                  }
+                }
+              ]
+            }
+          ],
+          "else": [
+            {
+              "action": "sample.archive_sample",
+              "node_key": "archive_sample_align_qc_only",
+              "with": {
+                "mode": "qc_only",
+                "rejectReason": "nanopore_align_qc_failed"
+              }
+            },
+            {
+              "if": "${deleteNanoporeReads}",
+              "then": [
+                {
+                  "action": "sample.delete_nanopore_reads",
+                  "node_key": "delete_nanopore_reads_align_fail"
+                }
+              ]
+            },
+            {
+              "action": "sample.delete_bam",
+              "node_key": "delete_bam_align_fail"
+            },
+            {
+              "action": "sample.qc_failed",
+              "node_key": "nanopore_align_qc_failed",
+              "with": {
+                "reason": "nanopore_align_qc_failed"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

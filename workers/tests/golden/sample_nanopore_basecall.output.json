@@ -1,0 +1,6 @@
+{
+  "status": "ok",
+  "sampleId": "TST-0000-0001",
+  "ubamPath": "/tmp/methyl-pb/bam/TST-0000-0001/TST-0000-0001.ubam.bam",
+  "engine": "docker_plugin"
+}

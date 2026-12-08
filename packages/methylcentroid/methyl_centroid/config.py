@@ -30,7 +30,7 @@ class MethylCentroidConfig(BaseModel):
     
     # Core parameters
     chrom: str = Field(..., description="Chromosome identifier (e.g., '1', 'X')")
-    ctx: str = Field(..., description="Context type (e.g., 'CG', 'CHG', 'CHH')")
+    ctx: str = Field(..., description="Context type (e.g., 'CG', 'CHG', 'CHH', 'm6A', 'm4C', '5mC')")
     output_dir: str = Field(..., description="Directory to save centroid files")
     add_samples: List[str] = Field(
         default=[],
@@ -138,10 +138,14 @@ class MethylCentroidConfig(BaseModel):
     @field_validator('ctx')
     @classmethod
     def validate_context(cls, v):
-        """Validate context is one of CG, CHG, CHH."""
-        if v not in ['CG', 'CHG', 'CHH']:
-            raise ValueError(f"Context must be one of CG, CHG, CHH, got {v}")
-        return v
+        """Validate context is a supported methylation context."""
+        from methyl_utils.pipeline_config import CANONICAL_METHYLATION_CONTEXTS
+
+        canon = CANONICAL_METHYLATION_CONTEXTS.get(str(v).strip().lower())
+        if canon is None:
+            valid = ", ".join(sorted(CANONICAL_METHYLATION_CONTEXTS.values()))
+            raise ValueError(f"Context must be one of {valid}, got {v}")
+        return canon
 
     @field_validator('chrom')
     @classmethod

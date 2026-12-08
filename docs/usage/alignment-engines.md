@@ -1,6 +1,6 @@
 # Alignment engines
 
-SamplePrep has three `alignmentMode` values and four align executors. Linear Clara Parabricks and linear GoliathAlign share `sample.parabricks_fq2bam` and switch on `actionConfig.parabricks.engine`. Stock Giraffe and methylGrapher are separate actions. Science contracts for the GoliathAlign binaries live in the sibling [GoliathAlign](https://github.com/Goliath-Research/GoliathAlign) repository (`fq2bam-meth/`, `giraffe/`, `methylgrapher/`). That repository was named mojo-align. `GOLIATH_ALIGN_*` is canonical; `MOJO_ALIGN_*` remains a one-cycle alias. GoliathAlign does not reference GoliathApp or GoliathOmics. See [Dependency direction](../architecture/dependencies.md).
+SamplePrep has four `alignmentMode` values and five align executors. Linear Clara Parabricks and linear GoliathAlign share `sample.parabricks_fq2bam` and switch on `actionConfig.parabricks.engine`. Stock Giraffe, methylGrapher WGBS, and Nanopore linear long-read (`MojoLongReadAlign`) are separate actions. Science contracts for the GoliathAlign binaries live in the sibling [GoliathAlign](https://github.com/Goliath-Research/GoliathAlign) repository (`fq2bam-meth/`, `giraffe/`, `methylgrapher/`, `longread/`). That repository was named mojo-align. `GOLIATH_ALIGN_*` is canonical; `MOJO_ALIGN_*` remains a one-cycle alias. GoliathAlign does not reference GoliathApp or GoliathOmics. See [Dependency direction](../architecture/dependencies.md).
 
 Start and pin rules: [Start a SamplePrep instance](../operators/start-sample-prep.md).
 
@@ -12,6 +12,7 @@ Start and pin rules: [Start a SamplePrep instance](../operators/start-sample-pre
 | `linear` | `sample.parabricks_fq2bam` | GoliathAlign MojoFq2bamMeth when `engine` is `mojo` | `align_device` may be `cpu`. Procedure `buffy_wgbs_linear_mojo_gene_fc`. Linear `engine=mojo` defaults to FM-index (`METHYLGRAPHER_LINEAR_ENGINE=fm` on `${REF}.bwameth.c2t`). |
 | `pangenome` | `sample.parabricks_giraffe` | Clara Parabricks giraffe → BAM | Stock (non-bisulfite) HPRC-style path. |
 | `pangenome_wgbs` | `sample.methylgrapher_wgbs_align` then `sample.methylgrapher_wgbs_extract` | `align_engine` `cpu_vg` when unset (`_normalize_align_engine`). `gpu_giraffe` or `mojo_giraffe` when the procedure sets them. | Graph-aware GAF, then MethylCall. Clara giraffe does not emit that GAF. |
+| `nanopore_linear` | `sample.goliath_longread_align` | GoliathAlign `MojoLongReadAlign` (`nvidia` / `amd` / `cpu` via Mojo `DeviceContext`) → linear `modBAM` | Preserves `MM`/`ML` native base-modification tags (`m6A`/`m4C`/`5mC`) for `sample.goliath_mod_extract` (`GoliathExtractor --mod-bam`) and `sample.goliath_motif_profile`. See [ch.26](26-bacterial-nanopore-methylome-pack.md). |
 
 ## Configuration surface
 

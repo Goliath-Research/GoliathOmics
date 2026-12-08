@@ -10,7 +10,8 @@
         "sample_prep_emseq.program.json",
         "sample_prep_epigbs.program.json",
         "sample_prep_rnaseq.program.json",
-        "sample_prep_proteomics.program.json"
+        "sample_prep_proteomics.program.json",
+        "sample_prep_nanopore.program.json"
       ]
     },
     {
@@ -27,6 +28,7 @@
         "plant_stress_study_lifecycle_with_deconv.program.json",
         "rnaseq_study_lifecycle.program.json",
         "proteomics_study_lifecycle.program.json",
+        "bacterial_methylome_study_lifecycle.program.json",
         "samd_research.program.json",
         "samd_holdout_enrichment.program.json",
         "samd_pivotal.program.json"

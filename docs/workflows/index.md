@@ -2,14 +2,14 @@
 
 # DomainProgram catalog
 
-GoliathOmics defines **41** workflow DomainProgram fixture(s) under `workflow_engine/domain/fixtures/*.program.json`. Each program compiles into a GoliathApp workflow graph (`wf.workflow_node` / `wf.workflow_edge`) and is rendered below as a Mermaid flowchart directly from its JSON definition.
+GoliathOmics defines **43** workflow DomainProgram fixture(s) under `workflow_engine/domain/fixtures/*.program.json`. Each program compiles into a GoliathApp workflow graph (`wf.workflow_node` / `wf.workflow_edge`) and is rendered below as a Mermaid flowchart directly from its JSON definition.
 
 ## Categories
 
 | Category | Programs | Focus |
 |----------|---------:|-------|
-| [Sample preparation](sample-prep.md) | 6 | Per-sample upstream preprocessing programs turning raw sequencing reads or mass-spectrometry/panel inputs into QC-gated analysis matrices. |
-| [Study validation and SaMD lifecycles](study-lifecycles.md) | 12 | End-to-end study validation, modality lifecycle, and SaMD tier entry-point programs spanning stability, panel freeze, model selection, and hold-out evaluation. |
+| [Sample preparation](sample-prep.md) | 7 | Per-sample upstream preprocessing programs turning raw sequencing reads or mass-spectrometry/panel inputs into QC-gated analysis matrices. |
+| [Study validation and SaMD lifecycles](study-lifecycles.md) | 13 | End-to-end study validation, modality lifecycle, and SaMD tier entry-point programs spanning stability, panel freeze, model selection, and hold-out evaluation. |
 | [Monte Carlo stability](mc-stability.md) | 6 | Repeated Monte Carlo resampling workflows for centroid seeding, differential detection, optional feature selection, and freeze-readiness evaluation. |
 | [Validation freeze and model building](validation-stages.md) | 4 | Post-stability stage programs for panel freezing, production model locking, and model-selection Monte Carlo runs. |
 | [Detection, mapping, and interpretation](analysis-and-detection.md) | 10 | Single-pass comparison, differential detection, gene mapping, enrichment, deconvolution, and historical layout programs. |
@@ -27,6 +27,7 @@ GoliathOmics defines **41** workflow DomainProgram fixture(s) under `workflow_en
 | [SamplePrepEpiGbsPipeline](sample-prep.md#sampleprepepigbspipeline) | `sample_prep_epigbs.program.json` | 36 | epi-GBS / reduced-representation methylation SamplePrep: optional barcode demultiplex, generic Docker align (not Parabricks), then methyl... |
 | [SamplePrepRnaSeqPipeline](sample-prep.md#samplepreprnaseqpipeline) | `sample_prep_rnaseq.program.json` | 10 | Per-sample RNA-Seq preprocessing: download FASTQ, quantify (STAR rna_fq2bam or kallisto, selected by ${useKallisto}), RNA QC gate, regist... |
 | [SamplePrepProteomicsPipeline](sample-prep.md#sampleprepproteomicspipeline) | `sample_prep_proteomics.program.json` | 12 | Per-sample proteomics preprocessing. Ingest selected by ${usePanel}: panel-matrix (Olink/SomaScan/open, CPU) vs DIA-NN GPU search (downlo... |
+| [SamplePrepNanoporePipeline](sample-prep.md#sampleprepnanoporepipeline) | `sample_prep_nanopore.program.json` | 19 | Per-sample Nanopore upstream preprocessing: download uBAM/linear modBAM/POD5, optional pluggable basecall hook (skipBasecall=true default... |
 
 ### [Study validation and SaMD lifecycles](study-lifecycles.md)
 
@@ -41,6 +42,7 @@ GoliathOmics defines **41** workflow DomainProgram fixture(s) under `workflow_en
 | [PlantStressStudyLifecycleWithDeconv](study-lifecycles.md#plantstressstudylifecyclewithdeconv) | `plant_stress_study_lifecycle_with_deconv.program.json` | 18 | Plant abiotic stress methylation lifecycle with cell deconvolution. Requires operator-supplied plant atlas via actionConfig.cell_deconvol... |
 | [RnaSeqStudyLifecycle](study-lifecycles.md#rnaseqstudylifecycle) | `rnaseq_study_lifecycle.program.json` | 1 | RNA-Seq study modeling: per-comparison differential-expression gene panel selection + tabular classification (pipeline.rna_de_select). RN... |
 | [ProteomicsStudyLifecycle](study-lifecycles.md#proteomicsstudylifecycle) | `proteomics_study_lifecycle.program.json` | 1 | Proteomics study modeling: per-comparison differential-abundance protein panel selection + tabular classification (pipeline.protein_de_se... |
+| [BacterialMethylomeStudyLifecycle](study-lifecycles.md#bacterialmethylomestudylifecycle) | `bacterial_methylome_study_lifecycle.program.json` | 17 | Bacterial Nanopore methylome study lifecycle: locus-level MC stability/freeze/mapper/enricher across bacterial contigs and m6A/m4C/5mC co... |
 | [SaMD_Research](study-lifecycles.md#samd_research) | `samd_research.program.json` | 10 | SaMD research-tier entry point (MC stability topology). Set pipelineProfile=samd_research and projectPath in context. |
 | [SaMD_Holdout_Enrichment](study-lifecycles.md#samd_holdout_enrichment) | `samd_holdout_enrichment.program.json` | 10 | SaMD holdout-enrichment entry point (MC stability topology). Set pipelineProfile=samd_holdout_enrichment and projectPath in context. |
 | [SaMD_Pivotal](study-lifecycles.md#samd_pivotal) | `samd_pivotal.program.json` | 18 | SaMD pivotal-tier entry point (study validation lifecycle topology). Set pipelineProfile=samd_pivotal and projectPath in context. |

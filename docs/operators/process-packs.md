@@ -21,13 +21,14 @@ There is no `cfg.disease` catalog in this repository. A disease or trait study i
 | `cfdna` | `workflow_engine/domain/analytes/cfdna.analyte.json` |
 | `tissue` | `workflow_engine/domain/analytes/tissue.analyte.json` |
 | `plant_tissue` | `workflow_engine/domain/analytes/plant_tissue.analyte.json` |
+| `bacterial_isolate` | `workflow_engine/domain/analytes/bacterial_isolate.analyte.json` |
 | `combined` | `workflow_engine/domain/analytes/combined.analyte.json` |
 
 The study `primary_analyte` must match the procedure's `analyteExpectation`. Fill-in behavior for QC and deconvolution is in [Analyte profiles](../ANALYTE_PROFILES.md).
 
 ## Techniques
 
-`schemas/config/procedure.schema.json` allows `libraryProtocol` values `wgbs_linear`, `wgbs_pangenome`, `epi_gbs`, and `emseq_targeted`.
+`schemas/config/procedure.schema.json` allows `libraryProtocol` values `wgbs_linear`, `wgbs_pangenome`, `epi_gbs`, `emseq_targeted`, and `nanopore_native`.
 
 | Procedure | Analyte | `libraryProtocol` |
 |-----------|---------|-------------------|
@@ -39,13 +40,14 @@ The study `primary_analyte` must match the procedure's `analyteExpectation`. Fil
 | `cfdna_emseq_targeted` | `cfdna` | `emseq_targeted` |
 | `cfdna_emseq_mhl_survival` | `cfdna` | `emseq_targeted` |
 | `plant_wgbs_gene_fc` | `plant_tissue` | `wgbs_linear` |
+| `bacterial_ont_linear_motif` | `bacterial_isolate` | `nanopore_native` |
 
 ## Modality programs
 
 | Modality | SamplePrep program | Lifecycle program | Profile |
 |----------|--------------------|-------------------|---------|
-| Methylation | `sample_prep.program.json` (and `sample_prep_emseq`, `sample_prep_epigbs`, `sample_prep_remediate`) | `study_validation_lifecycle.program.json` | `samd_research` and the other methylation profiles under `workflow_engine/domain/profiles/` |
+| Methylation | `sample_prep.program.json` (and `sample_prep_emseq`, `sample_prep_epigbs`, `sample_prep_remediate`, `sample_prep_nanopore`) | `study_validation_lifecycle.program.json` (plus `plant_study_lifecycle.program.json` and `bacterial_methylome_study_lifecycle.program.json`) | `samd_research` and the other methylation profiles under `workflow_engine/domain/profiles/` |
 | RNA-seq | `sample_prep_rnaseq.program.json` | `rnaseq_study_lifecycle.program.json` | `rnaseq_research` |
 | Proteomics | `sample_prep_proteomics.program.json` | `proteomics_study_lifecycle.program.json` | `proteomics_research` |
 
-`scripts/deploy_workflow_definitions.sh` compiles the methylation trio always, and the RNA-seq and proteomics programs when the fixture files are present. Chapter [20](../usage/20-rnaseq-process-pack.md) and chapter [22](../usage/22-proteomics-process-pack.md) describe those two modalities.
+`scripts/deploy_workflow_definitions.sh` compiles the methylation trio always, and the optional specialty/modality programs (`sample_prep_nanopore.program.json`, `bacterial_methylome_study_lifecycle.program.json`, `plant_study_lifecycle.program.json`, RNA-seq, and proteomics) when the fixture files are present. Chapter [20](../usage/20-rnaseq-process-pack.md), chapter [22](../usage/22-proteomics-process-pack.md), and chapter [26](../usage/26-bacterial-nanopore-methylome-pack.md) describe those packs.

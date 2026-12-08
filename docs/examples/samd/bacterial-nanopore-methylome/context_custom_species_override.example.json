@@ -1,0 +1,38 @@
+{
+  "projectPath": "/work/projects/custom-bacteria-study/configs/project_custom_bacteria.json",
+  "pipelineProcedure": "bacterial_ont_linear_motif",
+  "pipelineProfile": "samd_research",
+  "runProgressionAnalysis": false,
+  "actionConfig": {
+    "goliath_longread_align": {
+      "reference_fasta": "/work/genomes/linear/<custom_species>/<assembly>/<custom_genome>.fna",
+      "device": "auto"
+    },
+    "goliath_motif_profile": {
+      "device": "auto",
+      "mod_contexts": ["m6A", "m4C", "5mC"],
+      "known_motifs_tsv": "/work/genomes/annotation/<custom_species>/<assembly>/known_motifs.tsv"
+    },
+    "bacterial_motif": {
+      "compare_by": "motif_sequence",
+      "include_phasevarion_switches": true
+    },
+    "mapper": {
+      "enrich_disease": false,
+      "annotation_format": "prokaryote_gff3",
+      "gtf": "/work/genomes/annotation/<custom_species>/<assembly>/<custom_genome>.gtf",
+      "gff3": "/work/genomes/annotation/<custom_species>/<assembly>/<custom_genome>.gff",
+      "tss_promoter_upstream_bp": 250,
+      "tss_promoter_downstream_bp": 50
+    },
+    "enricher": {
+      "library_preset": "bacterial-core",
+      "organism": "<Genus_species>",
+      "string_species": 0,
+      "disease_only": false
+    },
+    "progression": {
+      "enabled": false
+    }
+  }
+}

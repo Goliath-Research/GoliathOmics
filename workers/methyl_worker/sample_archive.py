@@ -220,6 +220,9 @@ def _resolve_alignment_qc_path(
     candidate = sample_dir / f"{sample_id}.json"
     if candidate.is_file():
         return candidate
+    nano_candidate = sample_dir / f"{sample_id}.alignment_qc.json"
+    if nano_candidate.is_file():
+        return nano_candidate
     if project_path:
         try:
             from methyl_alignment_qc.project_resolver import resolve_alignment_qc_config
@@ -274,6 +277,7 @@ def _artifact_entries(
         (f"{sample_id}.methylgrapher_align.log", f"pangenome/{sample_id}.methylgrapher_align.log"),
         (f"{sample_id}.methylgrapher_extract.log", f"pangenome/{sample_id}.methylgrapher_extract.log"),
         (f"{sample_id}.alignment_metrics.json", f"pangenome/{sample_id}.alignment_metrics.json"),
+        (f"{sample_id}.motifs_summary.json", f"qc/{sample_id}.motifs_summary.json"),
         (f"{sample_id}.deduplicate_metrics.txt", f"qc/{sample_id}.deduplicate_metrics.txt"),
         (f"{sample_id}.qc-metrics.tar", f"qc/{sample_id}.qc-metrics.tar"),
     ):

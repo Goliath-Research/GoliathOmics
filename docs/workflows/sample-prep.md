@@ -14,6 +14,7 @@ Back to [DomainProgram catalog](index.md).
 - [SamplePrepEpiGbsPipeline](#sampleprepepigbspipeline) (`sample_prep_epigbs.program.json`)
 - [SamplePrepRnaSeqPipeline](#samplepreprnaseqpipeline) (`sample_prep_rnaseq.program.json`)
 - [SamplePrepProteomicsPipeline](#sampleprepproteomicspipeline) (`sample_prep_proteomics.program.json`)
+- [SamplePrepNanoporePipeline](#sampleprepnanoporepipeline) (`sample_prep_nanopore.program.json`)
 
 ---
 
@@ -657,4 +658,89 @@ flowchart TD
   class n2,n5,n9,n13,n15 decision
   classDef failNode fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
   class n18 failNode
+```
+
+---
+
+## SamplePrepNanoporePipeline
+
+Per-sample Nanopore upstream preprocessing: download uBAM/linear modBAM/POD5, optional pluggable basecall hook (skipBasecall=true default), GoliathAlign MojoLongReadAlign (NVIDIA/AMD/CPU) or validate_mod_bam, single-end long-read Nanopore QC gate, GoliathExtractor --mod-bam ({contig}-{m6A,m4C,5mC}.h5), GoliathAlign MojoMotifProfile (motifs.h5), extraction QC, and archive.
+
+- **Fixture:** `workflow_engine/domain/fixtures/sample_prep_nanopore.program.json` (v2)
+- **Steps:** 19 executable step(s), 12 unique action(s)
+- **Declared variables:** `skipBasecall`, `skipAlign`, `qcPass`, `extractionQcPass`, `sampleArchived`, `deleteNanoporeReads`
+- **Actions:** `sample.download_nanopore_reads`, `sample.nanopore_basecall`, `sample.validate_mod_bam`, `sample.goliath_longread_align`, `sample.nanopore_align_qc`, `sample.goliath_mod_extract`, `sample.goliath_motif_profile`, `sample.extraction_qc`, `sample.archive_sample`, `sample.delete_nanopore_reads`, `sample.delete_bam`, `sample.qc_failed`
+
+```mermaid
+flowchart TD
+  n1(["Start"])
+  subgraph sg_1 ["sample_prep_nanopore - FOREACH (parallel): sample in samples"]
+    n2["sample.download_nanopore_reads"]
+    n3{"skipBasecall?"}
+    n4["sample.nanopore_basecall"]
+    n5{"skipAlign?"}
+    n6["sample.validate_mod_bam"]
+    n7["sample.goliath_longread_align"]
+    n8["sample.nanopore_align_qc"]
+    n9{"qcPass?"}
+    n10["sample.goliath_mod_extract"]
+    n11["sample.goliath_motif_profile"]
+    n12["sample.extraction_qc"]
+    n13{"extractionQcPass?"}
+    n14["sample.archive_sample<br/>mode=full"]
+    n15{"deleteNanoporeReads?"}
+    n16["sample.delete_nanopore_reads"]
+    n17["sample.delete_bam"]
+    n18["archive_sample_extraction_qc_only<br/>sample.archive_sample<br/>mode=qc_only"]
+    n19{"deleteNanoporeReads?"}
+    n20["delete_nanopore_reads_extraction_fail<br/>sample.delete_nanopore_reads"]
+    n21["delete_bam_extraction_fail<br/>sample.delete_bam"]
+    n22["extraction_qc_failed<br/>sample.qc_failed<br/>reason=extraction_qc_failed"]
+    n23["archive_sample_align_qc_only<br/>sample.archive_sample<br/>mode=qc_only"]
+    n24{"deleteNanoporeReads?"}
+    n25["delete_nanopore_reads_align_fail<br/>sample.delete_nanopore_reads"]
+    n26["delete_bam_align_fail<br/>sample.delete_bam"]
+    n27["nanopore_align_qc_failed<br/>sample.qc_failed<br/>reason=nanopore_align_qc_failed"]
+  end
+  n28(["End"])
+  n1 --> n2
+  n3 -->|no| n4
+  n2 --> n3
+  n5 -->|yes| n6
+  n5 -->|no| n7
+  n3 -->|yes| n5
+  n4 --> n5
+  n6 --> n8
+  n7 --> n8
+  n10 --> n11
+  n11 --> n12
+  n15 -->|yes| n16
+  n14 --> n15
+  n16 --> n17
+  n15 -->|no| n17
+  n13 -->|yes| n14
+  n19 -->|yes| n20
+  n18 --> n19
+  n20 --> n21
+  n19 -->|no| n21
+  n21 --> n22
+  n13 -->|no| n18
+  n12 --> n13
+  n9 -->|yes| n10
+  n24 -->|yes| n25
+  n23 --> n24
+  n25 --> n26
+  n24 -->|no| n26
+  n26 --> n27
+  n9 -->|no| n23
+  n8 --> n9
+  n17 --> n28
+  n22 --> n28
+  n27 --> n28
+  classDef terminal fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b
+  class n1,n28 terminal
+  classDef decision fill:#fef3c7,stroke:#d97706,color:#78350f
+  class n3,n5,n9,n13,n15,n19,n24 decision
+  classDef failNode fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+  class n22,n27 failNode
 ```

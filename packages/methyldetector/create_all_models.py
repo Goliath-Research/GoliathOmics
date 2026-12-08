@@ -39,7 +39,7 @@ def get_all_chromosomes(chromosomes: Optional[List[str]] = None) -> List[str]:
 def modify_config_for_chromosome(config: Dict[str, Any], chromosome: str, all_contexts: List[str] = None) -> Dict[str, Any]:
     """Modify the config to use the specified chromosome with all contexts."""
     if all_contexts is None:
-        all_contexts = ['CG', 'CHG', 'CHH']
+        all_contexts = list(config.get('contexts') or ['CG', 'CHG', 'CHH'])
     
     # Create a deep copy of the config
     new_config = config.copy()

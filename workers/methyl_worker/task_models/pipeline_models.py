@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional, Union
+from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -406,6 +406,36 @@ class BiomarkerFilterTaskInput(BaseModel):
         if not (self.projectPath or self.project):
             raise ValueError("projectPath or project is required")
         return self
+
+
+class BacterialMotifCompareTaskInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tool: str = "BacterialMotifCompare"
+    project: Optional[str] = None
+    projectPath: Optional[str] = None
+    comparison: Optional[str] = None
+    outputDir: Optional[str] = None
+    resolvedConfigPath: Optional[str] = None
+    stepOverride: Optional[Dict[str, Any]] = None
+
+
+class BacterialMotifCompareTaskOutput(ActionOutputBase):
+    comparison: Optional[Annotated[str, Field(max_length=256)]] = None
+    control_label: Optional[Annotated[str, Field(max_length=128)]] = None
+    disease_label: Optional[Annotated[str, Field(max_length=128)]] = None
+    n_control: int = 0
+    n_disease: int = 0
+    n_motifs_compared: int = 0
+    n_differential_motifs: int = 0
+    n_phasevarion_motifs: int = 0
+    n_gain_motifs: int = 0
+    n_loss_motifs: int = 0
+    cross_strain_mode: bool = False
+    balanced_accuracy: Optional[float] = None
+    motif_compare_csv: Optional[Annotated[str, Field(max_length=4096)]] = None
+    results_json: Optional[Annotated[str, Field(max_length=4096)]] = None
+    feature_mode: Literal["bacterial_motif"] = Field(default="bacterial_motif", max_length=32)
 
 
 class BiomarkerFilterTaskOutput(ActionOutputBase):

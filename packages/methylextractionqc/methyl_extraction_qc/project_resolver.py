@@ -58,11 +58,26 @@ def _chromosomes_from_step(
     return list(DEFAULT_EXPECTED_CHROMOSOMES)
 
 
+def _contexts_from_step(
+    step_cfg: Mapping[str, Any],
+    project_contexts: Optional[List[str]],
+) -> List[str]:
+    raw = step_cfg.get("expected_contexts")
+    if isinstance(raw, list) and raw:
+        return [str(item) for item in raw if str(item).strip()] or ["CG"]
+    if project_contexts:
+        non_bis = [str(c) for c in project_contexts if str(c) in {"m6A", "m4C", "5mC", "5hmC"}]
+        if non_bis:
+            return [str(c) for c in project_contexts]
+    return ["CG"]
+
+
 def _extraction_qc_config_from_step(
     step_cfg: Mapping[str, Any],
     *,
     sample_paths: List[str],
     project_chromosomes: Optional[List[str]],
+    project_contexts: Optional[List[str]] = None,
 ) -> ExtractionQCConfig:
     guardrail_cfg = ExtractionQCGuardrailConfig()
     raw_guardrails = step_cfg.get("guardrails")
@@ -72,6 +87,7 @@ def _extraction_qc_config_from_step(
     return ExtractionQCConfig(
         guardrails=guardrail_cfg,
         expected_chromosomes=_chromosomes_from_step(step_cfg, project_chromosomes),
+        expected_contexts=_contexts_from_step(step_cfg, project_contexts),
         sample_paths=list(sample_paths),
         target_panel_bed=_optional_path(step_cfg, "target_panel_bed"),
         pos_control_bed=_optional_path(step_cfg, "pos_control_bed"),
@@ -123,6 +139,8 @@ def resolve_extraction_qc_config(
 
     raw_chroms = getattr(project, "chromosomes", None)
     project_chromosomes = [str(item) for item in raw_chroms] if raw_chroms else None
+    raw_ctxs = getattr(project, "contexts", None)
+    project_contexts = [str(item) for item in raw_ctxs] if raw_ctxs else None
 
     # Per-sample worker QC always passes sample_paths. Do not call
     # get_resolved_groups() in that case: it rewrites the cohort
@@ -142,4 +160,5 @@ def resolve_extraction_qc_config(
         step_cfg or {},
         sample_paths=paths,
         project_chromosomes=project_chromosomes,
+        project_contexts=project_contexts,
     )

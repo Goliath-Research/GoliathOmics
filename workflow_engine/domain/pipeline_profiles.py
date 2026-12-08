@@ -81,6 +81,9 @@ _PROCEDURE_SCOPE_BOOLS = frozenset(
         "useWgbsPangenome",
         "useEpiGbs",
         "useEmseqTargeted",
+        "useNanopore",
+        "skipBasecall",
+        "skipAlign",
         "runDmpSelection",
         "runGeneFeaturecuts",
         "runBiomarkerFilter",
@@ -123,6 +126,9 @@ PIPELINE_FLAG_DEFAULTS: Dict[str, bool] = {
     "useWgbsPangenome": False,
     "useEpiGbs": False,
     "useEmseqTargeted": False,
+    "useNanopore": False,
+    "skipBasecall": True,
+    "skipAlign": False,
     "skipDemultiplex": False,
     "useKallisto": False,
     "usePanel": False,
@@ -781,6 +787,14 @@ def seed_pipeline_scope_flags(
         "hybridcapture",
     }:
         proto = "emseq_targeted"
+    elif proto in {
+        "nanopore",
+        "nanopore_native",
+        "ont",
+        "ont_native",
+        "longread_native",
+    }:
+        proto = "nanopore_native"
     out["libraryProtocol"] = proto
     if "useEpiGbs" in out:
         out["useEpiGbs"] = bool(out["useEpiGbs"])
@@ -790,6 +804,21 @@ def seed_pipeline_scope_flags(
         out["useEmseqTargeted"] = bool(out["useEmseqTargeted"])
     else:
         out.setdefault("useEmseqTargeted", proto == "emseq_targeted")
+    if "useNanopore" in out:
+        out["useNanopore"] = bool(out["useNanopore"])
+    else:
+        out.setdefault("useNanopore", proto == "nanopore_native")
+    if "skipBasecall" in out:
+        out["skipBasecall"] = bool(out["skipBasecall"])
+    else:
+        if "skip_basecall" in sample_prep_cfg:
+            out["skipBasecall"] = bool(sample_prep_cfg["skip_basecall"])
+        else:
+            out.setdefault("skipBasecall", True)
+    if "skipAlign" in out:
+        out["skipAlign"] = bool(out["skipAlign"])
+    else:
+        out.setdefault("skipAlign", bool(sample_prep_cfg.get("skip_align", False)))
     if "skipDemultiplex" in out:
         out["skipDemultiplex"] = bool(out["skipDemultiplex"])
     else:
@@ -800,10 +829,12 @@ def seed_pipeline_scope_flags(
 
     parabricks_cfg = dict(ac.get("parabricks") or {})
     mg_cfg = dict(ac.get("methylgrapher_wgbs") or {})
+    goliath_lr_cfg = dict(ac.get("goliath_longread_align") or {})
     alignment_mode = out.get("alignmentMode")
     if alignment_mode in (None, ""):
         alignment_mode = (
-            parabricks_cfg.get("alignment_mode")
+            goliath_lr_cfg.get("alignment_mode")
+            or parabricks_cfg.get("alignment_mode")
             or mg_cfg.get("alignment_mode")
             or sample_prep_cfg.get("alignment_mode")
         )
@@ -813,6 +844,8 @@ def seed_pipeline_scope_flags(
         # operators who want stock Giraffe must set alignmentMode=pangenome.
         if proto == "wgbs_pangenome":
             alignment_mode = "pangenome_wgbs"
+        elif proto == "nanopore_native":
+            alignment_mode = "nanopore_linear"
         else:
             # linear WGBS, epi-GBS, and EM-Seq targeted all use linear references.
             alignment_mode = "linear"
@@ -821,6 +854,8 @@ def seed_pipeline_scope_flags(
         mode_norm = "pangenome_wgbs"
     elif mode_norm in {"giraffe", "stock_pangenome", "stock_giraffe"}:
         mode_norm = "pangenome"
+    elif mode_norm in {"nanopore_linear", "ont_linear", "longread_linear"}:
+        mode_norm = "nanopore_linear"
     out["alignmentMode"] = mode_norm
     is_wgbs_pangenome = mode_norm == "pangenome_wgbs"
     is_any_pangenome = mode_norm in {"pangenome", "pangenome_wgbs"} or proto == "wgbs_pangenome"

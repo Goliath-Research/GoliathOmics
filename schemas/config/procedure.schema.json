@@ -30,7 +30,7 @@
     },
     "libraryProtocol": {
       "type": "string",
-      "enum": ["wgbs_linear", "wgbs_pangenome", "epi_gbs", "emseq_targeted"]
+      "enum": ["wgbs_linear", "wgbs_pangenome", "epi_gbs", "emseq_targeted", "nanopore_native"]
     },
     "samplePrepProgram": {
       "type": "string",
@@ -44,6 +44,9 @@
     "usePangenome": { "type": "boolean" },
     "useEpiGbs": { "type": "boolean" },
     "useEmseqTargeted": { "type": "boolean" },
+    "useNanopore": { "type": "boolean" },
+    "skipBasecall": { "type": "boolean" },
+    "skipAlign": { "type": "boolean" },
     "runDmpSelection": { "type": "boolean" },
     "runGeneFeaturecuts": { "type": "boolean" },
     "stabilityFeaturecutsEnabled": { "type": "boolean" },

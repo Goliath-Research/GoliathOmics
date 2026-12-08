@@ -143,6 +143,9 @@ class BedtoolsMapper:
         w_unknown: float = 1.0,
         biology_weights: Optional[BiologyWeightConfig] = None,
         storey_lambda: Optional[float] = None,
+        promoter_downstream: int = 0,
+        circular_contigs: Optional[List[str]] = None,
+        contig_lengths: Optional[Dict[str, int]] = None,
     ):
         """
         Initialize BedtoolsMapper.
@@ -307,6 +310,9 @@ class BedtoolsMapper:
         self.w_unknown = w_unknown
         self.biology_weights = biology_weights if biology_weights is not None else BiologyWeightConfig()
         self.storey_lambda = storey_lambda
+        self.promoter_downstream = int(promoter_downstream)
+        self.circular_contigs = list(circular_contigs) if circular_contigs else None
+        self.contig_lengths = dict(contig_lengths) if contig_lengths else None
         self._sp_regions_bed_path: Optional[Path] = None
         self._genes_closest_bed_path: Optional[Path] = None
 
@@ -395,6 +401,9 @@ class BedtoolsMapper:
             w_gene_body=self.w_gene_body,
             w_exon=self.w_exon,
             w_intron=self.w_intron,
+            promoter_downstream=self.promoter_downstream,
+            contig_lengths=self.contig_lengths,
+            circular_contigs=self.circular_contigs,
         )
         self._sp_regions_bed_path = out
         return out

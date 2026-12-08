@@ -44,6 +44,12 @@ ActionConfigKey = Literal[
     "protein_de_select",
     "residualize",
     "methylation_confounder_scores",
+    "nanopore_basecall",
+    "goliath_longread_align",
+    "nanopore_qc",
+    "goliath_mod_extract",
+    "goliath_motif_profile",
+    "bacterial_motif",
 ]
 
 DEFAULT_SITE_PATH = Path("/work/site/methyl_site.json")
@@ -117,9 +123,15 @@ def site_slice_for_action(site: Mapping[str, Any], action_key: str) -> Dict[str,
             out["linear_ref_fasta"] = linear_fasta
         return out
 
-    # Same merge as WGBS: actionConfig.methyl_extract knobs must not drop
+    # Same merge as WGBS: actionConfig.methyl_extract / nanopore knobs must not drop
     # reference_genome.fasta / pangenome linear_ref_fasta.
-    if action_key == "methyl_extract":
+    if action_key in (
+        "methyl_extract",
+        "goliath_longread_align",
+        "goliath_mod_extract",
+        "goliath_motif_profile",
+        "nanopore_qc",
+    ):
         out = {}
         ref = site.get("reference_genome") or {}
         pangenome = site.get("pangenome_genome") or {}
@@ -127,12 +139,17 @@ def site_slice_for_action(site: Mapping[str, Any], action_key: str) -> Dict[str,
         if linear_fasta:
             out["reference_fasta"] = linear_fasta
             out["genome_fasta"] = linear_fasta
-        legacy = site.get("methyl_extract")
-        if isinstance(legacy, dict):
-            out = deep_merge(out, dict(legacy))
-        site_me = ac.get("methyl_extract") if isinstance(ac, dict) else None
-        if isinstance(site_me, dict):
-            out = deep_merge(out, dict(site_me))
+        if action_key == "methyl_extract":
+            legacy = site.get("methyl_extract")
+            if isinstance(legacy, dict):
+                out = deep_merge(out, dict(legacy))
+        if action_key == "goliath_motif_profile":
+            motifs_tsv = site.get("known_motifs_tsv")
+            if motifs_tsv:
+                out["known_motifs_tsv"] = motifs_tsv
+        site_slice = ac.get(action_key) if isinstance(ac, dict) else None
+        if isinstance(site_slice, dict):
+            out = deep_merge(out, dict(site_slice))
         return out
 
     if isinstance(ac, dict) and action_key in ac and isinstance(ac[action_key], dict):
@@ -152,6 +169,8 @@ def site_slice_for_action(site: Mapping[str, Any], action_key: str) -> Dict[str,
     if action_key == "mapper":
         if ann.get("gtf"):
             out["gtf"] = ann["gtf"]
+        elif ann.get("gff3"):
+            out["gtf"] = ann["gff3"]
         mm_home = site.get("methyl_mapper_home") or caches.get("methyl_mapper")
         if mm_home:
             out["methyl_mapper_home"] = mm_home

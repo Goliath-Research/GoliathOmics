@@ -57,17 +57,73 @@ def _read_retention_rate(read_filtering: Dict[str, Any]) -> Optional[float]:
     return float(reads_used) / reads_seen_f
 
 
+def _context_weighted_mean_coverage(
+    summary: Dict[str, Any],
+    per_chromosome: Dict[str, Any],
+    expected_contexts: List[str],
+    expected_chroms: List[str],
+) -> Optional[float]:
+    explicit = summary.get("weighted_mean_coverage")
+    if explicit is not None:
+        return float(explicit)
+    cpg_explicit = summary.get("cpg_weighted_mean_coverage")
+    if cpg_explicit is not None and "CG" in expected_contexts:
+        return float(cpg_explicit)
+
+    total_weighted = 0.0
+    total_sites = 0.0
+    cov_values: List[float] = []
+    chrom_keys = expected_chroms or [str(k) for k in per_chromosome.keys()]
+    for chrom in chrom_keys:
+        chrom_entry = per_chromosome.get(chrom)
+        if not isinstance(chrom_entry, dict):
+            continue
+        for ctx in expected_contexts:
+            ctx_entry = chrom_entry.get(ctx)
+            if not isinstance(ctx_entry, dict):
+                continue
+            mean_cov = ctx_entry.get("mean_coverage")
+            if mean_cov is None:
+                continue
+            mean_cov_f = float(mean_cov)
+            cov_values.append(mean_cov_f)
+            sites = ctx_entry.get("sites_passing_min_cov")
+            if sites is None:
+                sites = ctx_entry.get("total_sites")
+            if sites is not None and float(sites) > 0:
+                total_weighted += mean_cov_f * float(sites)
+                total_sites += float(sites)
+    if total_sites > 0:
+        return total_weighted / total_sites
+    if cov_values:
+        return sum(cov_values) / len(cov_values)
+    return None
+
+
 def evaluate_guardrails(
     manifest: Dict[str, Any],
     *,
     config: ExtractionQCGuardrailConfig,
     expected_chromosomes: Iterable[str],
+    expected_contexts: Iterable[str] = ("CG",),
     panel_metrics: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     summary = manifest.get("summary") or {}
     per_chromosome = manifest.get("per_chromosome") or {}
     extracted_contexts = set(contexts_extracted(manifest))
     expected = [str(chrom) for chrom in expected_chromosomes]
+    exp_contexts = [str(ctx) for ctx in expected_contexts if str(ctx).strip()] or ["CG"]
+    if exp_contexts != ["CG"]:
+        return _evaluate_generalized_guardrails(
+            manifest=manifest,
+            summary=summary,
+            per_chromosome=per_chromosome,
+            extracted_contexts=extracted_contexts,
+            expected=expected,
+            exp_contexts=exp_contexts,
+            config=config,
+            panel_metrics=panel_metrics,
+        )
 
     results: Dict[str, Any] = {}
 
@@ -269,6 +325,140 @@ def evaluate_guardrails(
             normal_range=f"<= {config.max_neg_control_methylation}",
             passed=passed,
             message="Negative-control interval methylation (EM-Seq conversion/capture sanity).",
+        )
+
+    overall_pass = all(bool(item.get("pass")) for item in results.values())
+    return {
+        "metrics": results,
+        "overall_pass": overall_pass,
+    }
+
+
+def _evaluate_generalized_guardrails(
+    *,
+    manifest: Dict[str, Any],
+    summary: Dict[str, Any],
+    per_chromosome: Dict[str, Any],
+    extracted_contexts: set[str],
+    expected: List[str],
+    exp_contexts: List[str],
+    config: ExtractionQCGuardrailConfig,
+    panel_metrics: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    results: Dict[str, Any] = {}
+    min_cov_threshold = (
+        float(config.min_context_weighted_mean_coverage)
+        if config.min_context_weighted_mean_coverage is not None
+        else float(config.min_cpg_weighted_mean_coverage)
+    )
+    ctx_cov = _context_weighted_mean_coverage(summary, per_chromosome, exp_contexts, expected)
+    if ctx_cov is None:
+        results["context_weighted_mean_coverage"] = _metric(
+            value=None,
+            normal_range=f">= {min_cov_threshold}",
+            passed=False,
+            message=f"Missing weighted mean coverage across expected contexts {exp_contexts}.",
+        )
+    else:
+        passed = ctx_cov >= min_cov_threshold
+        results["context_weighted_mean_coverage"] = _metric(
+            value=round(ctx_cov, 4),
+            normal_range=f">= {min_cov_threshold}",
+            passed=passed,
+            message=f"Weighted mean coverage across contexts {exp_contexts} on sites passing min_cov.",
+        )
+
+    per_chr_contexts = {
+        ctx
+        for entry in per_chromosome.values()
+        if isinstance(entry, dict)
+        for ctx, blk in entry.items()
+        if isinstance(blk, dict)
+    }
+    observed_contexts = extracted_contexts | per_chr_contexts
+    missing_contexts = [ctx for ctx in exp_contexts if ctx not in observed_contexts]
+    results["context_completeness"] = _metric(
+        value={
+            "expected": exp_contexts,
+            "missing": missing_contexts,
+            "observed": sorted(observed_contexts),
+        },
+        normal_range="all expected modification contexts present",
+        passed=not missing_contexts,
+        message="Each expected modification context must appear in the extraction manifest.",
+    )
+
+    missing_contigs: List[str] = []
+    for chrom in expected:
+        chrom_entry = per_chromosome.get(chrom)
+        if not isinstance(chrom_entry, dict) or not any(
+            isinstance(chrom_entry.get(ctx), dict) for ctx in exp_contexts
+        ):
+            missing_contigs.append(chrom)
+    results["chromosome_completeness"] = _metric(
+        value={
+            "expected": expected,
+            "missing": missing_contigs,
+            "present_count": len(expected) - len(missing_contigs),
+        },
+        normal_range=f"all expected contigs present with {exp_contexts} metrics",
+        passed=not missing_contigs,
+        message="Each expected contig must appear in manifest.per_chromosome for at least one expected context.",
+    )
+
+    results["chromosome_uniformity"] = _metric(
+        value={
+            "min_autosomal_mean_coverage": None,
+            "median_autosomal_mean_coverage": None,
+            "min_over_median": None,
+        },
+        normal_range=f">= {config.min_autosomal_coverage_uniformity_ratio}",
+        passed=True,
+        message="Skipped human autosomal uniformity check for non-CpG / prokaryotic contexts.",
+    )
+
+    read_filtering = manifest.get("read_filtering")
+    retention_rate = _read_retention_rate(read_filtering) if isinstance(read_filtering, dict) else None
+    if retention_rate is None or not isinstance(read_filtering, dict):
+        results["read_discard_fraction"] = _metric(
+            value=None,
+            normal_range=f"<= {config.max_discard_fraction}",
+            passed=True,
+            message=(
+                "Skipped read-discard check: extraction manifest read_filtering block is "
+                "absent or reports no reads seen (manifest predates read-filtering stats)."
+            ),
+        )
+    else:
+        discard_fraction = 1.0 - retention_rate
+        results["read_discard_fraction"] = _metric(
+            value={
+                "discard_fraction": round(discard_fraction, 6),
+                "read_retention_rate": round(retention_rate, 6),
+                "reads_seen": read_filtering.get("reads_seen"),
+                "reads_used": read_filtering.get("reads_used"),
+            },
+            normal_range=f"<= {config.max_discard_fraction}",
+            passed=discard_fraction <= config.max_discard_fraction,
+            message="Fraction of reads dropped by extraction-time filters.",
+        )
+
+    panel = panel_metrics or {}
+    if config.min_on_target_fraction is not None:
+        frac = panel.get("on_target_fraction")
+        results["on_target_fraction"] = _metric(
+            value=frac,
+            normal_range=f">= {config.min_on_target_fraction}",
+            passed=frac is not None and float(frac) >= config.min_on_target_fraction,
+            message="Fraction of extracted sites inside target_panel_bed.",
+        )
+    if config.min_on_target_mean_coverage is not None:
+        cov = panel.get("on_target_mean_coverage")
+        results["on_target_mean_coverage"] = _metric(
+            value=cov,
+            normal_range=f">= {config.min_on_target_mean_coverage}",
+            passed=cov is not None and float(cov) >= config.min_on_target_mean_coverage,
+            message="Mean coverage of sites inside the capture panel.",
         )
 
     overall_pass = all(bool(item.get("pass")) for item in results.values())

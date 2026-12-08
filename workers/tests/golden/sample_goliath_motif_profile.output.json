@@ -1,0 +1,9 @@
+{
+  "status": "ok",
+  "sampleId": "TST-0000-0001",
+  "motifsH5Path": "/work/samples/TST-0000-0001/TST-0000-0001.motifs.h5",
+  "summaryJsonPath": "/work/samples/TST-0000-0001/TST-0000-0001.motifs_summary.json",
+  "n_motifs_discovered": 3,
+  "n_known_motifs_evaluated": 3,
+  "device": "cpu"
+}

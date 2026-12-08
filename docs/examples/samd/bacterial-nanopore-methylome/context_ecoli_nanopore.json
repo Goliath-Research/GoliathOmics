@@ -1,0 +1,23 @@
+{
+  "projectPath": "/work/projects/bacterial-nanopore-methylome/configs/project_Control_vs_Treatment_ecoli.json",
+  "pipelineProcedure": "bacterial_ont_linear_motif",
+  "pipelineProfile": "samd_research",
+  "runProgressionAnalysis": false,
+  "actionConfig": {
+    "mapper": {
+      "enrich_disease": false,
+      "annotation_format": "prokaryote_gff3",
+      "tss_promoter_upstream_bp": 250,
+      "tss_promoter_downstream_bp": 50
+    },
+    "enricher": {
+      "library_preset": "bacterial-core",
+      "organism": "Escherichia_coli",
+      "string_species": 511145,
+      "disease_only": false
+    },
+    "progression": {
+      "enabled": false
+    }
+  }
+}

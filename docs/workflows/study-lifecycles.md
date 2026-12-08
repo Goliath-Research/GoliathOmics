@@ -17,6 +17,7 @@ Back to [DomainProgram catalog](index.md).
 - [PlantStressStudyLifecycleWithDeconv](#plantstressstudylifecyclewithdeconv) (`plant_stress_study_lifecycle_with_deconv.program.json`)
 - [RnaSeqStudyLifecycle](#rnaseqstudylifecycle) (`rnaseq_study_lifecycle.program.json`)
 - [ProteomicsStudyLifecycle](#proteomicsstudylifecycle) (`proteomics_study_lifecycle.program.json`)
+- [BacterialMethylomeStudyLifecycle](#bacterialmethylomestudylifecycle) (`bacterial_methylome_study_lifecycle.program.json`)
 - [SaMD_Research](#samd_research) (`samd_research.program.json`)
 - [SaMD_Holdout_Enrichment](#samd_holdout_enrichment) (`samd_holdout_enrichment.program.json`)
 - [SaMD_Pivotal](#samd_pivotal) (`samd_pivotal.program.json`)
@@ -500,6 +501,74 @@ flowchart TD
   n2 --> n3
   classDef terminal fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b
   class n1,n3 terminal
+```
+
+---
+
+## BacterialMethylomeStudyLifecycle
+
+Bacterial Nanopore methylome study lifecycle: locus-level MC stability/freeze/mapper/enricher across bacterial contigs and m6A/m4C/5mC contexts (no blood cell deconvolution) alongside cohort RM-motif and phasevarion comparison (pipeline.bacterial_motif_compare) and validation model selection.
+
+- **Fixture:** `workflow_engine/domain/fixtures/bacterial_methylome_study_lifecycle.program.json` (v2)
+- **Steps:** 17 executable step(s), 14 unique action(s)
+- **Declared variables:** `bacterialMotifOutputDir`
+- **Actions:** `validation.plan_iterations`, `pipeline.centroid`, `pipeline.detector`, `validation.stability`, `validation.stability_freeze_readiness`, `validation.prepare_freeze_project`, `pipeline.mapper`, `pipeline.derived_measures`, `pipeline.info_measures`, `pipeline.enricher`, `pipeline.bacterial_motif_compare`, `validation.model_mc`, `validation.select_best_model`, `validation.post_model_validation`
+
+```mermaid
+flowchart TD
+  n1(["Start"])
+  n2["validation.plan_iterations"]
+  subgraph sg_1 ["FOREACH (parallel): seedGroup in centroidSeedGroups x context in project.contexts x chromosome in project.chromosomes"]
+    n3["centroid_seed<br/>pipeline.centroid"]
+  end
+  subgraph sg_2 ["FOREACH (parallel): iteration in iterations"]
+    subgraph sg_3 ["FOREACH (parallel): group in iteration.centroidGroups x context in project.contexts x chromosome in project.chromosomes"]
+      n4["pipeline.centroid"]
+    end
+    subgraph sg_4 ["FOREACH (parallel): comparison in project.comparisons x context in project.contexts x chromosome in project.chromosomes"]
+      n5["detect<br/>pipeline.detector"]
+    end
+  end
+  n6["validation.stability"]
+  n7["readiness<br/>validation.stability_freeze_readiness"]
+  n8["prepare_freeze<br/>validation.prepare_freeze_project"]
+  subgraph sg_5 ["FOREACH (parallel): group in groups x context in project.contexts x chromosome in project.chromosomes"]
+    n9["freeze_centroid<br/>pipeline.centroid"]
+  end
+  subgraph sg_6 ["FOREACH (parallel): comparison in project.comparisons x context in project.contexts x chromosome in project.chromosomes"]
+    n10["freeze_detect<br/>pipeline.detector"]
+  end
+  n11["pipeline.mapper"]
+  n12["pipeline.derived_measures"]
+  n13["pipeline.info_measures"]
+  n14["pipeline.enricher"]
+  subgraph sg_7 ["FOREACH (parallel): comparison in project.comparisons"]
+    n15["pipeline.bacterial_motif_compare"]
+  end
+  n16["validation.model_mc"]
+  n17["validation.select_best_model"]
+  n18["validation.post_model_validation"]
+  n19(["End"])
+  n1 --> n2
+  n2 --> n3
+  n4 --> n5
+  n3 --> n4
+  n5 --> n6
+  n6 --> n7
+  n7 --> n8
+  n8 --> n9
+  n9 --> n10
+  n10 --> n11
+  n11 --> n12
+  n12 --> n13
+  n13 --> n14
+  n14 --> n15
+  n15 --> n16
+  n16 --> n17
+  n17 --> n18
+  n18 --> n19
+  classDef terminal fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b
+  class n1,n19 terminal
 ```
 
 ---
