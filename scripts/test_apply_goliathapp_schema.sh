@@ -65,6 +65,10 @@ $$;
 EOF
 cat >"$app/20_api.sql" <<'EOF'
 CREATE OR REPLACE FUNCTION wf.fixture_answer() RETURNS int LANGUAGE sql AS $$ SELECT 42 $$;
+-- apply_goliathapp_schema.sh asserts platform security contract 1.1.0 before it
+-- records the release; the fixture stands in for GoliathApp's platform_security_contract.sql.
+CREATE OR REPLACE FUNCTION portal.fn_security_contract_assert(p_min_version text, p_features text[])
+RETURNS void LANGUAGE plpgsql AS $$ BEGIN END $$;
 EOF
 cat >"$app/99_not_listed.sql" <<'EOF'
 SELECT 1/0;
@@ -247,6 +251,24 @@ grep -q 'not recorded' "$err" || fail "failure should say the release is not rec
 [[ "$(applies)" == "2" ]] || fail "failed release must roll back its earlier scripts"
 [[ -z "$(psql_q -c "SELECT to_regclass('wf.fixture_should_roll_back')")" ]] \
   || fail "failed release left a table behind"
+
+# --- the platform security contract gate -------------------------------------------
+# GoliathApp SQL that falls short of contract 1.1.0 rolls the whole apply back.
+short="$work/app-short/sql_pg"
+mkdir -p "$short"
+cp "$app"/*.sql "$app/apply_schema.sh" "$short/"
+cat >>"$short/20_api.sql" <<'EOF'
+CREATE OR REPLACE FUNCTION portal.fn_security_contract_assert(p_min_version text, p_features text[])
+RETURNS void LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fixture: contract below %', p_min_version; END $$;
+EOF
+rel_short="$work/rel-short"
+make_release "$rel_short" 2.1.0 "$short"
+if bash "$APPLY" --release-dir "$rel_short" >"$out" 2>"$err"; then
+  fail "GoliathApp SQL below security contract 1.1.0 must fail the apply"
+fi
+grep -q 'contract below 1.1.0' "$err" || fail "contract failure should surface the assert message"
+[[ "$(ledger)" == "1.0.0:2" ]] || fail "release below the contract must not be recorded: $(ledger)"
+[[ "$(applies)" == "2" ]] || fail "release below the contract must roll back its scripts"
 
 # --- release ledgers store applied_at_utc as an absolute UTC instant -----------
 # A ledger created by an older release (zoneless timestamp holding a UTC wall clock) is
