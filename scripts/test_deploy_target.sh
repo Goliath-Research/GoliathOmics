@@ -449,7 +449,6 @@ cat >"$schema_fixture" <<'EOF'
     "dbname": "neondb",
     "user": "neondb_owner",
     "password": "secret:NEON_TEST_PASSWORD",
-    "sslmode": "require",
     "channel_binding": "require"
   },
   "schema": {"apply": "test-bed"}
@@ -458,14 +457,18 @@ EOF
 psql_log="$(mktemp)"
 cat >"$ssh_dir/psql" <<EOF
 #!/bin/bash
-printf 'PGHOST=%s\nPGCHANNELBINDING=%s\nPGSSLMODE=%s\n' "\${PGHOST:-}" "\${PGCHANNELBINDING:-}" "\${PGSSLMODE:-}" >>"$psql_log"
+printf 'PGHOST=%s\nPGCHANNELBINDING=%s\nPGSSLMODE=%s\nPGSSLROOTCERT=%s\n' "\${PGHOST:-}" "\${PGCHANNELBINDING:-}" "\${PGSSLMODE:-}" "\${PGSSLROOTCERT:-}" >>"$psql_log"
 exit 0
 EOF
 chmod +x "$ssh_dir/psql"
-env -u CURSOR_API_KEY NEON_TEST_PASSWORD='neon-secret-value' PATH="$ssh_dir:$PATH" \
+env -u CURSOR_API_KEY -u PGSSLROOTCERT NEON_TEST_PASSWORD='neon-secret-value' PATH="$ssh_dir:$PATH" \
   bash "$ROOT/scripts/deploy_target.sh" --target schema-host-ci --component schema >"$out" 2>"$err"
 grep -q 'PGHOST=direct.example' "$psql_log" || fail "schema apply should use schema_host"
 grep -q 'PGCHANNELBINDING=require' "$psql_log" || fail "schema apply should set channel_binding"
+grep -q 'PGSSLMODE=verify-full' "$psql_log" || fail "schema apply should default PGSSLMODE to verify-full"
+grep -q 'PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt' "$psql_log" || fail "schema apply should pass PGSSLROOTCERT for verify-full"
+goliath_test_ssl="$(jq -r '.database.sslmode // empty' "$ROOT/deploy/targets/goliath-test.json")"
+[[ "$goliath_test_ssl" == "verify-full" ]] || fail "deploy/targets/goliath-test.json must set database.sslmode=verify-full (got: $goliath_test_ssl)"
 if grep -q 'pooler.example' "$psql_log"; then
   fail "schema apply used the pooled host"
 fi

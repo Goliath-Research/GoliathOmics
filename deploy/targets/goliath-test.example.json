@@ -50,7 +50,7 @@
     "dbname": "goliath",
     "user": "goliath",
     "password": "secret:NEON_TEST_PASSWORD",
-    "sslmode": "require"
+    "sslmode": "verify-full"
   },
   "shared_storage": {
     "provider": "b2",

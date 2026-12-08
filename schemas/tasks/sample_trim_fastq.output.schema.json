@@ -121,6 +121,7 @@
     },
     "logReason": {
       "default": "",
+      "maxLength": 256,
       "title": "Logreason",
       "type": "string"
     },
@@ -142,6 +143,7 @@
       "type": "integer"
     },
     "sampleId": {
+      "maxLength": 128,
       "title": "Sampleid",
       "type": "string"
     },
@@ -200,29 +202,35 @@
     },
     "trimFront1": {
       "default": "0",
+      "pattern": "^[0-9]{1,8}$",
       "title": "Trimfront1",
       "type": "string"
     },
     "trimFront2": {
       "default": "0",
+      "pattern": "^[0-9]{1,8}$",
       "title": "Trimfront2",
       "type": "string"
     },
     "trimTail1": {
       "default": "0",
+      "pattern": "^[0-9]{1,8}$",
       "title": "Trimtail1",
       "type": "string"
     },
     "trimTail2": {
       "default": "0",
+      "pattern": "^[0-9]{1,8}$",
       "title": "Trimtail2",
       "type": "string"
     },
     "trimmedR1": {
+      "maxLength": 1024,
       "title": "Trimmedr1",
       "type": "string"
     },
     "trimmedR2": {
+      "maxLength": 1024,
       "title": "Trimmedr2",
       "type": "string"
     }

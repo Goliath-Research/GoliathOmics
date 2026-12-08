@@ -414,7 +414,14 @@ fi
 db_port="$(jq_get '.database.port // 5432')"
 db_name="$(jq_get '.database.dbname')"
 db_user="$(jq_get '.database.user')"
-db_ssl="$(jq_get '.database.sslmode // "require"')"
+db_ssl="$(jq_get '.database.sslmode // "verify-full"')"
+db_sslrootcert="$(jq_get '.database.sslrootcert // empty')"
+if [[ "$db_sslrootcert" == "null" ]]; then
+  db_sslrootcert=""
+fi
+if [[ -z "$db_sslrootcert" && ( "$db_ssl" == "verify-full" || "$db_ssl" == "verify-ca" ) ]]; then
+  db_sslrootcert="${PGSSLROOTCERT:-/etc/ssl/certs/ca-certificates.crt}"
+fi
 db_channel="$(jq_get '.database.channel_binding // empty')"
 if [[ "$db_channel" == "null" ]]; then
   db_channel=""
@@ -525,6 +532,9 @@ export_schema_pg_env() {
   # passed as-is. Inside SQL that identifier must be double-quoted: "GoliathOmics".
   export PGHOST="$db_schema_host" PGPORT="$db_port" PGDATABASE="$db_name" PGUSER="$db_user"
   export PGSSLMODE="$db_ssl" PGPASSWORD="$DB_PASSWORD"
+  if [[ -n "$db_sslrootcert" ]]; then
+    export PGSSLROOTCERT="$db_sslrootcert"
+  fi
   if [[ -n "$db_channel" ]]; then
     export PGCHANNELBINDING="$db_channel"
   fi
@@ -918,6 +928,9 @@ run_gateway() {
       POSTGRES_PASSWORD "$gw_db_password"
       POSTGRES_SSLMODE "$db_ssl"
     )
+    if [[ -n "$db_sslrootcert" ]]; then
+      gw_pairs+=(PGSSLROOTCERT "$db_sslrootcert")
+    fi
     if [[ -n "$db_channel" ]]; then
       gw_pairs+=(POSTGRES_CHANNEL_BINDING "$db_channel")
     fi

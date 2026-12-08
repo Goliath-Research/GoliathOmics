@@ -51,6 +51,14 @@ grep -q 'waiting for portal' "$work/out" && fail "other errors must not wait"
 grep -q 'enroll failed' "$work/out" || fail "failure should be reported"
 
 rm -f "$COUNTER"
+if MODE="Enrollment is single-use and has already been consumed" FAIL_TIMES=1 run_enroll >"$work/out" 2>&1; then
+  fail "reused single-use enrollment must fail immediately"
+fi
+grep -q 'waiting for portal' "$work/out" && fail "reused enrollment must not enter waiting loop"
+grep -q 'single-use or expired' "$work/out" || fail "reused enrollment message missing"
+grep -q 'sp_upsert_worker_enrollment(' "$work/out" || fail "fresh preregistration SQL hint missing"
+
+rm -f "$COUNTER"
 if FAIL_TIMES=100 GOLIATH_ENROLL_MAX_WAIT_SECS=2 run_enroll >"$work/out" 2>&1; then fail "max wait must stop"; fi
 grep -q 'no portal registration after' "$work/out" || { cat "$work/out"; fail "max wait message missing"; }
 

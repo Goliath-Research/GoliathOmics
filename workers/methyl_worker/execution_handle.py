@@ -13,7 +13,8 @@ from typing import Generator, List, Optional
 
 logger = logging.getLogger(__name__)
 
-WORKER_STOPPED_ERROR_CODE = 4099
+# Maps to GoliathApp wf.error_code_catalog CANCELLED (-6).
+WORKER_STOPPED_ERROR_CODE = -6
 WORKER_STOPPED_ERROR_NAME = "WORKER_STOPPED"
 
 _current_handle: ContextVar[Optional["ExecutionHandle"]] = ContextVar(

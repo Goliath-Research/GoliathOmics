@@ -181,7 +181,19 @@ Use the **`goliathapp-sql/`** and **`omics-sql/`** trees that ship inside an unp
 
 Use this when you have **two clones**: GoliathApp at the **same SHA** you intend to ship, and GoliathOmics at your branch.
 
-1. **GoliathApp DDL:** From `GoliathApp/workflow_engine/sql_pg`, run the platform’s `apply_schema.sh` (same order the bundle tool parses). Use `psql -v ON_ERROR_STOP=1` as the platform does.
+1. **GoliathApp DDL:** From `GoliathApp/workflow_engine/sql_pg`, run the platform’s `apply_schema.sh` (same order the bundle tool parses). Use `psql -v ON_ERROR_STOP=1` as the platform does. On the pinned `b76ee22228e5bec08be05630d7827dd23747c27f` baseline (safe to re-apply since `c43448d`), `apply_schema.sh` also applies GoliathApp's enterprise security and resilience modules before `database_gateway_roles.sql`:
+   - `platform_mfa_assurance.sql` (`platform/IdentityProvider`, IdP assurance evaluation)
+   - `platform_step_up_auth.sql` (`RequiresStepUp` / `StepUpMaxAgeSeconds`, `GS428` enforcement)
+   - `platform_access_audit.sql` (`Sensitivity`, `AuditReads`, `portal.access_audit`, `portal.storage_access_audit`)
+   - `platform_break_glass.sql` (`break_glass`, `platform/BreakGlassGrant`)
+   - `platform_security_incident.sql` (`platform/SecurityIncident`, breach notification deadlines)
+   - `platform_key_management.sql` (`platform/KeyProvider`, `platform/DataKey`, `portal.restricted_blind_index`)
+   - `platform_retention_shredding.sql` (`portal.shred_ledger`, `portal.sp_replay_shred_ledger()`)
+   - `platform_ledger_anchors.sql` (`platform/LedgerAnchorTarget`, `platform/LedgerAnchor`, `portal.sp_session_ledger_anchor_*`, run by the PostgreSQL schema owner only)
+   - `platform_worker_hardening.sql` (`wf.error_code_catalog`, closed output validation at `wf.sp_worker_submit_result`, single-use expiring enrollments)
+   - `platform_restore_drill.sql` (`platform/RestoreDrill`, `portal.sp_session_restore_drill_record`)
+
+   Note: `workers/methyl_worker/` maps worker failures directly to GoliathApp's seeded `wf.error_code_catalog` entries (`-1` `GENERIC_TASK_FAILURE`, `-3` `INPUT_VALIDATION_FAILED`, `-6` `CANCELLED`), so no extra Omics error-code SQL file is added to [`scripts/domain_schema_order.sh`](../../scripts/domain_schema_order.sh).
 
 2. **Omics domain DDL:** From this repo:
 
@@ -192,7 +204,7 @@ Use this when you have **two clones**: GoliathApp at the **same SHA** you intend
 
    This applies `database/schema/` in [`scripts/domain_schema_order.sh`](../../scripts/domain_schema_order.sh) order (mirror of `workflow_engine/sql_pg/apply_schema.sh`).
 
-   **Shared platform host (optional):** after GoliathApp DDL and at least one organization scope, run GoliathApp `seed_platform_nav_tree.sql`, then apply Omics domain DDL (files **15**–**16** register `omics/*` Meta subclasses of `platform/*` and the `/app/omics` NavTree). CI pins the App baseline at [`.goliath/goliathapp_portal_baseline.ref`](../../.goliath/goliathapp_portal_baseline.ref) (`017731d5…` or later `main`).
+   **Shared platform host (optional):** after GoliathApp DDL and at least one organization scope, run GoliathApp `seed_platform_nav_tree.sql`, then apply Omics domain DDL (files **15**–**16** register `omics/*` Meta subclasses of `platform/*` and the `/app/omics` NavTree). CI pins the App baseline at [`.goliath/goliathapp_portal_baseline.ref`](../../.goliath/goliathapp_portal_baseline.ref) (`b76ee22228e5bec08be05630d7827dd23747c27f`).
 
 3. Continue from **Path A** steps 4–8 (roles, cfg sync, `seed_action_catalog.py`, `deploy_workflow_definitions.sh`, optional semantic seeds).
 
@@ -259,6 +271,7 @@ Read each file’s header before running.
 ## Cross-links
 
 - **GoliathApp (platform) docs (published):** [GoliathApp documentation](https://goliath-research.github.io/GoliathApp/) — use for platform adoption and portal shell; detailed “populate platform database” guidance may live in GoliathApp’s repo/docs separately from Omics.
+- **Security:** [GoliathApp inheritance](../security/goliathapp-inheritance.md) (which of these modules apply to Omics automatically and which need Omics work) and [HIPAA implementation status](../security/hipaa-status.md).
 - **Omics:** [Semantic layer integration](semantic-layer.md), [Dependency direction](dependencies.md), [Release, deploy, and worker enrollment](../operators/release.md), [Deploy targets](../deploy-targets.md), [Start a SamplePrep instance](../operators/start-sample-prep.md).
 
 ---

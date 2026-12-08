@@ -193,7 +193,7 @@ def test_try_validate_returns_message() -> None:
 
 
 def test_task_validation_error_code_constant() -> None:
-    assert TASK_VALIDATION_ERROR_CODE == 4001
+    assert TASK_VALIDATION_ERROR_CODE == -3
 
 
 def test_trim_fastq_accepts_compiler_project_path() -> None:

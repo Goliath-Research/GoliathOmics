@@ -10,7 +10,7 @@ Push a tag `v<semver>` on this repository. The workflow **GoliathOmics release**
 
 The archive contains:
 
-- First-party wheels from `scripts/packages.list`, including the `goliath-gateway` wheel built from GoliathApp **`cf754c54`** (default `GOLIATH_APP_REF` in `scripts/build_gateway_wheel.sh`) by `scripts/build_gateway_wheel.sh`. The stage keeps GoliathApp's layout so the sibling packages `workflow_engine/pyproject.toml` maps with `../` (`goliath_worker`, `goliath_app`) land in the wheel; the gateway imports `goliath_worker.platform_env`. That script overlays Omics `workflow_engine/ops` (and `admin`) onto the App checkout and stamps `goliath-reclaim-leases` plus one-release legacy `methyl-reclaim-leases` into the staged `pyproject.toml` when App no longer declares them.
+- First-party wheels from `scripts/packages.list`, including the `goliath-gateway` wheel built from GoliathApp **`b76ee222`** (default `GOLIATH_APP_REF` in `scripts/build_gateway_wheel.sh`) by `scripts/build_gateway_wheel.sh`. The stage keeps GoliathApp's layout so the sibling packages `workflow_engine/pyproject.toml` maps with `../` (`goliath_worker`, `goliath_app`) land in the wheel; the gateway imports `goliath_worker.platform_env`. That script overlays Omics `workflow_engine/ops` (and `admin`) onto the App checkout and stamps `goliath-reclaim-leases` plus one-release legacy `methyl-reclaim-leases` into the staged `pyproject.toml` when App no longer declares them.
 - `goliathapp-sql/` (the GoliathApp `sql_pg` scripts, `manifest.sha256`, `source.json`)
 - `runtime-bundle/` (schemas, scripts, deploy files, domain fixtures)
 - Third-party wheels, the venv bootstrap lock, and `system-deps/` derived from `deploy/targets/*.json`
@@ -126,6 +126,11 @@ python -m methyl_worker enroll \
 The CLI writes `WORKER_ID` and `WORKER_TOKEN` to `/etc/methyl/worker-token` (mode 0600) unless `--token-file` is set. `WORKER_ID` is the numeric id from the gateway. Do not append those two variables to the shared `/work/goliath/env/worker.env`. `scripts/write_worker_env.sh` writes the shared file for non-secret runtime settings and leaves the credential lines commented. systemd loads `worker.env` and then `/etc/methyl/worker-token`, so the token file wins on that machine.
 
 A RunPod pool (`self_provision: true`) starts from `deploy/runpod/goliath-worker-start.sh`, which runs `scripts/start_shared_worker.sh`, which runs `provision_worker_node.sh --join-mode join --enroll-worker`. Boot checks local scratch before it installs GoliathExtractor, GoliathAlign, and the venv. Details of the pod template are in [deploy/runpod/README.md](../../deploy/runpod/README.md).
+
+### RunPod restart behavior (V2)
+
+- **Restart within the same container (same release, API base, and arch):** `scripts/start_shared_worker.sh` checks `already_joined` against `/work/goliath/nodes/$GOLIATH_NODE_ID/status/joined` and the container-local token file `/etc/methyl/worker-token`. When both exist and match, **restart re-uses the stored identity token** (`WORKER_ID` and `WORKER_TOKEN`) and skips `provision_worker_node.sh`.
+- **Pod replacement / fresh container restart (or release/API change invalidating `status/joined`):** `/etc/methyl/worker-token` lives on ephemeral container-local disk (shared `/work` is forbidden for tokens), so it does not survive pod replacement -> **restart re-enrolls (`POST /v1/workers/enroll`); operator must pre-register a fresh enrollment** via `portal.sp_upsert_worker_enrollment` before or during pod startup because GoliathApp W18 enrollments are single-use (`ENROLLED` cannot be reused) and expire after 24 hours.
 
 After enroll, the unit runs `methyl-worker` poll against the same API base (`/workers/tasks/request` and `/workers/tasks/{id}/submit`).
 
