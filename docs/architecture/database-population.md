@@ -189,7 +189,7 @@ Use this when you have **two clones**: GoliathApp at the **same SHA** you intend
    - `platform_security_incident.sql` (`platform/SecurityIncident`, breach notification deadlines)
    - `platform_key_management.sql` (`platform/KeyProvider`, `platform/DataKey`, `portal.restricted_blind_index`)
    - `platform_retention_shredding.sql` (`portal.shred_ledger`, `portal.sp_replay_shred_ledger()`)
-   - `platform_ledger_anchors.sql` (`platform/LedgerAnchorTarget`, `platform/LedgerAnchor`, operator-only `portal.sp_session_ledger_anchor_*`)
+   - `platform_ledger_anchors.sql` (`platform/LedgerAnchorTarget`, `platform/LedgerAnchor`, `portal.sp_session_ledger_anchor_*`, run by the PostgreSQL schema owner only)
    - `platform_worker_hardening.sql` (`wf.error_code_catalog`, closed output validation at `wf.sp_worker_submit_result`, single-use expiring enrollments)
    - `platform_restore_drill.sql` (`platform/RestoreDrill`, `portal.sp_session_restore_drill_record`)
 
@@ -271,6 +271,7 @@ Read each file’s header before running.
 ## Cross-links
 
 - **GoliathApp (platform) docs (published):** [GoliathApp documentation](https://goliath-research.github.io/GoliathApp/) — use for platform adoption and portal shell; detailed “populate platform database” guidance may live in GoliathApp’s repo/docs separately from Omics.
+- **Security:** [GoliathApp inheritance](../security/goliathapp-inheritance.md) (which of these modules apply to Omics automatically and which need Omics work) and [HIPAA implementation status](../security/hipaa-status.md).
 - **Omics:** [Semantic layer integration](semantic-layer.md), [Dependency direction](dependencies.md), [Release, deploy, and worker enrollment](../operators/release.md), [Deploy targets](../deploy-targets.md), [Start a SamplePrep instance](../operators/start-sample-prep.md).
 
 ---

@@ -48,6 +48,12 @@ nav:
   - Deploy:
       - Targets: deploy-targets.md
       - Rollouts: rollouts.md
+  - Security and HIPAA:
+      - Overview: security/index.md
+      - GoliathApp inheritance: security/goliathapp-inheritance.md
+      - HIPAA implementation status: security/hipaa-status.md
+      - HIPAA compliance plan: security/hipaa-compliance-plan.md
+      - Regulatory (SaMD): regulatory/README.md
   - Contracts:
       - Tool requirements: contracts/omics-tool-requirements.md
   - Theory:
