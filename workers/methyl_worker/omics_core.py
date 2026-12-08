@@ -32,6 +32,7 @@ def _plan_iterations_action_spec():
     class OmicsPlanIterationsOutput(PlanIterationsOutput):
         model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
+        project_path: str = Field(alias="projectPath", max_length=1024)
         n_iterations: int = 0
         iterations: List[ValidationPlannedIteration] = Field(default_factory=list)
         centroid_seed_groups: List[CentroidSeedGroup] = Field(

@@ -9,7 +9,8 @@ from pydantic import BaseModel, ValidationError
 from .task_models.runtime_models import TaskRuntimeContext
 from .task_schema_registry import resolve_task_schema_spec
 
-TASK_VALIDATION_ERROR_CODE = 4001
+# Maps to GoliathApp wf.error_code_catalog INPUT_VALIDATION_FAILED (-3).
+TASK_VALIDATION_ERROR_CODE = -3
 
 # Worker/runtime control fields — not part of task I/O schemas; preserved across normalization.
 # If a key is also declared on the action's typed input model (extra=forbid schemas), it stays

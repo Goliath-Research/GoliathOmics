@@ -326,6 +326,7 @@
       "type": "integer"
     },
     "outputCsv": {
+      "maxLength": 1024,
       "title": "Outputcsv",
       "type": "string"
     },

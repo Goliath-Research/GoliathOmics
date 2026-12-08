@@ -208,6 +208,7 @@
       "title": "Manifest Path"
     },
     "qcPath": {
+      "maxLength": 1024,
       "title": "Qcpath",
       "type": "string"
     },
@@ -229,6 +230,7 @@
       "title": "Rnaqcpass"
     },
     "sampleId": {
+      "maxLength": 128,
       "title": "Sampleid",
       "type": "string"
     },

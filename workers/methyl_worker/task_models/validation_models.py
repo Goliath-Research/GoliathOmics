@@ -176,7 +176,7 @@ class StabilitySummary(BaseModel):
 
 
 class ValidationStabilityOutput(ActionOutputBase):
-    outputDir: str
+    outputDir: str = Field(max_length=1024)
     summary: StabilitySummary
 
 

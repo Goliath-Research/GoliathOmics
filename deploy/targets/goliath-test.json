@@ -54,7 +54,7 @@
     "dbname": "GoliathOmics_v2",
     "user": "neondb_owner",
     "password": "secret:NEON_TEST_PASSWORD",
-    "sslmode": "require",
+    "sslmode": "verify-full",
     "channel_binding": "require",
     "gateway_role": {
       "user": "goliath_gateway",

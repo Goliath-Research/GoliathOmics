@@ -14,7 +14,7 @@ class ActionOutputBase(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    schema_version: Literal["1.0"] = "1.0"
+    schema_version: Literal["1.0"] = Field(default="1.0", pattern=r"^1\.0$")
     action_name: Optional[str] = None
     capability: Optional[str] = None
     started_at_utc: Optional[datetime] = None

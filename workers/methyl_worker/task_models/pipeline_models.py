@@ -410,5 +410,5 @@ class BiomarkerFilterTaskInput(BaseModel):
 
 class BiomarkerFilterTaskOutput(ActionOutputBase):
     n_genes: int
-    outputCsv: str
+    outputCsv: str = Field(max_length=1024)
     biomarker_filter: BiomarkerFilterSummary

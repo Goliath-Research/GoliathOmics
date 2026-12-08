@@ -133,6 +133,7 @@
     },
     "reason": {
       "default": "alignment_qc_failed",
+      "maxLength": 256,
       "title": "Reason",
       "type": "string"
     },

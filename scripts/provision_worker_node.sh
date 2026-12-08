@@ -266,6 +266,14 @@ do_enroll() {
       rm -f "$out"
       return 0
     fi
+    if grep -qiE 'single-use|already been consumed|enrollment has expired' "$out"; then
+      local pub_ip
+      pub_ip="$(enroll_public_ip)"
+      echo "[enroll] refused: enrollment token is single-use or expired; operator must pre-register a fresh enrollment" >&2
+      enroll_registration_sql "$CLUSTER" "$pub_ip" "$worker_key" >&2
+      rm -f "$out"
+      die "methyl-worker enroll refused (exit ${rc}): pre-register a fresh enrollment with portal.sp_upsert_worker_enrollment"
+    fi
     if ! grep -qi 'not preregistered' "$out"; then
       rm -f "$out"
       die "methyl-worker enroll failed (exit ${rc})"

@@ -59,7 +59,7 @@ def pg_schema_applied() -> dict[str, str]:
         pytest.skip("PostgreSQL not reachable for schema apply test")
     for _ in range(2):
         subprocess.run(["bash", str(APP_APPLY)], env=env, check=True, cwd=str(APP_SQL))
-        subprocess.run(["bash", str(OMICS_APPLY)], env=env, check=True, cwd=str(OMICS_SQL))
+        subprocess.run(["bash", str(DOMAIN_APPLY)], env=env, check=True, cwd=str(REPO_ROOT))
     return env
 
 
@@ -235,7 +235,13 @@ def test_every_timestamp_default_is_the_current_instant_in_a_non_utc_session(
           LOOP
             EXECUTE format('SELECT abs(extract(epoch FROM (%s) - now()))::float8', r.expr) INTO v_drift;
             v_n := v_n + 1;
-            IF v_drift > 120 THEN v_bad := v_bad || r.col || ' off by ' || round(v_drift::numeric) || 's; '; END IF;
+            IF r.col = 'wf.worker_enrollment.expires_at_utc' THEN
+              IF r.expr !~ '^\\(now\\(\\) \\+ ''24:00:00''::interval\\)$' OR abs(v_drift - 86400) > 120 THEN
+                v_bad := v_bad || r.col || ' off by ' || round(v_drift::numeric) || 's (' || r.expr || '); ';
+              END IF;
+            ELSIF v_drift > 120 THEN
+              v_bad := v_bad || r.col || ' off by ' || round(v_drift::numeric) || 's; ';
+            END IF;
           END LOOP;
           IF v_n < 50 THEN RAISE EXCEPTION 'only % timestamp defaults found', v_n; END IF;
           IF v_bad <> '' THEN RAISE EXCEPTION 'non-UTC defaults: %', v_bad; END IF;
@@ -295,3 +301,19 @@ def test_utc_migration_rewrites_legacy_wall_clock_defaults(pg_schema_applied: di
         assert int(drift) <= 120
     finally:
         _psql(f"DROP TABLE IF EXISTS omics_clinical.{table}", env)
+
+
+def test_goliathapp_security_and_error_catalog_applied_twice(pg_schema_applied: dict[str, str]) -> None:
+    env = pg_schema_applied
+    codes = _psql(
+        "SELECT string_agg(error_code::text, ',' ORDER BY error_code) FROM wf.error_code_catalog WHERE error_code IN (-6, -3, -1)",
+        env,
+    )
+    assert codes == "-6,-3,-1"
+    sens_count = int(
+        _psql(
+            "SELECT count(*) FROM information_schema.columns WHERE table_schema='Meta' AND table_name='Fields' AND column_name='Sensitivity'",
+            env,
+        )
+    )
+    assert sens_count == 1
