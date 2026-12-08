@@ -702,8 +702,19 @@ def test_bacterial_motif_compare_rm_gain_loss_phasevarion_and_cross_strain(
 def test_domain_programs_compile_and_modality_gate() -> None:
     import sys
 
+    import importlib.util
+
     sys.path.insert(0, str(REPO_ROOT / "workflow_engine"))
-    from domain.modality_gate import enforce_pack_pairing, enforce_study_primary_analyte
+    # Load this repository's modality_gate by path: conftest.py puts GoliathApp's workflow_engine
+    # first on sys.path, so ``domain`` is the platform package and has no ``modality_gate`` module.
+    gate_spec = importlib.util.spec_from_file_location(
+        "goliath_omics_modality_gate", REPO_ROOT / "workflow_engine" / "domain" / "modality_gate.py"
+    )
+    assert gate_spec is not None and gate_spec.loader is not None
+    gate = importlib.util.module_from_spec(gate_spec)
+    gate_spec.loader.exec_module(gate)
+    enforce_pack_pairing = gate.enforce_pack_pairing
+    enforce_study_primary_analyte = gate.enforce_study_primary_analyte
     from ops.platform_compiler import compile_domain_program_file
 
     prep_path = REPO_ROOT / "workflow_engine/domain/fixtures/sample_prep_nanopore.program.json"

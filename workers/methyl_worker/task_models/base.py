@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from methyl_domain.action_result import ArtifactRef
 from pydantic import BaseModel, ConfigDict, Field
+
+
+# Bounded string types for output schemas (W17 / G5 closed output policy).
+BoundedCode = Annotated[str, Field(max_length=64)]
+BoundedStr = Annotated[str, Field(max_length=256)]
+BoundedPath = Annotated[str, Field(max_length=4096)]
 
 
 class ActionOutputBase(BaseModel):

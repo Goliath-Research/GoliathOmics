@@ -83,7 +83,7 @@ trap cleanup EXIT
 fetch_goliath_app() {
   local dest="$1"
   local url="${GOLIATH_APP_URL:-https://github.com/Goliath-Research/GoliathApp.git}"
-  local ref="${GOLIATH_APP_REF:-b76ee22228e5bec08be05630d7827dd23747c27f}"
+  local ref="${GOLIATH_APP_REF:-9d57a03290212e4241c462f9f151d712bf044f96}"
   info "fetching goliath-gateway sources from ${url} (${ref})"
   if [[ "$ref" =~ ^[0-9a-fA-F]{40}$ ]]; then
     git init -q "$dest"

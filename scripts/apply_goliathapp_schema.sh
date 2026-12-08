@@ -197,6 +197,18 @@ SQL
     printf "\\\\i '%s/%s'\n" "$sql_root" "$name"
   done
   cat <<'SQL'
+-- GoliathOmics needs platform security contract 1.1.0 (OpenBao vault providers,
+-- production provider policy, issued database logins, storage credential issuance).
+-- Raises, and so rolls back the whole apply, if the applied scripts fall short.
+\echo [INFO] asserting platform security contract 1.1.0
+SELECT portal.fn_security_contract_assert('1.1.0', ARRAY[
+  'pluggable_vault_providers',
+  'production_provider_policy',
+  'vault_field_key_rotation',
+  'issued_database_logins',
+  'vault_ledger_anchors',
+  'storage_credential_issuance'
+]);
 INSERT INTO wf.schema_release (release, goliathapp_sha, manifest_sha256, script_count)
 VALUES (:'release', :'goliathapp_sha', :'manifest_sha256', :script_count)
 ON CONFLICT (release) DO UPDATE SET

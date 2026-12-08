@@ -133,6 +133,7 @@
     },
     "linked_files": {
       "items": {
+        "maxLength": 4096,
         "type": "string"
       },
       "title": "Linked Files",

@@ -8,7 +8,7 @@ from methyl_domain.fastq_storage import FastqSourceLocation
 from methyl_domain.sample_storage import SampleDestinationLocation
 from pydantic import BaseModel, ConfigDict, Field
 
-from .base import ActionOutputBase
+from .base import ActionOutputBase, BoundedPath, BoundedStr
 
 
 class DownloadFastqTaskInput(BaseModel):
@@ -776,7 +776,7 @@ class SampleIdOutput(ActionOutputBase):
 
 class DownloadFastqTaskOutput(ActionOutputBase):
     sampleId: Optional[str] = None
-    fastqFiles: List[str] = Field(default_factory=list)
+    fastqFiles: List[BoundedPath] = Field(default_factory=list)
     n_files: int = 0
 
 
@@ -861,19 +861,19 @@ class ArchiveSampleTaskOutput(ActionOutputBase):
     sampleId: str = Field(max_length=128)
     archiveMode: Literal["full", "qc_only", "none"] = "full"
     rejectReason: Optional[str] = None
-    uploadedFiles: List[str] = Field(default_factory=list)
-    skippedFiles: List[str] = Field(default_factory=list)
+    uploadedFiles: List[BoundedPath] = Field(default_factory=list)
+    skippedFiles: List[BoundedPath] = Field(default_factory=list)
     remotePrefix: str = Field(default="", max_length=1024)
     uploadedCount: int = 0
     skippedCount: int = 0
     sampleArchived: bool = False
     archiveSkipped: bool = False
     skipReason: Optional[str] = None
-    missingConfiguration: List[str] = Field(default_factory=list)
+    missingConfiguration: List[BoundedStr] = Field(default_factory=list)
     archiveManifestPath: Optional[str] = None
 
 
 class MethylExtractTaskOutput(ActionOutputBase):
     sampleId: Optional[str] = None
-    h5Files: List[str] = Field(default_factory=list)
+    h5Files: List[BoundedPath] = Field(default_factory=list)
     n_h5_files: int = 0
