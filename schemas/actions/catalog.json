@@ -674,7 +674,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "3deed576ad072634b1989052e1599f0e56421b61b6071a4a8632e8c9be32caac",
+          "content_hash": "37b9b3ff44928d54a2e331137eb65d5b14626eaf590ee9bed7942320f6e5b119",
           "schema_id": "goliath.actions/omics/pipeline.bacterial_motif_compare/output/1",
           "schema_json": {
             "$defs": {
@@ -938,8 +938,8 @@
                 "title": "Results Json"
               },
               "schema_version": {
-                "const": "1.0",
                 "default": "1.0",
+                "pattern": "^1\\.0$",
                 "title": "Schema Version",
                 "type": "string"
               },
@@ -13458,7 +13458,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "2de0e4128bef723ec4930bfbca21cd059300b56f10566a2182c34103f5abf481",
+          "content_hash": "0cddcda8fdd39ff2596d00c59460824b34311e2ebfa9e0b5fdac5060f8419cbf",
           "schema_id": "goliath.actions/omics/sample.delete_nanopore_reads/output/1",
           "schema_json": {
             "$defs": {
@@ -13621,8 +13621,8 @@
                 "title": "Sampleid"
               },
               "schema_version": {
-                "const": "1.0",
                 "default": "1.0",
+                "pattern": "^1\\.0$",
                 "title": "Schema Version",
                 "type": "string"
               },
@@ -18310,7 +18310,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "eeaae52e54fb2e49a6f2d40fa37c7059eaf3122a2f98b6d4f49835e07e413e59",
+          "content_hash": "fddb54575eae2121f4757101dbbbbc84926045a8d1536010bc2d9f51d3a44f56",
           "schema_id": "goliath.actions/omics/sample.download_nanopore_reads/output/1",
           "schema_json": {
             "$defs": {
@@ -18501,8 +18501,8 @@
                 "title": "Sampleid"
               },
               "schema_version": {
-                "const": "1.0",
                 "default": "1.0",
+                "pattern": "^1\\.0$",
                 "title": "Schema Version",
                 "type": "string"
               },
@@ -19440,7 +19440,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "4b1dc1ff132314141057edd8b159df01566304492d342e6776051a7940bfab31",
+          "content_hash": "f0e122b607e8c56ee5529abbd6279ec7eee11c898b05a9123cdbdc56ca1654d1",
           "schema_id": "goliath.actions/omics/sample.goliath_longread_align/output/1",
           "schema_json": {
             "$defs": {
@@ -19696,8 +19696,8 @@
                 "title": "Sampleid"
               },
               "schema_version": {
-                "const": "1.0",
                 "default": "1.0",
+                "pattern": "^1\\.0$",
                 "title": "Schema Version",
                 "type": "string"
               },
@@ -19883,7 +19883,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "a5cb182876c75c6282c41446419482da3709f725f40a6479df95e5fb25d14735",
+          "content_hash": "8ec4c9657ae358cef5b5deb193fefe3e3cdff88423f5a520ff16c1d2550156d2",
           "schema_id": "goliath.actions/omics/sample.goliath_mod_extract/output/1",
           "schema_json": {
             "$defs": {
@@ -20075,8 +20075,8 @@
                 "title": "Sampleid"
               },
               "schema_version": {
-                "const": "1.0",
                 "default": "1.0",
+                "pattern": "^1\\.0$",
                 "title": "Schema Version",
                 "type": "string"
               },
@@ -20262,7 +20262,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "64b1693acc87303425b62a59f999fbf26b6731c8f52349bb1fc9a6aa354c220a",
+          "content_hash": "2f292f3534da73b334426aee081c3a9817962c510f35b627ada541b98eefad8d",
           "schema_id": "goliath.actions/omics/sample.goliath_motif_profile/output/1",
           "schema_json": {
             "$defs": {
@@ -20456,8 +20456,8 @@
                 "title": "Sampleid"
               },
               "schema_version": {
-                "const": "1.0",
                 "default": "1.0",
+                "pattern": "^1\\.0$",
                 "title": "Schema Version",
                 "type": "string"
               },
@@ -24187,7 +24187,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "252ac05938b1bc0e3c1cbda97190a6809ebde2236099bb1e918ba9190610abe0",
+          "content_hash": "bfa48ccbf9085d89fa385df23c07888f0785e9e2cbb7e78f69213d777e5f0785",
           "schema_id": "goliath.actions/omics/sample.nanopore_align_qc/output/1",
           "schema_json": {
             "$defs": {
@@ -24485,8 +24485,8 @@
                 "title": "Sampleid"
               },
               "schema_version": {
-                "const": "1.0",
                 "default": "1.0",
+                "pattern": "^1\\.0$",
                 "title": "Schema Version",
                 "type": "string"
               },
@@ -24660,7 +24660,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "43943013389692f2f63ccad9b2c53dbfb69bb2b479560d83219c6bb09148f7d2",
+          "content_hash": "bfe0b26e4d63154993eaaaa2fbab6a04b4584d67b616f0c619f9ad6d4582c9e1",
           "schema_id": "goliath.actions/omics/sample.nanopore_basecall/output/1",
           "schema_json": {
             "$defs": {
@@ -24838,8 +24838,8 @@
                 "title": "Sampleid"
               },
               "schema_version": {
-                "const": "1.0",
                 "default": "1.0",
+                "pattern": "^1\\.0$",
                 "title": "Schema Version",
                 "type": "string"
               },
@@ -28797,7 +28797,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "df50d3d4c684deb4e516ee150279d323210ebeb950218c11a53c39fad8f03dbe",
+          "content_hash": "bbb512d50b265138586e15808eff7ac1193e87d1c1689901a1e86841c7aebcf0",
           "schema_id": "goliath.actions/omics/sample.validate_mod_bam/output/1",
           "schema_json": {
             "$defs": {
@@ -29012,8 +29012,8 @@
                 "title": "Sampleid"
               },
               "schema_version": {
-                "const": "1.0",
                 "default": "1.0",
+                "pattern": "^1\\.0$",
                 "title": "Schema Version",
                 "type": "string"
               },
