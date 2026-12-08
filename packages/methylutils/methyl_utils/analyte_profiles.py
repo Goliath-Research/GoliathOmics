@@ -28,6 +28,7 @@ ANALYTE_MOLECULAR_CLASS: Dict[str, str] = {
     "buffy_coat": "gDNA",
     "tissue": "gDNA",
     "plant_tissue": "gDNA",
+    "bacterial_isolate": "gDNA",
     "combined": "mixed",
 }
 
@@ -97,6 +98,17 @@ def normalize_primary_analyte(value: Optional[str]) -> Optional[str]:
         "seed",
     }:
         return "plant_tissue"
+    if cleaned in {
+        "bacterial_isolate",
+        "microbial_gdna",
+        "bacterial_gdna",
+        "bacteria",
+        "bacterial",
+        "microbial",
+        "prokaryote",
+        "bacterial_culture",
+    }:
+        return "bacterial_isolate"
     return cleaned or None
 
 
@@ -267,6 +279,44 @@ def profile_for_analyte(analyte: str) -> Dict[str, Dict[str, Any]]:
             },
             "validation": {
                 "enforce_training_analyte_match": False,
+            },
+        }
+
+    if key == "bacterial_isolate":
+        # Native bacterial long-read gDNA (m6A / m4C / 5mC motifs): single-end
+        # long reads without bisulfite conversion or paired-end flagstat gates.
+        return {
+            "alignment_qc": {
+                "auto_profile_from_analyte": False,
+                "bisulfite_conversion": {
+                    "enabled": False,
+                },
+                "alignment_guardrails": {
+                    "enabled": True,
+                    "min_mapping_rate": 0.90,
+                    "max_secondary_supplementary_rate": 0.15,
+                    "flagstat_enabled": True,
+                    "min_properly_paired_rate": 0.0,
+                    "max_supplementary_rate_flagstat": 0.15,
+                },
+            },
+            "fragmentomics": {
+                "enabled": False,
+            },
+            "extraction_qc": {
+                "expected_contexts": ["m6A", "m4C", "5mC"],
+                "guardrails": {
+                    "max_chh_methylation_level": 1.0,
+                    "max_chg_methylation_level": 1.0,
+                },
+            },
+            "enricher": {
+                "library_preset": "bacterial-core",
+                "organism": "Escherichia_coli",
+                "string_species": 511145,
+            },
+            "validation": {
+                "enforce_training_analyte_match": True,
             },
         }
 

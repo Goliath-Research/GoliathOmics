@@ -36,6 +36,15 @@ METHYL_ONLY_ACTIONS = frozenset(
         "sample.methyl_extract",
         "sample.fragmentomics",
         "sample.extraction_qc",
+        "sample.download_nanopore_reads",
+        "sample.nanopore_basecall",
+        "sample.goliath_longread_align",
+        "sample.validate_mod_bam",
+        "sample.nanopore_align_qc",
+        "sample.goliath_mod_extract",
+        "sample.goliath_motif_profile",
+        "sample.delete_nanopore_reads",
+        "pipeline.bacterial_motif_compare",
     }
 )
 
@@ -69,6 +78,8 @@ def infer_program_family(program: Any) -> Optional[str]:
         "validation_",
         "staged_",
         "buffy",
+        "bacterial_",
+        "nanopore",
     )
     if any(m in t or t.startswith(m.rstrip("_")) for m in methyl_markers):
         # sample_prep_rnaseq / sample_prep_proteomics already handled above
@@ -96,6 +107,8 @@ def infer_profile_family(profile: Any) -> Optional[str]:
         or "buffy" in t
         or t.startswith("cell_deconv")
         or t.startswith("gene_")
+        or t.startswith("bacterial_")
+        or "nanopore" in t
     ):
         return "methylation"
     return None
@@ -170,7 +183,7 @@ def enforce_study_primary_analyte(context: Mapping[str, Any]) -> None:
     if analyte is None or str(analyte).strip() == "":
         raise ValueError(
             "Methylation studies require regulatory.primary_analyte on the study "
-            "(cfdna | buffy_coat | tissue | plant_tissue). "
+            "(cfdna | buffy_coat | tissue | plant_tissue | bacterial_isolate). "
             "Procedure profiles must not supply a default analyte."
         )
 

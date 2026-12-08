@@ -1,0 +1,22 @@
+{
+  "name": "bacterial_isolate",
+  "version": "1",
+  "description": "Bacterial / microbial genomic DNA (gDNA) matrix for native long-read methylomes (m6A/m4C/5mC motifs).",
+  "molecular_class": "gDNA",
+  "aliases": [
+    "microbial_gdna",
+    "bacterial_gdna",
+    "bacteria",
+    "bacterial",
+    "microbial",
+    "prokaryote",
+    "bacterial_culture"
+  ],
+  "catalog": {
+    "title": "Bacterial isolate",
+    "summary": "Prokaryotic gDNA isolate for native Nanopore m6A/m4C/5mC motif and locus methylomes.",
+    "visibility": "operator",
+    "lifecycle": "active",
+    "family": "analyte"
+  }
+}

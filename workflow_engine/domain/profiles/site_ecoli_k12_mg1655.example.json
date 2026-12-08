@@ -1,0 +1,46 @@
+{
+  "actionConfig": {
+    "gene_selection": {
+      "max_dmps": 1000,
+      "max_genes": 200
+    },
+    "goliath_motif_profile": {
+      "device": "auto",
+      "mod_contexts": ["m6A", "m4C", "5mC"],
+      "known_motifs_tsv": "/work/genomes/annotation/ecoli-k12-mg1655/refseq-asm584v2/ecoli_k12_known_motifs.tsv"
+    },
+    "storage_transfer": {
+      "max_concurrency": 8,
+      "multipart_chunksize_mb": 16,
+      "multipart_threshold_mb": 32,
+      "max_attempts": 10
+    }
+  },
+  "reference_selection": {
+    "linear": "linear/ecoli-k12-mg1655/refseq-asm584v2",
+    "gene_annotation": "annotation/ecoli-k12-mg1655/refseq-asm584v2"
+  },
+  "reference_genome": {
+    "fasta": "/work/genomes/linear/ecoli-k12-mg1655/refseq-asm584v2/GCF_000005845.2_ASM584v2_genomic.fna"
+  },
+  "annotation": {
+    "gtf": "/work/genomes/annotation/ecoli-k12-mg1655/refseq-asm584v2/GCF_000005845.2_ASM584v2_genomic.gtf",
+    "gff3": "/work/genomes/annotation/ecoli-k12-mg1655/refseq-asm584v2/GCF_000005845.2_ASM584v2_genomic.gff"
+  },
+  "methyl_mapper_home": "/work/cache/methyl_mapper",
+  "caches": {
+    "string_edges": "/work/cache/methylenricher/string_edges_511145"
+  },
+  "testing": {
+    "samples": {
+      "bacterial_isolate": {
+        "sample_id": "TST-ECOLI-0001",
+        "sample_dir": "/work/samples/__testref_ecoli_nanopore__",
+        "analyte": "bacterial_isolate",
+        "chromosomes": ["NC_000913.3"],
+        "contexts": ["m6A", "m4C", "5mC"],
+        "provenance": "Synthetic Escherichia coli K-12 MG1655 Nanopore MM/ML reference fixture."
+      }
+    }
+  }
+}

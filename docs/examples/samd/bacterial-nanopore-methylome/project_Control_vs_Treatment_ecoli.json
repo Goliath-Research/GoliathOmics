@@ -1,0 +1,63 @@
+{
+  "project_name": "Control_vs_Treatment_Ecoli_Nanopore",
+  "output_base": "/work/projects/bacterial-nanopore-methylome",
+  "samples_base_path": "/work/samples",
+  "controls": {
+    "label": "control",
+    "groups": [
+      {
+        "label": "wildtype",
+        "sample_paths": [
+          "data/control.csv"
+        ]
+      }
+    ]
+  },
+  "diseases": {
+    "label": "condition",
+    "groups": [
+      {
+        "label": "treated",
+        "sample_paths": [
+          "data/treatment.csv"
+        ]
+      }
+    ]
+  },
+  "comparisons": "control_vs_each_disease",
+  "chromosomes": [
+    "NC_000913.3"
+  ],
+  "contexts": [
+    "m6A",
+    "m4C",
+    "5mC"
+  ],
+  "regulatory": {
+    "stage": "feasibility",
+    "intended_use_summary": "Synthetic E. coli K-12 MG1655 Nanopore native bacterial methylome example across m6A, m4C, and 5mC contexts (synthetic TST-* sample IDs only).",
+    "primary_modality": "methylation",
+    "primary_analyte": "bacterial_isolate",
+    "allow_clinical_performance_claims": false,
+    "claim_boundary": "Microbial research methylome pack; non-clinical."
+  },
+  "validation_partitions": {
+    "development_train": [
+      "TST-0000-0001",
+      "TST-0000-0002",
+      "TST-0000-0005",
+      "TST-0000-0006"
+    ],
+    "internal_validation": [],
+    "locked_test": [
+      "TST-0000-0003",
+      "TST-0000-0007"
+    ],
+    "pivotal_validation": [],
+    "post_market_monitoring": [],
+    "independence_keys": [
+      "sample_id",
+      "batch"
+    ]
+  }
+}

@@ -142,3 +142,30 @@ def test_cisbp_mode_label_and_resolve():
         mode = "gene_sets"
 
     assert resolve_cisbp_modes(_Cfg()) == ["gene_sets", "motif_scan", "annotate"]
+
+
+def test_bacterial_isolate_normalization_and_defaults():
+    for token in ("bacterial_isolate", "microbial_gdna", "microbial-gdna", "bacterial_gdna", "prokaryote"):
+        assert normalize_primary_analyte(token) == "bacterial_isolate"
+    assert molecular_class_for_analyte("bacterial_isolate") == "gDNA"
+    assert molecular_class_for_analyte("microbial_gdna") == "gDNA"
+
+    align = merge_step_config("alignment_qc", {}, "bacterial_isolate")
+    assert align["bisulfite_conversion"]["enabled"] is False
+    assert align["alignment_guardrails"]["enabled"] is True
+    assert align["alignment_guardrails"]["min_properly_paired_rate"] == 0.0
+
+    frag = merge_step_config("fragmentomics", {}, "microbial_gdna")
+    assert frag["enabled"] is False
+
+    ext = merge_step_config("extraction_qc", {}, "bacterial_isolate")
+    assert ext["expected_contexts"] == ["m6A", "m4C", "5mC"]
+    assert ext["guardrails"]["max_chh_methylation_level"] == 1.0
+    assert ext["guardrails"]["max_chg_methylation_level"] == 1.0
+
+    enr = merge_step_config("enricher", {}, "bacterial_isolate")
+    assert enr["library_preset"] == "bacterial-core"
+    assert enr["string_species"] == 511145
+
+    val = merge_step_config("validation", {}, "bacterial_isolate")
+    assert val["enforce_training_analyte_match"] is True

@@ -1,0 +1,5 @@
+motif	mod_type	mod_position	rm_system	notes
+GATC	m6A	2	Dam	Orphan DNA adenine methyltransferase on A at pos 2 (both strands GATC)
+CCWGG	5mC	2	Dcm	Type II cytosine methyltransferase at internal C (pos 2; W = A or T)
+AACNNNNNNGTGC	m6A	2	EcoKI	Type I RM system hsdRMS forward recognition motif (m6A on pos 2 A)
+GCACNNNNNNGTT	m6A	3	EcoKI	Type I RM system hsdRMS reverse-complement recognition motif (m6A on pos 3 A)
