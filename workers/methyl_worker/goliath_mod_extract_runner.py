@@ -133,24 +133,21 @@ def run_goliath_mod_extract(
     ).strip()
     resolved_bin = shutil.which(extractor_bin) or extractor_bin
 
-    work_out = local_extract_dir(sample_id, sample_path)
+    # Subdir named for sample_id so GoliathExtractor path_basename(out_dir)
+    # emits {sample_id}.extraction_manifest.json and matching sample metadata.
+    work_out = local_extract_dir(sample_id, sample_path) / sample_id
+    shutil.rmtree(work_out, ignore_errors=True)
     work_out.mkdir(parents=True, exist_ok=True)
 
     cmd: List[str] = [
         resolved_bin,
         "--mod-bam",
-        "--bam",
-        str(bam_path),
-        "--reference",
-        str(ref_fasta),
-        "--output-dir",
-        str(work_out),
-        "--sample-id",
-        sample_id,
         "--mod-contexts",
         ",".join(contexts),
         "--chrom-mapping",
         str(chrom_mapping),
+        "--output-dir",
+        str(work_out),
     ]
     if step_cfg.get("min_mapq") is not None:
         cmd.extend(["--min-mapq", str(int(step_cfg["min_mapq"]))])
@@ -164,6 +161,7 @@ def run_goliath_mod_extract(
         cmd.extend(["--canonical-threshold", str(float(step_cfg["canonical_threshold"]))])
     if step_cfg.get("threads") is not None:
         cmd.extend(["--threads", str(int(step_cfg["threads"]))])
+    cmd.extend([str(bam_path), str(ref_fasta)])
 
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if proc.returncode != 0:

@@ -366,7 +366,16 @@ def test_runners_align_extract_motif_and_cleanup(
     assert align_out.output.modTagsPreserved is True
 
     def _fake_ext_subproc(cmd, capture_output=True, text=True, check=False):
+        assert "--mod-bam" in cmd
+        assert "--mod-contexts" in cmd
+        assert "--chrom-mapping" in cmd
+        assert "--bam" not in cmd
+        assert "--reference" not in cmd
+        assert "--sample-id" not in cmd
         out_dir = Path(cmd[cmd.index("--output-dir") + 1])
+        assert out_dir.name == "TST-0000-0006"
+        assert cmd[-2].endswith(".bam")
+        assert Path(cmd[-1]) == ref
         out_dir.mkdir(parents=True, exist_ok=True)
         for ctx in ("m6A", "m4C", "5mC"):
             _write_sample_methyl_h5(
