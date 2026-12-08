@@ -17,9 +17,9 @@ coding agent can execute it item by item without other context.
 [GoliathApp enterprise security groundwork plan](https://github.com/Goliath-Research/GoliathApp/blob/b76ee22/docs/security/enterprise-security-groundwork-plan.md).
 GoliathApp implemented its items **W1–W19** in `322e95d`, `26831cc`, `e2d640f` and `23c13e0`, fixed them in
 `c43448d` (PR #153) and documented them in `4f7ee57` and `b76ee22` (all 2026-12-07). Section 1.1 says what is
-complete and what is partial. GoliathOmics still pins GoliathApp `cf754c5`
-(`.goliath/goliathapp_portal_baseline.ref`, GoliathApp PR #118, 2026-11-28), so **none of those items is
-active in GoliathOmics until work item O0 bumps the pin.** Parent decision numbers are **D1–D9**; this
+complete and what is partial. When this plan was written GoliathOmics pinned GoliathApp `cf754c5`; work item
+O0 (`4107b6a`, PR #125, 2026-12-08 UTC) moved the pin to `b76ee22`, so those items are now active in
+GoliathOmics. **Current per-item status is tracked in [HIPAA implementation status](hipaa-status.md).** Parent decision numbers are **D1–D9**; this
 page's are **OD1–OD16**. Work that must happen in GoliathApp first is listed separately as **G1–G8**
 ([section 7.3](#73-goliathapp-prerequisites-g1g8-david-in-goliathapp)).
 
