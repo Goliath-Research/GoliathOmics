@@ -144,6 +144,7 @@
       "title": "N Fragments"
     },
     "outputDir": {
+      "maxLength": 1024,
       "title": "Outputdir",
       "type": "string"
     },
@@ -153,6 +154,7 @@
       "type": "integer"
     },
     "sampleId": {
+      "maxLength": 128,
       "title": "Sampleid",
       "type": "string"
     },

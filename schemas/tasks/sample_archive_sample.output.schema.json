@@ -74,6 +74,11 @@
     },
     "archiveMode": {
       "default": "full",
+      "enum": [
+        "full",
+        "qc_only",
+        "none"
+      ],
       "title": "Archivemode",
       "type": "string"
     },
@@ -174,6 +179,7 @@
     },
     "remotePrefix": {
       "default": "",
+      "maxLength": 1024,
       "title": "Remoteprefix",
       "type": "string"
     },
@@ -188,6 +194,7 @@
       "type": "boolean"
     },
     "sampleId": {
+      "maxLength": 128,
       "title": "Sampleid",
       "type": "string"
     },

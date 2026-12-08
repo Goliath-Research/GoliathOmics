@@ -78,8 +78,8 @@ class RnaQcTaskInput(BaseModel):
 
 
 class RnaQcTaskOutput(ActionOutputBase):
-    sampleId: str
-    qcPath: str
+    sampleId: str = Field(max_length=128)
+    qcPath: str = Field(max_length=1024)
     guardrails: GuardrailsOutput
     rnaQcPass: Optional[bool] = None
 
@@ -130,4 +130,4 @@ class RnaDeSelectTaskOutput(ActionOutputBase):
     n_genes_selected: int = 0
     balanced_accuracy: Optional[float] = None
     gene_panel_csv: Optional[str] = None
-    feature_mode: str = "rna_expression"
+    feature_mode: str = Field(default="rna_expression", pattern=r"^[A-Za-z0-9_.-]{1,64}$")

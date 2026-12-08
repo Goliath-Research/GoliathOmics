@@ -135,7 +135,12 @@ def test_runner_stop_cancels_when_can_stop() -> None:
 
     assert handles and handles[0].is_cancelled
     client.fail_task.assert_called_once()
-    assert client.fail_task.call_args[0][3] == WORKER_STOPPED_ERROR_CODE
+    call_args, call_kwargs = client.fail_task.call_args
+    assert call_args[3] == WORKER_STOPPED_ERROR_CODE
+    assert WORKER_STOPPED_ERROR_CODE == -6
+    assert len(call_args) == 4
+    assert not call_kwargs.get("error_message")
+    client.submit_result.assert_not_called()
 
 
 def test_runner_stop_refuses_when_not_can_stop() -> None:

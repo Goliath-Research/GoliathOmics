@@ -292,6 +292,7 @@ jobs:
             workflow_engine
             goliath_app
             goliath_worker
+            schemas/actions/output_schema_exemptions.json
 
       - name: Install science packages and the methyl worker
         run: |

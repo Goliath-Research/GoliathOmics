@@ -807,22 +807,22 @@ class DemultiplexTaskOutput(ActionOutputBase):
 
 
 class TrimFastqTaskOutput(ActionOutputBase):
-    sampleId: str
-    trimFront1: str = "0"
-    trimTail1: str = "0"
-    trimFront2: str = "0"
-    trimTail2: str = "0"
-    trimmedR1: str
-    trimmedR2: str
-    logReason: str = ""
+    sampleId: str = Field(max_length=128)
+    trimFront1: str = Field(default="0", pattern=r"^[0-9]{1,8}$")
+    trimTail1: str = Field(default="0", pattern=r"^[0-9]{1,8}$")
+    trimFront2: str = Field(default="0", pattern=r"^[0-9]{1,8}$")
+    trimTail2: str = Field(default="0", pattern=r"^[0-9]{1,8}$")
+    trimmedR1: str = Field(max_length=1024)
+    trimmedR2: str = Field(max_length=1024)
+    logReason: str = Field(default="", max_length=256)
 
 
 class MethylQcTaskOutput(ActionOutputBase):
     """sample.methyl_qc worker output. ``qcPath`` points at the slim V2.1
     guardrail summary; this model is not ExportedSampleQCV2Payload."""
 
-    sampleId: str
-    qcPath: str
+    sampleId: str = Field(max_length=128)
+    qcPath: str = Field(max_length=1024)
     guardrails: GuardrailsOutput
     screening: ScreeningOutput
     qcHistory: List[QcHistoryEntry] = Field(default_factory=list)
@@ -831,8 +831,8 @@ class MethylQcTaskOutput(ActionOutputBase):
 
 
 class FragmentomicsTaskOutput(ActionOutputBase):
-    sampleId: str
-    outputDir: str
+    sampleId: str = Field(max_length=128)
+    outputDir: str = Field(max_length=1024)
     n_fragments: Optional[int] = None
     summary_path: Optional[str] = None
 
@@ -840,8 +840,8 @@ class FragmentomicsTaskOutput(ActionOutputBase):
 class MarkFailedTaskOutput(ActionOutputBase):
     sampleId: Optional[str] = None
     sampleDir: Optional[str] = None
-    status: Literal["QC_FAILED"] = "QC_FAILED"
-    reason: str = "alignment_qc_failed"
+    status: Literal["QC_FAILED"] = Field(default="QC_FAILED", pattern=r"^QC_FAILED$")
+    reason: str = Field(default="alignment_qc_failed", max_length=256)
 
 
 class DeleteTaskOutput(ActionOutputBase):
@@ -851,19 +851,19 @@ class DeleteTaskOutput(ActionOutputBase):
 
 
 class ExtractionQcTaskOutput(ActionOutputBase):
-    sampleId: str
-    qcPath: str
+    sampleId: str = Field(max_length=128)
+    qcPath: str = Field(max_length=1024)
     guardrails: GuardrailsOutput
     extraction_pass: Optional[bool] = None
 
 
 class ArchiveSampleTaskOutput(ActionOutputBase):
-    sampleId: str
-    archiveMode: str = "full"
+    sampleId: str = Field(max_length=128)
+    archiveMode: Literal["full", "qc_only", "none"] = "full"
     rejectReason: Optional[str] = None
     uploadedFiles: List[str] = Field(default_factory=list)
     skippedFiles: List[str] = Field(default_factory=list)
-    remotePrefix: str = ""
+    remotePrefix: str = Field(default="", max_length=1024)
     uploadedCount: int = 0
     skippedCount: int = 0
     sampleArchived: bool = False

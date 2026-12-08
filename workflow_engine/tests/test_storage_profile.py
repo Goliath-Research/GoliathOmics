@@ -72,7 +72,11 @@ def test_wire_locations_are_kept_without_reading_a_profile(tmp_path) -> None:
 def test_named_profile_expands_when_the_request_has_no_locations(tmp_path) -> None:
     out = apply_storage_to_planner_payload(None, {}, store=_store(tmp_path))
     assert out["fastqStorage"]["bucket"] == "reads-bucket"
-    assert out["fastqStorage"]["credentials"]["accessKeyId"] == "AKIA"
+    creds = out["fastqStorage"]["credentials"]
+    assert creds["authMode"] == "credential_ref"
+    assert creds["auditRequired"] is True
+    assert "accessKeyId" not in creds
+    assert "secretAccessKey" not in creds
     assert out["sampleStorage"]["basePath"] == "/work/archive"
 
 

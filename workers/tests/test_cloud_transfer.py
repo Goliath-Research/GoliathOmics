@@ -241,4 +241,17 @@ def test_resolve_secret_payload_refreshes_cache(tmp_path: Path, monkeypatch) -> 
         }
     )
     assert resolved["accessKeyId"] == "AKIA"
+
+
     assert read_node_credential_cache("goliath-archive-keys", cache_dir=cache_dir)[0] == "deadbeef"
+
+
+def test_credential_ref_raises_clear_no_issuer_error() -> None:
+    with pytest.raises(RuntimeError, match=r"no issuer yet \(G2\)"):
+        resolve_secret_payload(
+            {
+                "authMode": "credential_ref",
+                "auditRequired": True,
+                "credentialName": "b2",
+            }
+        )

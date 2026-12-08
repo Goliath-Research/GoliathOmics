@@ -211,6 +211,7 @@
       "title": "Manifest Path"
     },
     "outputDir": {
+      "maxLength": 1024,
       "title": "Outputdir",
       "type": "string"
     },

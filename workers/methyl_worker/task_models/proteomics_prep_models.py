@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from .base import ActionOutputBase
 from .sample_prep_models import GuardrailsOutput
@@ -141,8 +141,8 @@ class CasanovoTaskOutput(ActionOutputBase):
 
 
 class ProteomicsQcTaskOutput(ActionOutputBase):
-    sampleId: str
-    qcPath: str
+    sampleId: str = Field(max_length=128)
+    qcPath: str = Field(max_length=1024)
     guardrails: GuardrailsOutput
     proteomicsQcPass: Optional[bool] = None
 
@@ -156,4 +156,4 @@ class ProteinDeSelectTaskOutput(ActionOutputBase):
     n_proteins_selected: int = 0
     balanced_accuracy: Optional[float] = None
     protein_panel_csv: Optional[str] = None
-    feature_mode: str = "proteomics_abundance"
+    feature_mode: str = Field(default="proteomics_abundance", pattern=r"^[A-Za-z0-9_.-]{1,64}$")

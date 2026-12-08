@@ -230,6 +230,11 @@ def resolve_secret_payload(credentials: Mapping[str, Any]) -> Mapping[str, Any]:
     """
     credentials = apply_node_credential_cache(credentials)
     auth = str(credentials.get("authMode") or "")
+    if auth == "credential_ref":
+        raise RuntimeError(
+            "Storage location uses authMode='credential_ref' which has no issuer yet (G2); "
+            "use node-local storage credentials until G2 lands."
+        )
     if auth == "azure_key_vault":
         vault_url = credentials.get("vaultUrl") or credentials.get("azure_key_vault_url")
         secret_name = credentials.get("secretName") or credentials.get("azure_secret_name")

@@ -16,7 +16,6 @@ from .action_execution import ActionExecutionResult
 from .client import TaskClaim, WorkflowRestClient, WorkerControlAck
 from .execution_handle import (
     WORKER_STOPPED_ERROR_CODE,
-    WORKER_STOPPED_ERROR_NAME,
     ExecutionHandle,
     WorkerStoppedError,
 )
@@ -27,6 +26,9 @@ from .task_validation import (
     validate_task_input,
     validate_task_output,
 )
+
+# Maps to GoliathApp wf.error_code_catalog GENERIC_TASK_FAILURE (-1).
+GENERIC_TASK_FAILURE_ERROR_CODE = -1
 
 logger = logging.getLogger(__name__)
 
@@ -246,7 +248,6 @@ class WorkerRunner:
                     self.worker_id,
                     self.identity_token,
                     WORKER_STOPPED_ERROR_CODE,
-                    f"{WORKER_STOPPED_ERROR_NAME}: {exc}",
                 )
             )
         except TaskValidationError as exc:
@@ -257,18 +258,16 @@ class WorkerRunner:
                     self.worker_id,
                     self.identity_token,
                     TASK_VALIDATION_ERROR_CODE,
-                    str(exc),
                 )
             )
-        except Exception as exc:
+        except Exception:
             logger.exception("Task %s failed", ne_id)
             self._with_session_retry(
-                lambda: self.client.submit_result(
+                lambda: self.client.fail_task(
                     ne_id,
                     self.worker_id,
                     self.identity_token,
-                    -1,
-                    {"error": str(exc), "capability": claim.capability},
+                    GENERIC_TASK_FAILURE_ERROR_CODE,
                 )
             )
         finally:

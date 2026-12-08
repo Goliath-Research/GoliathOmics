@@ -157,6 +157,10 @@
         "sslmode": {
           "type": "string"
         },
+        "sslrootcert": {
+          "type": "string",
+          "description": "libpq CA bundle path (PGSSLROOTCERT) when sslmode is verify-full or verify-ca."
+        },
         "channel_binding": {
           "type": "string",
           "description": "libpq channel_binding (PGCHANNELBINDING). Neon test uses require."
