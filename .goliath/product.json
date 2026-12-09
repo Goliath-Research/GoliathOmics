@@ -3,7 +3,7 @@
   "id": "goliathomics",
   "name": "GoliathOmics",
   "tagline": "Configurable genomics and multi-omics workflows: from raw sequencing reads to quality-controlled matrices and validated biomarker studies.",
-  "description": "GoliathOmics coordinates configurable genomics workflows, bringing sample preparation, two-stage quality control, biomarker discovery, and execution management into one application. Teams can start with a focused SamplePrep workflow\u2014processing paired FASTQ reads through alignment, automated QC guardrails, optional cfDNA fragmentomics, and methylation extraction into analysis-ready HDF5 matrices\u2014without adopting the broader application platform all at once. When studies expand, process packs and staged validation pipelines support methylation, RNA-seq, and proteomics cohorts from exploratory research through regulated clinical (SaMD) lifecycles on GoliathApp.",
+  "description": "GoliathOmics coordinates configurable genomics and multi-omics workflows, bringing sample preparation, two-stage quality control, biomarker discovery, and execution management into one application on GoliathApp. Teams can run bisulfite methylation (WGBS/EM-seq), Nanopore bacterial gDNA native base-modification (--mod-bam), RNA-seq, and proteomics cohorts from exploratory research through regulated clinical (SaMD) lifecycles. HIPAA compliance is actively being finalized on top of GoliathApp's OpenBao-backed security foundation—core technical safeguards are partially implemented with the remaining controls and organizational program nearing completion.",
   "category": "application",
   "features": [
     {
@@ -15,8 +15,8 @@
       "description": "Runs apply an established study QC configuration baked at instance start, with explicit per-sample guardrail overrides where a sample requires them\u2014catching poor alignments or low-coverage extractions before they waste compute or corrupt cohort results."
     },
     {
-      "title": "Four alignment paths matched to study and hardware needs",
-      "description": "Supports linear GPU (Clara Parabricks), linear GPU/CPU (GoliathAlign), stock pangenome (Giraffe), and bisulfite-aware WGBS pangenome (methylGrapher) under one consistent workflow and QC contract."
+      "title": "Five alignment paths across bisulfite, pangenome, and long-read assays",
+      "description": "Supports linear GPU (Clara Parabricks), linear GPU/CPU (GoliathAlign), stock pangenome (Giraffe), bisulfite-aware WGBS pangenome (methylGrapher), and MIT Nanopore long-read/bacterial gDNA (MojoLongReadAlign with GoliathExtractor --mod-bam) under one consistent workflow and QC contract."
     },
     {
       "title": "Worker-local BAM processing and automatic cleanup",
@@ -41,6 +41,10 @@
     {
       "title": "Typed site parameters and pipeline profiles",
       "description": "Registers omics/SiteParameters and omics/PipelineProfile as the document types of the platform's site and pipeline_profile config kinds. Operators edit them in GoliathApp's generic typed grid. Workers receive published site documents through the platform resolver, with pipeline profile and step parameters able to override site values."
+    },
+    {
+      "title": "HIPAA compliance in active completion",
+      "description": "Inherits GoliathApp's OpenBao secrets management, verified database TLS, scoped worker credentials, and audit hooks, with Omics-level HIPAA technical safeguards partially implemented and the remaining PHI controls, policies, risk analysis, training, and BAA program nearing completion (use de-identified, synthetic, or non-human data until formal sign-off)."
     }
   ],
   "links": {
