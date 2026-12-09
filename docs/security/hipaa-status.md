@@ -1,16 +1,16 @@
 # HIPAA implementation status
 
 This page tracks the [HIPAA compliance plan](hipaa-compliance-plan.md) against the code. It was checked
-against GoliathOmics `631c41a` / `feat/nanopore-bacterial-methylome` (2026-12-08 UTC) and GoliathApp `main` at `9d57a03`
-(2026-12-08 UTC; Omics currently pins `b76ee22`). Update it in the same pull request that lands an item.
+against GoliathOmics `main` at `cc0f9e0` (+ hardening, 2026-12-09 UTC), pinning GoliathApp `9d57a03`, and GoliathApp `main` at `0ca444d` (2026-12-09 UTC). Update it in the same pull request that lands an item.
 
 **Done** means the item's goal is met in code on `main`. **Partial** means part of it is in place; the gap is
 named. **Missing** means no implementation was found.
 
 !!! warning "Summary"
-    Phase 0 (V1, V2, O0) is done, and GoliathApp `main` (`9d57a03`) has landed G4, G7, G8, and partial G2/G5/G6
-    upstream (pending an Omics pin bump). Every Omics-specific phase (A–G), GoliathApp G1/G3, and formal
-    organizational sign-off remain incomplete or in draft. GoliathOmics is **not** ready for identifiable
+    Phase 0 (V1, V2, O0) and GoliathApp pin `9d57a03` (`cc0f9e0`, contract `1.1.0`) are active in GoliathOmics,
+    and GoliathApp `main` (`0ca444d`) closed the `G2` scoping, `G5` `anyOf`/`$defs`, `G6` quiet-window reconciliation,
+    and fresh-DB `G4` gaps upstream (awaiting the next pin bump). Every Omics-specific phase (A–G), GoliathApp `G1`/`G3`,
+    and formal organizational sign-off remain incomplete or in draft. GoliathOmics is **not** ready for identifiable
     patient data. Use de-identified, synthetic (`TST-*`), or non-human bacterial data only.
 
 ## Phase 0 — verify and pin
@@ -71,18 +71,18 @@ named. **Missing** means no implementation was found.
 
 ## GoliathApp prerequisites (G1–G8)
 
-Generic GoliathApp work, changed only in GoliathApp. Checked against GoliathApp `main` at `9d57a03` (note: GoliathOmics currently pins `b76ee22`, so `9d57a03` items take effect in Omics only after the next pin bump).
+Generic GoliathApp work, changed only in GoliathApp. Checked against GoliathOmics pin `9d57a03` (`cc0f9e0`) and GoliathApp `main` at `0ca444d`.
 
-| Item | Status on `GoliathApp` `main` (`9d57a03`) | Omics Pin Status (`b76ee22`) | Evidence and remaining gap |
+| Item | Status on `GoliathApp` `main` (`0ca444d`) | Omics Pin Status (`9d57a03`) | Evidence and remaining gap |
 | --- | --- | --- | --- |
 | G1 Encrypt `restricted` fields on write, decrypt on authorized read | Missing | Missing | `field-encryption.ts` and `goliath_app/security/envelope.py` exist, and `G8` added `portal.sp_session_data_keys_for_rewrap`, but live Meta write/read paths still do not call them; the trigger only rejects plaintext. |
-| G2 Storage grant issuer for `credential_ref` | **Partial** | Missing | `edf1129` added `POST /v1/workers/storage/credentials`, `wf.sp_worker_storage_credential_issue`, and `storage_expand.py` `credential_ref` emission. **Gap:** `wf.sp_worker_storage_credential_issue` checks worker lease and endpoint `published` state without checking study/cluster/project scope authorization; also Omics still fails closed (`V1`) until pinned and S3 implemented. |
-| G3 `storage_object` data keys and lease-bound key release | Missing | Missing | Wait for `G1` write/read wiring and lease-scoped object-key API. |
-| G4 Object IDs in the semantic read audit | **Done** | Missing | `3c61d4f` updated `sp_run_semantic_request` to audit post-read with sorted distinct `object_ids`, `row_count`, and `unidentified_row_count`. |
-| G5 Nested output-schema checks | **Partial** | Missing | `3c61d4f` updated `output_schema_policy.py` and `wf.fn_validate_output_node` to check nested `properties` and `items`. **Gaps:** `_check_node` skips JSON Schema `anyOf`/`oneOf`/`allOf`/`$defs`/`$ref` (Pydantic `Optional[str]` & nested submodels), and Omics has 10 pre-existing nested schema violations that must be fixed to bump the pin (new Nanopore actions already pass). |
-| G6 Bounded, permission-checked storage ledger | **Partial** | Missing | `edf1129` added `credential_issue` ledger enforcement on issuance and `portal.fn_storage_credential_reconciliation`. **Gap:** `object_key` bounding, lookback window edge cases, and non-self-reported worker access ingestion remain open until S6/S7. |
-| G7 External anchor writer | **Done** | Missing | `edf1129` added `goliath-vault anchor` and `verify-anchors` writing create-only (`cas=0`) KV v2 anchors in OpenBao under separate writer/verifier policies. |
-| G8 Non-Azure production `KeyProvider` | **Done** | Missing | `edf1129` + `9d57a03` added OpenBao Transit `aes256-gcm96`, `portal.key_provider_kind` + DB production trigger, and OpenBao 2.7 runbook/systemd template (hardening note: configure `GOLIATH_APPROLE_BOUND_CIDRS`, private listener/firewall, and `GOLIATH_REQUIRE_ISSUED_DB_LOGIN=1`). |
+| G2 Storage grant issuer for `credential_ref` | **Done** | Partial (`9d57a03`) | `edf1129` added `POST /v1/workers/storage/credentials`, `wf.sp_worker_storage_credential_issue`, and `storage_expand.py` `credential_ref` emission; `0ca444d` added endpoint scope binding (`wf.fn_jsonb_references_storage_endpoint` + leased task/instance/study/site checks). Omics still fails closed (`V1`) until `S1`/`S3` land. |
+| G3 `storage_object` data keys and lease-bound key release | Missing | Missing | Waits for `G1` write/read wiring and lease-scoped object-key API. |
+| G4 Object IDs in the semantic read audit | **Done** | **Done** (`0ca444d` fixes fresh-DB sync) | `3c61d4f` updated `sp_run_semantic_request` to audit post-read with sorted distinct `object_ids`, `row_count`, and `unidentified_row_count`; `0ca444d` added single-pass fresh-DB Meta field sync for `audit_object_id_key`. |
+| G5 Nested output-schema checks | **Done** | Partial (`9d57a03`) | `3c61d4f` checked nested `properties` and `items` (and Omics `cc0f9e0` closed all 10 legacy nested Omics schema violations); `0ca444d` closed JSON Schema `anyOf`/`oneOf`/`allOf`/`$defs`/`$ref` in `output_schema_policy.py` and `wf.fn_validate_output_node` (picked up at next pin bump). |
+| G6 Bounded, permission-checked storage ledger | **Partial** | Partial (`9d57a03`) | `edf1129` added `credential_issue` ledger enforcement on issuance and `portal.fn_storage_credential_reconciliation`; `0ca444d` closed quiet-window reconciliation blind spots. **Remaining gap:** `object_key` bounding and non-self-reported worker access ingestion remain open until `S6`/`S7`. |
+| G7 External anchor writer | **Done** | **Done** (`9d57a03`) | `edf1129` added `goliath-vault anchor` and `verify-anchors` writing create-only (`cas=0`) KV v2 anchors in OpenBao under separate writer/verifier policies. |
+| G8 Non-Azure production `KeyProvider` | **Done** | **Done** (`9d57a03`) | `edf1129` + `9d57a03` added OpenBao Transit `aes256-gcm96`, `portal.key_provider_kind` + DB production trigger, and OpenBao 2.7 runbook/systemd template (plus `8581806` for gateway storage secrets). |
 
 ## Non-Software HIPAA Compliance Program (Section 8)
 

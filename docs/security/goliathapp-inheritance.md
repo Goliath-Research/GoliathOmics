@@ -6,7 +6,7 @@ enterprise security controls (GoliathApp items W1–W19). GoliathApp knows nothi
 GoliathOmics inherits the platform at a pinned commit and adds the genomics domain on top.
 
 This page explains **how** that inheritance works and **which security controls a child gets** from it.
-Status is as of GoliathOmics `631c41a` / `feat/nanopore-bacterial-methylome` (2026-12-08 UTC), pinning GoliathApp `b76ee22`, audited alongside GoliathApp `main` at `9d57a03`.
+Status is as of GoliathOmics `main` at `cc0f9e0` (2026-12-09 UTC), pinning GoliathApp `9d57a03`, alongside GoliathApp `main` at `0ca444d`.
 
 ## How GoliathOmics inherits GoliathApp
 
@@ -33,50 +33,42 @@ GoliathOmics does not use GoliathApp device adapters.
 | IdP assurance and MFA (`platform_mfa_assurance.sql`) | Automatic for platform-host sign-in | Yes |
 | Step-up authentication (`RequiresStepUp`, `GS428`) | Automatic on platform methods that require it; opt-in for Omics methods | Platform methods only |
 | Field classification `Sensitivity` and class-level `AuditReads`, read audit in `portal.access_audit` (W8) | **Opt-in.** Defaults are `Sensitivity = 'none'` and `AuditReads = false` | **No.** No Omics class or field is classified yet (plan item O24). Semantic reads of Omics data are not audited. |
-| Object IDs in the read audit | GoliathApp writes an empty ID list for `sp_run_semantic_request` | No (GoliathApp prerequisite G4) |
+| Object IDs in the read audit | Automatic in `sp_run_semantic_request` (`3c61d4f`, pinned at `9d57a03`) | Active on `platform/Meta` reads; Omics domain classes await `O24` classification (`AuditReads`) |
 | Storage access ledger `portal.storage_access_audit` | Opt-in: the worker must report each access (`POST /v1/workers/storage/audit`). The ledger is self-reported | **No.** The Omics worker does not report storage access yet |
 | Break-glass access (`platform/BreakGlassGrant`) | Automatic | Yes |
 | Security incidents with breach-notification deadlines (`platform/SecurityIncident`) | Automatic | Yes |
-| Key management (`platform/KeyProvider`, `platform/DataKey`) and the restricted-field trigger | Automatic schema; the trigger rejects plaintext in fields marked `restricted` | Mechanism only. Nothing encrypts on write yet (G1), and the only provider kinds are `local` (refused in production) and `azure_key_vault`; there is no non-Azure production provider (G8). Omics must not mark fields `restricted` until G1 and G8 land. |
+| Key management (`platform/KeyProvider`, `platform/DataKey`) and the restricted-field trigger | Automatic schema; OpenBao Transit (`G8`) is the default key provider (`edf1129`, pinned at `9d57a03`) | **Partial.** `LocalKeyProvider` is refused in production and OpenBao Transit `aes256-gcm96` is active, but live Meta write/read paths still do not encrypt/decrypt automatically (`G1`). Omics must not mark fields `restricted` until `G1` lands. |
 | Retention shredding ledger (`portal.shred_ledger`) | Automatic | Yes (Omics erasure workflow O19 not built) |
-| Ledger anchors (`platform/LedgerAnchor`) | Automatic schema; record and compare are run by the PostgreSQL schema owner only | Partly: anchors live in the same database; no external anchor writer yet (G7) |
+| Ledger anchors (`platform/LedgerAnchor`) | Automatic schema plus `goliath-vault anchor` / `verify-anchors` (`edf1129`, pinned at `9d57a03`) | **Yes (`G7`)** via external create-only OpenBao KV v2 anchors (`cas=0`) |
 | Worker error codes (`wf.error_code_catalog`) | Automatic | Yes. Omics maps failures to `-1`, `-3` and `-6` (O0) |
 | Closed worker output schemas (W17) | Automatic at `wf.sp_worker_submit_result` | Top-level fields only (G5). Omics still has `stdout_tail` and an untyped `domainSample` in its output base model (O4) |
 | Single-use, 24-hour worker enrollments (W18) | Automatic | Yes. RunPod restart re-enrollment documented (V2) |
 | Worker IP binding, on by default (W18) | Automatic; fails closed unless the cluster has `allowed_source_cidrs` or an audited opt-out | Yes. The `goliath` RunPod pool needs the audited opt-out (OD16), documented in [Deploy targets](../deploy-targets.md#worker-ip-binding-w18) |
 | Verified database TLS (W3) | Platform clients use `verify-full`; Omics deploy profiles must set it | `goliath-test` and `scripts/deploy_target.sh` default to `verify-full` (O0). Other Omics scripts still default to `prefer` or `require` (O2) |
 | Gateway database login | Child deploy profile chooses it | **No.** `deploy/targets/goliath-test.json` still uses `gateway.db_login = owner` (O1) |
-| Storage credentials as `credential_ref` (W13) | Automatic in `cfg.storage_profile` expansion | Fails closed: there is no issuer yet (G2), so Omics raises a clear error for `credential_ref`. See [storage credential sources](../deploy-targets.md#storage-credential-sources-v1) |
+| Storage credentials as `credential_ref` (W13) | `POST /v1/workers/storage/credentials` issues vault credentials through OpenBao (`edf1129`, pinned at `9d57a03`) | Issuer exists (`G2`, enhanced with task/study scope enforcement in `0ca444d`); Omics `V1` still fails closed until `S1`/`S3` land |
 | Restore drills (`platform/RestoreDrill`) | Automatic | Yes (Omics drill O20 not built) |
 | CI security scanning (W1) | **Not inherited.** It runs in GoliathApp CI only | No (O3) |
 
-## GoliathApp commits after the pin
+## GoliathApp commits included at `9d57a03` and after the pin (`0ca444d`)
 
-GoliathApp `main` has moved from pinned `b76ee22` to `9d57a03` (2026-12-08 UTC). Major platform milestones landed upstream (inherited only once `.goliath/goliathapp_portal_baseline.ref` is bumped and tested):
+GoliathOmics bumped `.goliath/goliathapp_portal_baseline.ref` to `9d57a03` in `cc0f9e0` (`GP-33`, closing all 10 legacy nested `G5` output violations across Omics action models and asserting security contract `1.1.0` on schema apply). Milestones included at `9d57a03`:
 
-- **`6087658`:** Removed Azure recommendation from `local` key provider errors; clarified schema-owner ledger anchor compare in runbook and `platform_ledger_anchors.sql`.
-- **`3c61d4f` (PR #154, GP-32 A — Security Contract 1.0.0):**
-  - **G4:** `sp_run_semantic_request` now audits post-read with sorted distinct `object_ids`, `row_count`, and `unidentified_row_count`.
-  - **G5 (partial):** `output_schema_policy.py` and `wf.fn_validate_output_node` descend into nested objects and array items (depth <= 16). *Audit caveat:* `_check_node` does not yet traverse JSON Schema `anyOf`/`oneOf`/`allOf`/`$defs`/`$ref`, so Pydantic `Optional[str]` unions and nested submodels remain unchecked until fixed upstream.
-  - Platform-neutrality & contract enforcement (`goliath_app/security/contract/` + `CODEOWNERS`), removing child-app leakage behind generic registries and revoking `portal.external_identity_link_audit` direct `SELECT` from `goliath_portal`.
-- **`edf1129` (PR #155, GP-32 B — Security Contract 1.1.0):**
-  - **G8:** Pluggable `KeyProvider`/`SecretProvider` with **OpenBao** Transit (`aes256-gcm96`, non-exportable) as production default and `local` refused in production (`goliath.environment = 'production'` DB trigger + runtime checks).
-  - **G2 / G6 (partial):** `POST /v1/workers/storage/credentials` issues short-lived storage secrets from OpenBao via `credential_ref` and records `credential_issue` in `portal.storage_access_audit`, paired with `portal.fn_storage_credential_reconciliation`. *Audit caveats:* `wf.sp_worker_storage_credential_issue` currently verifies worker lease and endpoint `published` status without tenant/study-scope binding, and reconciliation checks time-window matches while workers still self-report accesses.
-  - **G7:** `goliath-vault anchor` / `verify-anchors` writes create-only KV v2 anchors (`cas=0`).
-  - Short-lived PostgreSQL logins (`IssuedDatabaseLogins`) and production refusal of superuser/schema-owner logins.
-- **`9d57a03` (PR #156):** Updated OpenBao 2.7 systemd/HCL deployment template to drop removed `disable_mlock` and enforce swap-off instead.
+- **`6087658`, `3c61d4f` (GP-32 A — Security Contract 1.0.0):** `G4` semantic read object IDs, `G5` nested `properties`/`items` validation, platform-neutrality registries, and `CODEOWNERS`.
+- **`edf1129` (GP-32 B — Security Contract 1.1.0):** `G8` OpenBao Transit key provider & local-in-production ban, `G2`/`G6` `POST /v1/workers/storage/credentials` + `portal.fn_storage_credential_reconciliation`, `G7` create-only (`cas=0`) KV v2 ledger anchors, and `IssuedDatabaseLogins`.
+- **`9d57a03` (PR #156):** OpenBao 2.7 systemd/HCL template fix (removed `disable_mlock`, documented swap-off).
 
-### Pin-bump prerequisite (`b76ee22` -> `>= 9d57a03`)
+GoliathApp `main` has since advanced to **`0ca444d`** (`2026-12-09 UTC`, inherited on the next pin bump):
 
-Running `goliath_app` `9d57a03`'s deeper nested `G5` `output_schema_policy` against GoliathOmics `schemas/actions/catalog.json` finds **10 pre-existing nested output-schema violations** across 8 legacy actions (`context.resolve_project`, `sample.archive_sample`, `sample.download_fastq`, `sample.download_msdata`, `sample.methyl_extract`, `sample.methylgrapher_wgbs_extract`, `validation.link_artifacts`, `validation.stability_freeze_readiness`) — whereas all 9 new Nanopore bacterial methylome actions already pass deep `G5` cleanly. Bumping the Omics pin requires bounding those 10 nested fields first.
+- **`8581806` (PR #157, GP-33):** Updated `deploy/openbao/policies/goliath-gateway.hcl` for imported per-app and `myQNAPcloud One` storage secrets.
+- **`6808bec` + `d82c604` -> `0ca444d`:** Hardened `G2` (`wf.sp_worker_storage_credential_issue` now enforces endpoint binding to leased `node_execution`, `workflow_instance`, or linked study/site assets), closed `G5` `anyOf`/`oneOf`/`allOf`/`$defs`/`$ref` traversal in `output_schema_policy.py` and `wf.fn_validate_output_node`, fixed the `G6` quiet-window blind spot in `portal.fn_storage_credential_reconciliation`, and synced `platform/semantic/Entity` `"Meta"."Fields"` after `G4` `audit_object_id_key` on single-pass fresh DB applies. *(Note for the next pin bump to `>= 0ca444d`: `G5` `anyOf` traversal flags unbounded `Optional[str]` fields across existing Omics action outputs including `ActionOutputBase`, tying `O4` completion to the `0ca444d` pin bump.)*
 
 ## What a child app must do itself
 
 1. Classify its fields and switch on read audit for classes that hold personal data (O24).
 2. Report every storage access to the storage ledger from its own worker.
 3. Run its gateway as the gateway role, not the database owner (O1).
-4. Close its own output models and keep free text out of results and errors (O4); the platform check is
-   top-level only.
+4. Close its own output models and keep free text out of results and errors (O4), including bounded optional strings (`Optional[str]`) before bumping to GoliathApp `0ca444d`.
 5. Enforce HTTPS for gateway and storage endpoints in its own worker client (S2).
 6. Add its own CI security scanning (O3).
 
