@@ -176,6 +176,17 @@ def detect_nanopore_input_kind(paths: Sequence[str | Path]) -> str:
     return "mixed"
 
 
+def _redact_source_summary(source: FastqSourceLocation) -> str:
+    """Return a non-secret description of ``source`` suitable for logs and errors."""
+    if isinstance(source, FileFastqSource):
+        return f"file://{source.basePath}/{source.prefix}".rstrip("/")
+    if isinstance(source, S3FastqSource):
+        return f"s3://{source.bucket}/{source.prefix}"
+    if isinstance(source, AzureFastqSource):
+        return f"az://{source.account}@{source.container}/{source.prefix}"
+    return type(source).__name__
+
+
 def download_nanopore_from_source(
     source: FastqSourceLocation,
     dest_dir: Path,
@@ -189,7 +200,7 @@ def download_nanopore_from_source(
     clients = _CloudClients()
     objects = _list_objects(runtime, clients, settings)
     if not objects:
-        raise RuntimeError(f"No Nanopore read files found at {source.model_dump(mode='json')}")
+        raise RuntimeError(f"No Nanopore read files found at {_redact_source_summary(source)}")
 
     def _one(obj: NanoporeRemoteObject) -> str:
         rel = Path(obj.name)

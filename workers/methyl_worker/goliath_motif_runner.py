@@ -79,7 +79,7 @@ def run_goliath_motif_profile(
         args.extend(["-known_motifs", str(known_motifs)])
 
     if mode == "docker":
-        img = str(step_cfg.get("image") or image_pin()).strip()
+        img = str(image_pin()).strip()
         docker_args: List[str] = [
             "docker",
             "run",

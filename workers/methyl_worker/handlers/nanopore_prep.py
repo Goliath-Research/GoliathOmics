@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import logging
+import shutil
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
 
+from methyl_utils.local_align import local_align_dir
 from methyl_utils.sample_arm_layout import sample_root_from_sample_dir
 
 from ..sample_prep_log import append_sample_prep_log
@@ -73,6 +75,25 @@ def _handle_download_nanopore_reads(
             input.resolvedConfig if isinstance(input.resolvedConfig, dict) else None
         ),
     )
+    staged_dir = local_align_dir(sample_id, sample_dir) / "staged"
+    if staged_dir.resolve() != sample_root.resolve():
+        sample_root_resolved = sample_root.resolve()
+        staged_paths: List[str] = []
+        for raw in downloaded:
+            src = Path(raw)
+            if src.name.lower().endswith((".bam", ".bai")) and src.is_file():
+                try:
+                    rel = src.resolve().relative_to(sample_root_resolved)
+                except ValueError:
+                    rel = Path(src.name)
+                dst = (staged_dir / rel).resolve()
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(src), str(dst))
+                staged_paths.append(str(dst))
+            else:
+                staged_paths.append(raw)
+        downloaded = staged_paths
+
     input_kind = detect_nanopore_input_kind(downloaded)
     append_sample_prep_log(
         sample_dir,
@@ -123,54 +144,56 @@ def _handle_nanopore_basecall(
 def _handle_goliath_longread_align(
     _capability: str, _action_name: str, input: GoliathLongReadAlignTaskInput
 ) -> GoliathLongReadAlignTaskOutput:
-    from ..goliath_longread_align_runner import run_goliath_longread_align
+    with _drop_local_bam_on_failure(input.sampleId, input.sampleDir):
+        from ..goliath_longread_align_runner import run_goliath_longread_align
 
-    input_json: Dict[str, Any] = input.model_dump(mode="json")
-    step_cfg = input.resolvedConfig if isinstance(input.resolvedConfig, dict) else {}
-    ref_raw = step_cfg.get("reference_fasta") or resolve_reference_fasta(input_json)
-    result = run_goliath_longread_align(
-        sample_id=input.sampleId,
-        sample_dir=input.sampleDir,
-        reference_fasta=ref_raw,
-        input_json=input_json,
-    )
-    append_sample_prep_log(
-        Path(input.sampleDir),
-        sample_id=input.sampleId,
-        action="sample.goliath_longread_align",
-        capability=_capability,
-        attempt=1,
-        reason="GoliathAlign MojoLongReadAlign linear alignment",
-        inputs={"device": result.get("device"), "mapper": result.get("mapper")},
-        outputs=result,
-        workflow_node_key=input.workflowNodeKey or "goliath_longread_align",
-    )
-    return GoliathLongReadAlignTaskOutput(status="ok", **result)
+        input_json: Dict[str, Any] = input.model_dump(mode="json")
+        step_cfg = input.resolvedConfig if isinstance(input.resolvedConfig, dict) else {}
+        ref_raw = step_cfg.get("reference_fasta") or resolve_reference_fasta(input_json)
+        result = run_goliath_longread_align(
+            sample_id=input.sampleId,
+            sample_dir=input.sampleDir,
+            reference_fasta=ref_raw,
+            input_json=input_json,
+        )
+        append_sample_prep_log(
+            Path(input.sampleDir),
+            sample_id=input.sampleId,
+            action="sample.goliath_longread_align",
+            capability=_capability,
+            attempt=1,
+            reason="GoliathAlign MojoLongReadAlign linear alignment",
+            inputs={"device": result.get("device"), "mapper": result.get("mapper")},
+            outputs=result,
+            workflow_node_key=input.workflowNodeKey or "goliath_longread_align",
+        )
+        return GoliathLongReadAlignTaskOutput(status="ok", **result)
 
 
 def _handle_validate_mod_bam(
     _capability: str, _action_name: str, input: ValidateModBamTaskInput
 ) -> ValidateModBamTaskOutput:
-    from ..nanopore_qc_runner import run_validate_mod_bam
+    with _drop_local_bam_on_failure(input.sampleId, input.sampleDir):
+        from ..nanopore_qc_runner import run_validate_mod_bam
 
-    input_json: Dict[str, Any] = input.model_dump(mode="json")
-    result = run_validate_mod_bam(
-        sample_id=input.sampleId,
-        sample_dir=input.sampleDir,
-        input_json=input_json,
-    )
-    append_sample_prep_log(
-        Path(input.sampleDir),
-        sample_id=input.sampleId,
-        action="sample.validate_mod_bam",
-        capability=_capability,
-        attempt=1,
-        reason="Validate pre-aligned linear modBAM",
-        inputs={},
-        outputs=result,
-        workflow_node_key=input.workflowNodeKey or "validate_mod_bam",
-    )
-    return ValidateModBamTaskOutput(status="ok", **result)
+        input_json: Dict[str, Any] = input.model_dump(mode="json")
+        result = run_validate_mod_bam(
+            sample_id=input.sampleId,
+            sample_dir=input.sampleDir,
+            input_json=input_json,
+        )
+        append_sample_prep_log(
+            Path(input.sampleDir),
+            sample_id=input.sampleId,
+            action="sample.validate_mod_bam",
+            capability=_capability,
+            attempt=1,
+            reason="Validate pre-aligned linear modBAM",
+            inputs={},
+            outputs=result,
+            workflow_node_key=input.workflowNodeKey or "validate_mod_bam",
+        )
+        return ValidateModBamTaskOutput(status="ok", **result)
 
 
 def _handle_nanopore_align_qc(
@@ -283,7 +306,10 @@ def _handle_delete_nanopore_reads(
 
     removed = 0
     seen: set[str] = set()
-    for base in (root, sample_dir):
+    roots = [root, sample_dir]
+    if sample_id:
+        roots.append(local_align_dir(sample_id, sample_dir))
+    for base in roots:
         if not base.is_dir():
             continue
         key = str(base.resolve()) if base.exists() else str(base)

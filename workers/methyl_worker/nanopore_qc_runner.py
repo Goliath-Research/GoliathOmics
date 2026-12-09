@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Set, Tuple
 
 from methyl_alignment_qc.core.metrics_family import MetricsFamily
-from methyl_utils.local_align import find_local_bam, local_bam_path
+from methyl_utils.local_align import find_local_bam, local_align_dir, local_bam_path
 from methyl_utils.sample_arm_layout import sample_root_from_sample_dir
 
 logger = logging.getLogger(__name__)
@@ -47,7 +47,8 @@ def _find_sample_bam(
     if local_bam is not None:
         return local_bam
 
-    for base in (sample_dir, sample_root):
+    local_dir = local_align_dir(sample_id, sample_dir)
+    for base in (local_dir, sample_dir, sample_root):
         if base is None or not base.is_dir():
             continue
         direct = base / f"{sample_id}.bam"

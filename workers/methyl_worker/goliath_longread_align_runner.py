@@ -21,11 +21,10 @@ GOLIATH_ALIGN_BIN_ENV = "GOLIATH_ALIGN_BIN"
 DEFAULT_GOLIATH_ALIGN_BIN = "methylGrapher"
 
 
-def _resolve_goliath_align_command(step_cfg: Mapping[str, Any]) -> tuple[str, List[str]]:
-    """Return ('bin' | 'docker' | 'python', base_cmd)."""
+def _resolve_goliath_align_command(_step_cfg: Mapping[str, Any] | None = None) -> tuple[str, List[str]]:
+    """Return ('bin' | 'docker' | 'python', base_cmd) from operator env or PATH."""
     explicit_bin = str(
-        step_cfg.get("goliath_align_bin")
-        or os.environ.get(GOLIATH_ALIGN_BIN_ENV, "")
+        os.environ.get(GOLIATH_ALIGN_BIN_ENV, "")
         or os.environ.get("METHYL_METHYLGRAPHER_BIN", "")
     ).strip()
     if explicit_bin:
@@ -39,7 +38,7 @@ def _resolve_goliath_align_command(step_cfg: Mapping[str, Any]) -> tuple[str, Li
     if path_bin:
         return "bin", [path_bin]
 
-    img = str(step_cfg.get("image") or image_pin()).strip()
+    img = str(image_pin()).strip()
     if img and shutil.which("docker"):
         return "docker", ["docker", "run", "--rm", img]
 
@@ -53,9 +52,22 @@ def _find_input_reads(
     sample_id: str, sample_dir: Path, sample_root: Optional[Path]
 ) -> tuple[str, Path]:
     """Return ('bam' | 'fq', path) for long-read alignment input."""
-    ubam_local = local_align_dir(sample_id, sample_dir) / f"{sample_id}.ubam.bam"
-    if ubam_local.is_file() and ubam_local.stat().st_size > 0:
-        return "bam", ubam_local
+    local_dir = local_align_dir(sample_id, sample_dir)
+    out_bam = local_bam_path(sample_id, sample_dir)
+    if local_dir.is_dir():
+        ubam_local = local_dir / f"{sample_id}.ubam.bam"
+        if ubam_local.is_file() and ubam_local.stat().st_size > 0:
+            return "bam", ubam_local
+        local_bams = sorted(
+            p
+            for p in local_dir.rglob("*.bam")
+            if p.is_file()
+            and p.stat().st_size > 0
+            and not p.name.endswith(".aligned.bam")
+            and p.resolve() != out_bam.resolve()
+        )
+        if local_bams:
+            return "bam", local_bams[0]
 
     for base in (sample_root, sample_dir):
         if base is None or not base.is_dir():
@@ -147,7 +159,7 @@ def run_goliath_longread_align(
         mapper,
     ]
     if mode == "docker":
-        img = str(step_cfg.get("image") or image_pin()).strip()
+        img = str(image_pin()).strip()
         cmd: Sequence[str] = [
             "docker",
             "run",

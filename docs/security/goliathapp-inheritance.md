@@ -6,7 +6,7 @@ enterprise security controls (GoliathApp items W1–W19). GoliathApp knows nothi
 GoliathOmics inherits the platform at a pinned commit and adds the genomics domain on top.
 
 This page explains **how** that inheritance works and **which security controls a child gets** from it.
-Status is as of GoliathOmics `main` at `4107b6a` (2026-12-08 02:15 UTC).
+Status is as of GoliathOmics `631c41a` / `feat/nanopore-bacterial-methylome` (2026-12-08 UTC), pinning GoliathApp `b76ee22`, audited alongside GoliathApp `main` at `9d57a03`.
 
 ## How GoliathOmics inherits GoliathApp
 
@@ -52,16 +52,23 @@ GoliathOmics does not use GoliathApp device adapters.
 
 ## GoliathApp commits after the pin
 
-GoliathApp `main` is at `6087658` (2026-12-08 00:04 UTC), one commit after the pin. It:
+GoliathApp `main` has moved from pinned `b76ee22` to `9d57a03` (2026-12-08 UTC). Major platform milestones landed upstream (inherited only once `.goliath/goliathapp_portal_baseline.ref` is bumped and tested):
 
-- removed the Azure recommendation from the local-provider production error (`key-provider.ts`,
-  `goliath_app/security/key_providers.py`),
-- states in the backup and restore runbook that the anchor compare runs as the schema owner, and
-- stops registering Meta methods that pointed at the owner-only anchor functions
-  (`platform_ledger_anchors.sql`).
+- **`6087658`:** Removed Azure recommendation from `local` key provider errors; clarified schema-owner ledger anchor compare in runbook and `platform_ledger_anchors.sql`.
+- **`3c61d4f` (PR #154, GP-32 A — Security Contract 1.0.0):**
+  - **G4:** `sp_run_semantic_request` now audits post-read with sorted distinct `object_ids`, `row_count`, and `unidentified_row_count`.
+  - **G5 (partial):** `output_schema_policy.py` and `wf.fn_validate_output_node` descend into nested objects and array items (depth <= 16). *Audit caveat:* `_check_node` does not yet traverse JSON Schema `anyOf`/`oneOf`/`allOf`/`$defs`/`$ref`, so Pydantic `Optional[str]` unions and nested submodels remain unchecked until fixed upstream.
+  - Platform-neutrality & contract enforcement (`goliath_app/security/contract/` + `CODEOWNERS`), removing child-app leakage behind generic registries and revoking `portal.external_identity_link_audit` direct `SELECT` from `goliath_portal`.
+- **`edf1129` (PR #155, GP-32 B — Security Contract 1.1.0):**
+  - **G8:** Pluggable `KeyProvider`/`SecretProvider` with **OpenBao** Transit (`aes256-gcm96`, non-exportable) as production default and `local` refused in production (`goliath.environment = 'production'` DB trigger + runtime checks).
+  - **G2 / G6 (partial):** `POST /v1/workers/storage/credentials` issues short-lived storage secrets from OpenBao via `credential_ref` and records `credential_issue` in `portal.storage_access_audit`, paired with `portal.fn_storage_credential_reconciliation`. *Audit caveats:* `wf.sp_worker_storage_credential_issue` currently verifies worker lease and endpoint `published` status without tenant/study-scope binding, and reconciliation checks time-window matches while workers still self-report accesses.
+  - **G7:** `goliath-vault anchor` / `verify-anchors` writes create-only KV v2 anchors (`cas=0`).
+  - Short-lived PostgreSQL logins (`IssuedDatabaseLogins`) and production refusal of superuser/schema-owner logins.
+- **`9d57a03` (PR #156):** Updated OpenBao 2.7 systemd/HCL deployment template to drop removed `disable_mlock` and enforce swap-off instead.
 
-It does not add a production key provider or change any other control above. Omics picks these up at its
-next pin bump.
+### Pin-bump prerequisite (`b76ee22` -> `>= 9d57a03`)
+
+Running `goliath_app` `9d57a03`'s deeper nested `G5` `output_schema_policy` against GoliathOmics `schemas/actions/catalog.json` finds **10 pre-existing nested output-schema violations** across 8 legacy actions (`context.resolve_project`, `sample.archive_sample`, `sample.download_fastq`, `sample.download_msdata`, `sample.methyl_extract`, `sample.methylgrapher_wgbs_extract`, `validation.link_artifacts`, `validation.stability_freeze_readiness`) — whereas all 9 new Nanopore bacterial methylome actions already pass deep `G5` cleanly. Bumping the Omics pin requires bounding those 10 nested fields first.
 
 ## What a child app must do itself
 
