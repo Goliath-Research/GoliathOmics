@@ -24,7 +24,7 @@ from methyl_alignment_qc.core.metrics_family import (
 )
 from methyl_centroid.config import MethylCentroidConfig
 from methyl_centroid.methyl_centroid import MethylCentroid
-from methyl_domain.fastq_storage import AzureFastqSource, FileFastqSource
+from methyl_domain.fastq_storage import AzureFastqSource, FileFastqSource, S3FastqSource
 from methyl_enricher.preset_registry import get_library_presets
 from methyl_extraction_qc.guardrails import evaluate_guardrails
 from methyl_extraction_qc.models.config import ExtractionQCGuardrailConfig
@@ -754,3 +754,165 @@ def test_domain_programs_compile_and_modality_gate() -> None:
         del prog
         enforce_pack_pairing(ctx)
         enforce_study_primary_analyte(ctx)
+
+
+def test_nanopore_security_redaction_exec_isolation_and_bam_locality(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from methyl_utils.local_align import local_align_dir, local_bam_path
+
+    # 1) Credential redaction on empty/failed Nanopore source discovery
+    s3_secret = S3FastqSource(
+        bucket="synthetic-bucket",
+        prefix="TST-0000-0008/",
+        credentials={
+            "authMode": "explicit_keys",
+            "accessKeyId": "TEST_KEY_ID_SYNTH",
+            "secretAccessKey": "SYNTHETIC_SECRET_VALUE_NEVER_LOG",
+        },
+    )
+    with monkeypatch.context() as mp:
+        mp.setattr("methyl_worker.nanopore_source._list_objects", lambda *_a, **_kw: [])
+        with pytest.raises(RuntimeError) as exc_info:
+            download_nanopore_from_source(s3_secret, tmp_path / "empty_s3")
+        assert "SYNTHETIC_SECRET_VALUE_NEVER_LOG" not in str(exc_info.value)
+        assert "TEST_KEY_ID_SYNTH" not in str(exc_info.value)
+        assert "explicit_keys" not in str(exc_info.value)
+        assert "s3://synthetic-bucket/TST-0000-0008/" in str(exc_info.value)
+
+        az_secret = AzureFastqSource(
+            account="synthacct",
+            container="synthcont",
+            prefix="TST-0000-0008/",
+            credentials={"authMode": "account_key", "accountKey": "SYNTHETIC_ACCOUNT_KEY_NEVER_LOG"},
+        )
+        with pytest.raises(RuntimeError) as az_exc:
+            download_nanopore_from_source(az_secret, tmp_path / "empty_az")
+        assert "SYNTHETIC_ACCOUNT_KEY_NEVER_LOG" not in str(az_exc.value)
+        assert "account_key" not in str(az_exc.value)
+        assert "az://synthacct@synthcont/TST-0000-0008/" in str(az_exc.value)
+
+    # 2) Task resolvedConfig cannot inject executable binaries, command templates, or Docker images
+    monkeypatch.setenv("METHYL_LOCAL_TMP", str(tmp_path / "local_tmp"))
+    monkeypatch.delenv("METHYL_NANOPORE_BASECALL_CMD_TEMPLATE", raising=False)
+    monkeypatch.delenv("METHYL_NANOPORE_BASECALL_IMAGE", raising=False)
+    monkeypatch.delenv("METHYL_NANOPORE_BASECALL_BIN", raising=False)
+    bc_dir = tmp_path / "TST-0000-0007"
+    bc_dir.mkdir()
+    (bc_dir / "reads.pod5").write_bytes(b"POD5")
+    with pytest.raises(RuntimeError, match="basecaller plugin"):
+        run_nanopore_basecall(
+            sample_id="TST-0000-0007",
+            sample_dir=bc_dir,
+            input_json={
+                "sampleId": "TST-0000-0007",
+                "sampleDir": str(bc_dir),
+                "resolvedConfig": {
+                    "command_template": "/bin/sh -c 'echo pwned'",
+                    "bin": "/bin/sh",
+                    "image": "untrusted/image:latest",
+                },
+            },
+        )
+
+    from methyl_worker.goliath_longread_align_runner import _resolve_goliath_align_command
+    from methyl_worker.goliath_mod_extract_runner import run_goliath_mod_extract
+    from methyl_worker.goliath_motif_runner import run_goliath_motif_profile
+
+    monkeypatch.delenv("GOLIATH_ALIGN_BIN", raising=False)
+    monkeypatch.delenv("METHYL_METHYLGRAPHER_BIN", raising=False)
+    monkeypatch.delenv("GOLIATH_ALIGN_IMAGE", raising=False)
+    monkeypatch.delenv("GOLIATH_EXTRACTOR_BIN", raising=False)
+    with monkeypatch.context() as mp:
+        mp.setattr("methyl_worker.goliath_longread_align_runner.shutil.which", lambda _x: None)
+        with pytest.raises(RuntimeError, match="GoliathAlign"):
+            _resolve_goliath_align_command(
+                {"goliath_align_bin": "/bin/sh", "image": "untrusted/align:latest"}
+            )
+
+        ref = _write_synthetic_ref(tmp_path / "sec_ref.fa")
+        (bc_dir / "TST-0000-0007.bam").write_bytes(b"DUMMYBAM")
+        mp.setattr("methyl_worker.goliath_mod_extract_runner.shutil.which", lambda _x: None)
+        mp.setattr(
+            "methyl_worker.goliath_mod_extract_runner._materialize_chrom_mapping",
+            lambda *_a, **_kw: tmp_path / "chrom_map.tsv",
+        )
+        with pytest.raises(FileNotFoundError):
+            # Attempted to exec DEFAULT_EXTRACTOR_CLI ("goliath-extractor"), NOT injected extractor_bin
+            run_goliath_mod_extract(
+                sample_id="TST-0000-0007",
+                sample_dir=bc_dir,
+                input_json={
+                    "sampleId": "TST-0000-0007",
+                    "sampleDir": str(bc_dir),
+                    "referenceFasta": str(ref),
+                    "resolvedConfig": {
+                        "extractor_bin": "/bin/sh",
+                        "contexts": ["m6A"],
+                        "chromosomes": ["TST_BACT_CHR1"],
+                    },
+                },
+            )
+
+        mp.setattr("methyl_worker.goliath_motif_runner._resolve_goliath_align_command", _resolve_goliath_align_command)
+        with pytest.raises(RuntimeError, match="GoliathAlign"):
+            run_goliath_motif_profile(
+                sample_id="TST-0000-0007",
+                sample_dir=bc_dir,
+                input_json={
+                    "sampleId": "TST-0000-0007",
+                    "sampleDir": str(bc_dir),
+                    "referenceFasta": str(ref),
+                    "resolvedConfig": {"goliath_align_bin": "/bin/sh", "image": "untrusted/img:latest"},
+                },
+            )
+
+    # 3) Download handler moves .bam/.bai into local scratch (off shared sampleRoot), and validation failure drops local BAM
+    pytest.importorskip("pysam")
+    src_bams = tmp_path / "src_modbam"
+    src_bams.mkdir()
+    src_bam = src_bams / "TST-0000-0008.modbam.bam"
+    _write_synthetic_bam(src_bam, coordinate_sorted=True, with_mm=True, read_len=800, n_reads=40)
+
+    shared_work_root = tmp_path / "shared_work" / "samples" / "TST-0000-0008"
+    sample_arm_dir = shared_work_root / "arms" / "nanopore"
+    sample_arm_dir.mkdir(parents=True)
+
+    dl_out = execute_task(
+        "nanopore-download",
+        "sample.download_nanopore_reads",
+        {
+            "tool": "SampleDownloadNanoporeReads",
+            "sampleId": "TST-0000-0008",
+            "sampleDir": str(sample_arm_dir),
+            "sampleRoot": str(shared_work_root),
+            "nanoporeSource": {"type": "file", "basePath": str(tmp_path), "prefix": "src_modbam"},
+        },
+    )
+    assert dl_out.output.status == "ok"
+    assert dl_out.output.inputKind == "modbam"
+    # Shared work root must not retain .bam or .bai after staging to worker-local scratch
+    assert list(shared_work_root.rglob("*.bam")) == []
+    assert list(shared_work_root.rglob("*.bai")) == []
+    scratch_root = local_align_dir("TST-0000-0008", sample_arm_dir)
+    assert list(scratch_root.rglob("*.bam"))
+
+    # Replace staged BAM with an invalid (unsorted) BAM and verify _handle_validate_mod_bam cleans scratch
+    from methyl_worker.handlers.nanopore_prep import _handle_validate_mod_bam
+    from methyl_worker.task_models.nanopore_prep_models import ValidateModBamTaskInput
+
+    for existing in scratch_root.rglob("*.bam"):
+        _write_synthetic_bam(existing, coordinate_sorted=False, with_mm=False, create_bai=False)
+    with pytest.raises(RuntimeError, match="coordinate-sorted"):
+        _handle_validate_mod_bam(
+            "nanopore.validate_mod_bam",
+            "sample.validate_mod_bam",
+            ValidateModBamTaskInput(
+                tool="SampleValidateModBam",
+                sampleId="TST-0000-0008",
+                sampleDir=str(sample_arm_dir),
+                sampleRoot=str(shared_work_root),
+            ),
+        )
+    assert not local_bam_path("TST-0000-0008", sample_arm_dir).exists()
+    assert not scratch_root.exists()

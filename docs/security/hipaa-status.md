@@ -1,16 +1,17 @@
 # HIPAA implementation status
 
 This page tracks the [HIPAA compliance plan](hipaa-compliance-plan.md) against the code. It was checked
-against GoliathOmics `main` at `4107b6a` (2026-12-08 02:15 UTC) and GoliathApp `main` at `6087658`
-(2026-12-08 00:04 UTC). Update it in the same pull request that lands an item.
+against GoliathOmics `631c41a` / `feat/nanopore-bacterial-methylome` (2026-12-08 UTC) and GoliathApp `main` at `9d57a03`
+(2026-12-08 UTC; Omics currently pins `b76ee22`). Update it in the same pull request that lands an item.
 
 **Done** means the item's goal is met in code on `main`. **Partial** means part of it is in place; the gap is
 named. **Missing** means no implementation was found.
 
 !!! warning "Summary"
-    Phase 0 (V1, V2, O0) is done. Every later phase (A–G) is missing or only partly in place, and all eight
-    GoliathApp prerequisites (G1–G8) are open. GoliathOmics is **not** ready for identifiable patient data.
-    Use de-identified or synthetic data only.
+    Phase 0 (V1, V2, O0) is done, and GoliathApp `main` (`9d57a03`) has landed G4, G7, G8, and partial G2/G5/G6
+    upstream (pending an Omics pin bump). Every Omics-specific phase (A–G), GoliathApp G1/G3, and formal
+    organizational sign-off remain incomplete or in draft. GoliathOmics is **not** ready for identifiable
+    patient data. Use de-identified, synthetic (`TST-*`), or non-human bacterial data only.
 
 ## Phase 0 — verify and pin
 
@@ -70,18 +71,29 @@ named. **Missing** means no implementation was found.
 
 ## GoliathApp prerequisites (G1–G8)
 
-Generic GoliathApp work, changed only in GoliathApp. Checked against GoliathApp `main` at `6087658`.
+Generic GoliathApp work, changed only in GoliathApp. Checked against GoliathApp `main` at `9d57a03` (note: GoliathOmics currently pins `b76ee22`, so `9d57a03` items take effect in Omics only after the next pin bump).
 
-| Item | Status | Evidence and gap |
+| Item | Status on `GoliathApp` `main` (`9d57a03`) | Omics Pin Status (`b76ee22`) | Evidence and remaining gap |
+| --- | --- | --- | --- |
+| G1 Encrypt `restricted` fields on write, decrypt on authorized read | Missing | Missing | `field-encryption.ts` and `goliath_app/security/envelope.py` exist, and `G8` added `portal.sp_session_data_keys_for_rewrap`, but live Meta write/read paths still do not call them; the trigger only rejects plaintext. |
+| G2 Storage grant issuer for `credential_ref` | **Partial** | Missing | `edf1129` added `POST /v1/workers/storage/credentials`, `wf.sp_worker_storage_credential_issue`, and `storage_expand.py` `credential_ref` emission. **Gap:** `wf.sp_worker_storage_credential_issue` checks worker lease and endpoint `published` state without checking study/cluster/project scope authorization; also Omics still fails closed (`V1`) until pinned and S3 implemented. |
+| G3 `storage_object` data keys and lease-bound key release | Missing | Missing | Wait for `G1` write/read wiring and lease-scoped object-key API. |
+| G4 Object IDs in the semantic read audit | **Done** | Missing | `3c61d4f` updated `sp_run_semantic_request` to audit post-read with sorted distinct `object_ids`, `row_count`, and `unidentified_row_count`. |
+| G5 Nested output-schema checks | **Partial** | Missing | `3c61d4f` updated `output_schema_policy.py` and `wf.fn_validate_output_node` to check nested `properties` and `items`. **Gaps:** `_check_node` skips JSON Schema `anyOf`/`oneOf`/`allOf`/`$defs`/`$ref` (Pydantic `Optional[str]` & nested submodels), and Omics has 10 pre-existing nested schema violations that must be fixed to bump the pin (new Nanopore actions already pass). |
+| G6 Bounded, permission-checked storage ledger | **Partial** | Missing | `edf1129` added `credential_issue` ledger enforcement on issuance and `portal.fn_storage_credential_reconciliation`. **Gap:** `object_key` bounding, lookback window edge cases, and non-self-reported worker access ingestion remain open until S6/S7. |
+| G7 External anchor writer | **Done** | Missing | `edf1129` added `goliath-vault anchor` and `verify-anchors` writing create-only (`cas=0`) KV v2 anchors in OpenBao under separate writer/verifier policies. |
+| G8 Non-Azure production `KeyProvider` | **Done** | Missing | `edf1129` + `9d57a03` added OpenBao Transit `aes256-gcm96`, `portal.key_provider_kind` + DB production trigger, and OpenBao 2.7 runbook/systemd template (hardening note: configure `GOLIATH_APPROLE_BOUND_CIDRS`, private listener/firewall, and `GOLIATH_REQUIRE_ISSUED_DB_LOGIN=1`). |
+
+## Non-Software HIPAA Compliance Program (Section 8)
+
+Full HIPAA compliance requires organizational and legal controls alongside software technical safeguards:
+
+| Requirement (45 CFR) | Status | Review Draft & Remaining Action |
 | --- | --- | --- |
-| G1 Encrypt `restricted` fields on write, decrypt on authorized read | Missing | `field-encryption.ts` and `goliath_app/security/envelope.py` exist but no write path calls them; the trigger only rejects plaintext. |
-| G2 Storage grant issuer for `credential_ref` | Missing | No issuer; Omics fails closed on `credential_ref` (V1). |
-| G3 `storage_object` data keys and lease-bound key release | Missing | — |
-| G4 Object IDs in the semantic read audit | Missing | `sp_run_semantic_request` still records an empty ID list. |
-| G5 Nested output-schema checks | Missing | W17 checks top-level fields only. |
-| G6 Bounded, permission-checked storage ledger | Missing | Ledger is still self-reported. |
-| G7 External anchor writer | Missing | Anchors live in the same database; record and compare are schema-owner-only (runbook updated in `6087658`). |
-| G8 Non-Azure production `KeyProvider` | Missing | `portal.data_key.provider_kind` allows only `local` and `azure_key_vault`; `6087658` removed the Azure recommendation from the error text but added no provider. |
+| Written Risk Analysis & Risk Management Plan (§ 164.308(a)(1)) | **Draft for Review** | [Risk analysis & management](program/risk-analysis-and-management.md) — complete `[PLACEHOLDER]`s, finalize OD1–OD16, and sign before real patient data flows. |
+| Policies, Procedures, Officer Designations & 6-Year Retention (§ 164.316) | **Draft for Review** | [HIPAA policies & procedures](program/hipaa-policies-and-procedures.md) — designees for Security/Privacy Officers, sanctions, breach notification (60-day rule), contingency/restore drills, disposal, and de-identification. |
+| Workforce Security Awareness & Training Program (§ 164.308(a)(5)) | **Draft for Review** | [Workforce training & attestation](program/workforce-training-and-attestation.md) — includes employees, contractors, and students/collaborators; collect signed attestations prior to credential issuance. |
+| Business Associate Agreements (BAAs) & Study DUAs (§ 164.308(b), § 164.502(e)) | **Draft / Tracked** | [BAA & DUA tracker](program/baa-and-dua-tracker.md) — obtain healthcare privacy counsel sign-off (`OD2`), execute required vendor/partner BAAs and study DUAs with coded-ID attestations (`O23`) & Expert Determination (`OD3`). |
 
 ## Already true without new work
 

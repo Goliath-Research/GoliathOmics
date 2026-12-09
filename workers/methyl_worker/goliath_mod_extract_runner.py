@@ -128,9 +128,7 @@ def run_goliath_mod_extract(
         step_cfg,
     )
 
-    extractor_bin = str(
-        step_cfg.get("extractor_bin") or resolve_extractor_bin_env() or DEFAULT_EXTRACTOR_CLI
-    ).strip()
+    extractor_bin = str(resolve_extractor_bin_env() or DEFAULT_EXTRACTOR_CLI).strip()
     resolved_bin = shutil.which(extractor_bin) or extractor_bin
 
     # Subdir named for sample_id so GoliathExtractor path_basename(out_dir)
