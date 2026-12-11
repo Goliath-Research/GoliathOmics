@@ -1,17 +1,19 @@
 # HIPAA implementation status
 
 This page tracks the [HIPAA compliance plan](hipaa-compliance-plan.md) against the code. It was checked
-against GoliathOmics `main` at `cc0f9e0` (+ hardening, 2026-12-09 UTC), pinning GoliathApp `9d57a03`, and GoliathApp `main` at `0ca444d` (2026-12-09 UTC). Update it in the same pull request that lands an item.
+against GoliathOmics `main` at `3470a80` (2026-12-11 UTC), pinning GoliathApp `9d57a03`, and GoliathApp `main` at `0a38c04` (2026-12-11 UTC). Update it in the same pull request that lands an item.
 
 **Done** means the item's goal is met in code on `main`. **Partial** means part of it is in place; the gap is
 named. **Missing** means no implementation was found.
 
 !!! warning "Summary"
-    Phase 0 (V1, V2, O0) and GoliathApp pin `9d57a03` (`cc0f9e0`, contract `1.1.0`) are active in GoliathOmics,
-    and GoliathApp `main` (`0ca444d`) closed the `G2` scoping, `G5` `anyOf`/`$defs`, `G6` quiet-window reconciliation,
-    and fresh-DB `G4` gaps upstream (awaiting the next pin bump). Every Omics-specific phase (A–G), GoliathApp `G1`/`G3`,
-    and formal organizational sign-off remain incomplete or in draft. GoliathOmics is **not** ready for identifiable
-    patient data. Use de-identified, synthetic (`TST-*`), or non-human bacterial data only.
+    Phase 0 (V1, V2, O0) and GoliathApp pin `9d57a03` (`cc0f9e0`, contract `1.1.0`) are active in GoliathOmics.
+    Upstream on GoliathApp `main` (`0a38c04`), the `G2` scoping, `G5` `anyOf`/`$defs`, `G6` quiet-window reconciliation,
+    and fresh-DB `G4` gaps are closed, alongside the OpenBao dynamic DB login cutover on the platform host and the
+    Nov 23 org-scoping/RBAC security PRs (all upstream on GoliathApp `main` and awaiting the next Omics pin bump).
+    Every Omics-specific phase (A–G), GoliathApp `G1`/`G3`, and formal testing/organizational sign-off remain incomplete
+    or in draft. GoliathOmics is **not** ready for identifiable patient data. Use de-identified, synthetic (`TST-*`), or
+    non-human bacterial data only.
 
 ## Phase 0 — verify and pin
 
@@ -71,9 +73,9 @@ named. **Missing** means no implementation was found.
 
 ## GoliathApp prerequisites (G1–G8)
 
-Generic GoliathApp work, changed only in GoliathApp. Checked against GoliathOmics pin `9d57a03` (`cc0f9e0`) and GoliathApp `main` at `0ca444d`.
+Generic GoliathApp work, changed only in GoliathApp. Checked against GoliathOmics pin `9d57a03` (`cc0f9e0`) and GoliathApp `main` at `0a38c04` (which includes the `0ca444d` fixes plus the OpenBao dynamic DB login cutover on the platform host and the Nov 23 org-scoping/RBAC security PRs merged upstream; none of the post-`9d57a03` commits are active in GoliathOmics until the pin bumps).
 
-| Item | Status on `GoliathApp` `main` (`0ca444d`) | Omics Pin Status (`9d57a03`) | Evidence and remaining gap |
+| Item | Status on `GoliathApp` `main` (`0a38c04`) | Omics Pin Status (`9d57a03`) | Evidence and remaining gap |
 | --- | --- | --- | --- |
 | G1 Encrypt `restricted` fields on write, decrypt on authorized read | Missing | Missing | `field-encryption.ts` and `goliath_app/security/envelope.py` exist, and `G8` added `portal.sp_session_data_keys_for_rewrap`, but live Meta write/read paths still do not call them; the trigger only rejects plaintext. |
 | G2 Storage grant issuer for `credential_ref` | **Done** | Partial (`9d57a03`) | `edf1129` added `POST /v1/workers/storage/credentials`, `wf.sp_worker_storage_credential_issue`, and `storage_expand.py` `credential_ref` emission; `0ca444d` added endpoint scope binding (`wf.fn_jsonb_references_storage_endpoint` + leased task/instance/study/site checks). Omics still fails closed (`V1`) until `S1`/`S3` land. |

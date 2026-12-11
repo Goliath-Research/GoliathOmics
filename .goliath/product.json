@@ -3,7 +3,7 @@
   "id": "goliathomics",
   "name": "GoliathOmics",
   "tagline": "Configurable genomics and multi-omics workflows: from raw sequencing reads to quality-controlled matrices and validated biomarker studies.",
-  "description": "GoliathOmics coordinates configurable genomics and multi-omics workflows, bringing sample preparation, two-stage quality control, biomarker discovery, and execution management into one application on GoliathApp. Teams can run bisulfite methylation (WGBS/EM-seq), Nanopore bacterial gDNA native base-modification (--mod-bam), RNA-seq, and proteomics cohorts from exploratory research through regulated clinical (SaMD) lifecycles. HIPAA compliance is actively being finalized on top of GoliathApp's OpenBao-backed security foundation—core technical safeguards are partially implemented with the remaining controls and organizational program nearing completion.",
+  "description": "GoliathOmics coordinates configurable genomics and multi-omics workflows, bringing sample preparation, two-stage quality control, biomarker discovery, and execution management into one application on GoliathApp. Teams can run bisulfite methylation (WGBS/EM-seq), Nanopore bacterial gDNA native base-modification (--mod-bam), RNA-seq, and proteomics cohorts from exploratory research through regulated clinical (SaMD) lifecycles. HIPAA compliance is in progress on top of GoliathApp's OpenBao-backed security foundation—many platform foundations are in place, while remaining Omics controls, G1 field encryption, and formal testing/organizational sign-off are still being completed (not yet certified for identifiable patient data).",
   "category": "application",
   "features": [
     {
@@ -28,7 +28,7 @@
     },
     {
       "title": "Database-compiled workflows for reproducible, auditable runs",
-      "description": "Compiles DomainProgram workflow definitions into PostgreSQL nodes and freezes resolved configuration context at instance start, giving bioinformatics and regulatory teams an inspectable record of every sample run. All 41 DomainProgram fixtures are documented as auto-generated Mermaid flowcharts in the published workflow catalog."
+      "description": "Compiles DomainProgram workflow definitions into PostgreSQL nodes and freezes resolved configuration context at instance start, giving bioinformatics and regulatory teams an inspectable record of every sample run. All 43 DomainProgram fixtures are documented as auto-generated Mermaid flowcharts in the published workflow catalog."
     },
     {
       "title": "Platform operations: release profiles and worker enrollment",
@@ -43,8 +43,8 @@
       "description": "Registers omics/SiteParameters and omics/PipelineProfile as the document types of the platform's site and pipeline_profile config kinds. Operators edit them in GoliathApp's generic typed grid. Workers receive published site documents through the platform resolver, with pipeline profile and step parameters able to override site values."
     },
     {
-      "title": "HIPAA compliance in active completion",
-      "description": "Inherits GoliathApp's OpenBao secrets management, verified database TLS, scoped worker credentials, and audit hooks, with Omics-level HIPAA technical safeguards partially implemented and the remaining PHI controls, policies, risk analysis, training, and BAA program nearing completion (use de-identified, synthetic, or non-human data until formal sign-off)."
+      "title": "HIPAA compliance in progress",
+      "description": "Inherits GoliathApp's OpenBao secrets management, verified database TLS, scoped worker credentials, and audit hooks; HIPAA compliance is in progress while remaining Omics-level PHI controls, G1 field encryption, formal testing, and organizational sign-off (policies, risk analysis, training, and BAAs) are still being completed (not yet certified for identifiable patient data—use de-identified, synthetic, or non-human data only)."
     }
   ],
   "links": {

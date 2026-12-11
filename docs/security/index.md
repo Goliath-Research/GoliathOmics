@@ -1,7 +1,7 @@
 # Security and HIPAA
 
-**Status as of:** GoliathOmics `main` at `cc0f9e0` (2026-12-09 UTC), which pins GoliathApp
-`9d57a03290212e4241c462f9f151d712bf044f96` (GP-33, security contract `1.1.0`). GoliathApp `main` has since moved to `0ca444d` (adding `G2` scope binding, `G5` `anyOf`/`$defs` traversal, `G6` quiet-window reconciliation, and `8581806` gateway secret policy; see [GoliathApp inheritance](goliathapp-inheritance.md#goliathapp-commits-after-the-pin)).
+**Status as of:** GoliathOmics `main` at `3470a80` (2026-12-11 UTC), which pins GoliathApp
+`9d57a03290212e4241c462f9f151d712bf044f96` (GP-33, security contract `1.1.0`). GoliathApp `main` has since moved to `0a38c04`—adding `G2` scope binding, `G5` `anyOf`/`$defs` traversal, `G6` quiet-window reconciliation, `8581806` gateway secret policy, the OpenBao dynamic DB login cutover on the platform host, and the Nov 23 org-scoping/RBAC security PRs merged upstream (not yet active in GoliathOmics until the next pin bump; see [GoliathApp inheritance](goliathapp-inheritance.md#goliathapp-commits-after-the-pin)).
 
 !!! warning "GoliathOmics is not yet ready for identifiable patient data"
     GoliathOmics inherits GoliathApp's enterprise security controls (security contract `1.1.0` pinned at `9d57a03`). The Omics-specific HIPAA work (coded IDs, field classification and read audit,
