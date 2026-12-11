@@ -27,7 +27,7 @@ Choose the path that matches your role:
 *Inspect how workflows are configured, executed, and troubleshot.*
 
 - **Configure and run SamplePrep instances:** [Start a SamplePrep instance](docs/operators/start-sample-prep.md)
-- **Compare alignment paths and scientific trade-offs:** [Alignment engines](docs/usage/alignment-engines.md) (Linear Clara Parabricks, Linear GoliathAlign, Stock Giraffe pangenome, and methylGrapher WGBS pangenome)
+- **Compare alignment paths and scientific trade-offs:** [Alignment engines](docs/usage/alignment-engines.md) (Linear Clara Parabricks, Linear GoliathAlign, Stock Giraffe pangenome, methylGrapher WGBS pangenome, and Nanopore long-read)
 - **Orchestrate staged validation and inspect artifacts:** [Usage manual index](docs/usage/index.md) and [Orchestration: workflow-run](docs/usage/04-orchestration-workflow-run.md)
 
 ### For IT, platform, and operations teams
@@ -45,7 +45,7 @@ Choose the path that matches your role:
 | Capability | What it does for your team |
 |------------|----------------------------|
 | **Two-stage QC with per-sample overlays** | Runs use an established study QC baseline baked at run start, with explicit exceptions where an individual sample requires custom guardrails. |
-| **Four alignment paths under one contract** | Select linear GPU (`Clara Parabricks`), linear GPU/CPU (`GoliathAlign`), stock pangenome (`Giraffe`), or bisulfite pangenome (`methylGrapher`) based on assay and hardware requirements without changing downstream QC or study steps. |
+| **Five alignment paths under one contract** | Select linear GPU (`Clara Parabricks`), linear GPU/CPU (`GoliathAlign`), stock pangenome (`Giraffe`), bisulfite pangenome (`methylGrapher`), or Nanopore long-read (`MojoLongReadAlign` with `GoliathExtractor --mod-bam`) based on assay and hardware requirements without changing downstream QC or study steps. |
 | **Worker-pinned local scratch for BAMs** | Intermediate FASTQ copies and BAM files remain on the assigned worker's local disk from alignment through extraction and cleanup, eliminating network I/O bottlenecks and automatic cleanup leaks. |
 | **Database-compiled workflow definitions** | Workflow graphs and resolved parameters are stored in PostgreSQL at instance start, providing a complete, inspectable execution record for every sample and study run. |
 
