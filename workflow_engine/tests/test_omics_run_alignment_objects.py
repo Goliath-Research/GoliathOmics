@@ -64,7 +64,8 @@ def _q(env: dict[str, str], sql: str) -> str:
 @pytest.fixture(scope="module")
 def run_env(pg_schema_applied: dict[str, str]) -> dict[str, Any]:  # noqa: F811
     env = pg_schema_applied
-    suffix = uuid.uuid4().hex[:8]
+    # Insert a non-digit separator so patient/external codes can never trigger O22 reject_mrn_digit_run (6+ digits).
+    suffix = f"{uuid.uuid4().hex[:4]}X{uuid.uuid4().hex[:3]}"
     for action in ("sample.download_fastq", "sample.parabricks_fq2bam", "sample.methyl_qc"):
         _q(env, f"INSERT INTO wf.workflow_action (action_name) SELECT '{action}' "
                 f"WHERE NOT EXISTS (SELECT 1 FROM wf.workflow_action WHERE action_name = '{action}')")
