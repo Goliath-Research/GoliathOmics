@@ -53,16 +53,18 @@ else
   fail "example profile appears to embed a secret value"
 fi
 
-# Every secret-looking field is a secret:NAME reference.
+# Database password is a secret:NAME reference; storage blocks reference omics/StorageLocation (S1/S3) with no raw keys.
 jq -e '
-  [
-    .database.password,
-    .shared_storage.access_key_id,
-    .shared_storage.secret_access_key,
-    .long_term_storage.access_key_id,
-    .long_term_storage.secret_access_key
-  ] | all(test("^secret:[A-Za-z_][A-Za-z0-9_]*$"))
-' "$example" >/dev/null || fail "secret fields must be secret:NAME references"
+  (.database.password | test("^secret:[A-Za-z_][A-Za-z0-9_]*$"))
+  and (.shared_storage.storage_location_ref | type == "string" and length > 0)
+  and (.shared_storage.auth_mode == "credential_ref")
+  and ((.shared_storage | has("access_key_id")) | not)
+  and ((.shared_storage | has("secret_access_key")) | not)
+  and (.long_term_storage.storage_location_ref | type == "string" and length > 0)
+  and (.long_term_storage.auth_mode == "credential_ref")
+  and ((.long_term_storage | has("access_key_id")) | not)
+  and ((.long_term_storage | has("secret_access_key")) | not)
+' "$example" >/dev/null || fail "example profile must reference omics/StorageLocation without raw storage keys"
 
 out="$(mktemp)"
 err="$(mktemp)"
@@ -276,17 +278,23 @@ else
   fail "goliath-test profile appears to embed a secret value"
 fi
 jq -e '
-  [
-    .database.password,
-    .database.gateway_role.password,
-    .database.portal_role.password,
-    .gateway.hosts[0].identity_file,
-    .shared_storage.access_key_id,
-    .shared_storage.secret_access_key,
-    .long_term_storage.access_key_id,
-    .long_term_storage.secret_access_key
-  ] | all(test("^secret:[A-Za-z_][A-Za-z0-9_]*$"))
-' "$real" >/dev/null || fail "goliath-test secret fields must be secret:NAME references"
+  (
+    [
+      .database.password,
+      .database.gateway_role.password,
+      .database.portal_role.password,
+      .gateway.hosts[0].identity_file
+    ] | all(test("^secret:[A-Za-z_][A-Za-z0-9_]*$"))
+  )
+  and (.shared_storage.storage_location_ref == "goliath-b2-new-data")
+  and (.shared_storage.auth_mode == "credential_ref")
+  and ((.shared_storage | has("access_key_id")) | not)
+  and ((.shared_storage | has("secret_access_key")) | not)
+  and (.long_term_storage.storage_location_ref == "goliath-qnap-longterm")
+  and (.long_term_storage.auth_mode == "credential_ref")
+  and ((.long_term_storage | has("access_key_id")) | not)
+  and ((.long_term_storage | has("secret_access_key")) | not)
+' "$real" >/dev/null || fail "goliath-test must use secret:NAME for DB/SSH and omics/StorageLocation refs (no raw storage keys)"
 jq -e '.workers[0].self_provision == true and .workers[0].ssh == null' "$real" >/dev/null \
   || fail "goliath-test worker must be self-provision and have no ssh host"
 jq -e '.database.dbname == "GoliathOmics_v2"' "$real" >/dev/null \
@@ -910,19 +918,10 @@ grep -q '^HDF5_PLUGIN_PATH=/opt/goliath/goliath-extractor-amd64/lib/hdf5_zstd_pl
   || fail "promote HDF5_PLUGIN_PATH was dropped from worker.env"
 extractor_lines="$(grep -c '^GOLIATH_EXTRACTOR_BIN=' "$worker_env" || true)"
 [[ "$extractor_lines" == "1" ]] || fail "GOLIATH_EXTRACTOR_BIN should appear once"
-grep -q '^B2_ACCESS_KEY_ID="b2-key"$' "$secrets_env" \
-  || fail "secrets env should keep the B2 access key under B2_ACCESS_KEY_ID"
-grep -q '^B2_SECRET_ACCESS_KEY="b2-sekret"$' "$secrets_env" \
-  || fail "secrets env should keep the B2 secret under B2_SECRET_ACCESS_KEY"
-grep -q '^LONGTERM_ACCESS_KEY_ID="lt-key"$' "$secrets_env" \
-  || fail "secrets env should keep the long-term access key under LONGTERM_ACCESS_KEY_ID"
-grep -q '^LONGTERM_SECRET_ACCESS_KEY="lt-sekret"$' "$secrets_env" \
-  || fail "secrets env should keep the long-term secret under LONGTERM_SECRET_ACCESS_KEY"
-if grep '^LONGTERM_' "$secrets_env" | grep -q 'b2-sekret'; then
-  fail "B2 secret leaked into a LONGTERM_ secret"
-fi
-if grep '^B2_' "$secrets_env" | grep -q 'lt-sekret'; then
-  fail "long-term secret leaked into a B2_ secret"
+# HIPAA S3: long-lived storage access keys must NEVER be persisted to secrets.env or worker.env.
+if grep -E -q '^(B2_ACCESS_KEY_ID|B2_SECRET_ACCESS_KEY|LONGTERM_ACCESS_KEY_ID|LONGTERM_SECRET_ACCESS_KEY|GH_TOKEN|CURSOR_API_KEY)=' \
+  "$secrets_env" "$worker_env" "$work_root/goliath/env/worker.env"; then
+  fail "HIPAA S3 forbids persisting long-lived storage keys, GH_TOKEN, or CURSOR_API_KEY on workers"
 fi
 seen="$work_root/methyl-worker-env"
 for ((i = 0; i < 50; i++)); do

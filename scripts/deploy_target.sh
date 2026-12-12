@@ -596,12 +596,16 @@ gateway_db_password_for_runtime() {
 }
 
 shared_provider="$(jq_get '.shared_storage.provider // "none"')"
+shared_location_ref="$(jq_get '.shared_storage.storage_location_ref // empty')"
+shared_endpoint_name="$(jq_get '.shared_storage.storage_endpoint_name // empty')"
 shared_bucket="$(jq_get '.shared_storage.bucket // empty')"
 shared_endpoint="$(jq_get '.shared_storage.endpoint // empty')"
 shared_key=""
 shared_secret=""
 
 long_provider="$(jq_get '.long_term_storage.provider // "none"')"
+long_location_ref="$(jq_get '.long_term_storage.storage_location_ref // empty')"
+long_endpoint_name="$(jq_get '.long_term_storage.storage_endpoint_name // empty')"
 long_bucket="$(jq_get '.long_term_storage.bucket // empty')"
 long_endpoint="$(jq_get '.long_term_storage.endpoint // empty')"
 long_host="$(jq_get '.long_term_storage.host // empty')"
@@ -1119,22 +1123,24 @@ run_gateway() {
 worker_env_file() {
   local dest_file="$1"
   local capability="$2"
+  # HIPAA S1/S3: workers receive omics/StorageLocation refs and non-secret endpoints only;
+  # long-lived storage access keys are never written to worker.env.
   local -a pairs=(
     WORKER_API_BASE "$gateway_url"
     WORKER_CAPABILITY "$capability"
     GOLIATH_ENV "$GOLIATH_ENV"
     GOLIATH_SHARED_PROVIDER "$shared_provider"
+    GOLIATH_SHARED_STORAGE_LOCATION_REF "$shared_location_ref"
+    GOLIATH_SHARED_STORAGE_ENDPOINT_NAME "$shared_endpoint_name"
     GOLIATH_SHARED_BUCKET "$shared_bucket"
     AWS_ENDPOINT_URL "$shared_endpoint"
-    AWS_ACCESS_KEY_ID "$shared_key"
-    AWS_SECRET_ACCESS_KEY "$shared_secret"
     GOLIATH_LONGTERM_PROVIDER "$long_provider"
+    GOLIATH_LONGTERM_STORAGE_LOCATION_REF "$long_location_ref"
+    GOLIATH_LONGTERM_STORAGE_ENDPOINT_NAME "$long_endpoint_name"
     GOLIATH_LONGTERM_BUCKET "$long_bucket"
     GOLIATH_LONGTERM_ENDPOINT "$long_endpoint"
     GOLIATH_LONGTERM_HOST "$long_host"
     GOLIATH_LONGTERM_SHARE "$long_share"
-    GOLIATH_LONGTERM_ACCESS_KEY_ID "$long_key"
-    GOLIATH_LONGTERM_SECRET_ACCESS_KEY "$long_secret"
   )
   if [[ "$DUAL_ACTIVATION" == "true" ]]; then
     # Workers get wakes from the gateway (POST /v1/workers/wakes/wait) and hold

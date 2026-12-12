@@ -47,23 +47,36 @@ LIST_PAGE_CAP = 50
 # Sent as v2 `cmd` (exec form). `args` is derived by the API; do not send both.
 START = "set +x;python3 -c \"import os,json,base64,re,urllib.request as u;e=os.environ.get;t=e(\\\"GH_TOKEN\\\") or e(\\\"GITHUB_TOKEN\\\") or \\\"\\\";r=e(\\\"GOLIATH_GITHUB_REPO\\\") or \\\"Goliath-Research/GoliathOmics\\\";g=e(\\\"GOLIATH_RELEASE_TAG\\\") or \\\"\\\";a=(e(\\\"GOLIATH_GITHUB_API\\\") or \\\"https://api.github.com\\\").rstrip(\\\"/\\\");assert t and chr(10) not in t and chr(13) not in t and re.fullmatch(\\\"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\\\",r);h={\\\"Authorization\\\":\\\"Bearer \\\"+t};q=lambda n: json.load(u.urlopen(u.Request(a+n,headers=h),timeout=60));g=g or next((i[\\\"tag_name\\\"] for i in q(\\\"/repos/\\\"+r+\\\"/releases?per_page=100\\\") if isinstance(i,dict) and not i.get(\\\"draft\\\") and not i.get(\\\"prerelease\\\") and str(i.get(\\\"tag_name\\\") or \\\"\\\").startswith(\\\"goliathomics-\\\")), \\\"\\\");assert re.fullmatch(\\\"goliathomics-[A-Za-z0-9._+-]+\\\",g);b=base64.b64decode(q(\\\"/repos/\\\"+r+\\\"/contents/deploy/runpod/goliath-worker-bootstrap.sh?ref=\\\"+g)[\\\"content\\\"]);assert b\\\"goliath-worker\\\" in b;open(\\\"/tmp/goliath-worker-bootstrap.sh\\\",\\\"wb\\\").write(b)\"&&exec bash /tmp/goliath-worker-bootstrap.sh \"$@\"||{ echo goliath-stub-failed >&2;exec \"${GOLIATH_START_KEEPALIVE:-/start.sh}\";}"
 
+FORBIDDEN_WORKER_ENV_KEYS = frozenset(
+    {
+        "B2_ACCESS_KEY_ID",
+        "B2_SECRET_ACCESS_KEY",
+        "LONGTERM_ACCESS_KEY_ID",
+        "LONGTERM_SECRET_ACCESS_KEY",
+        "AWS_ACCESS_KEY_ID",
+        "AWS_SECRET_ACCESS_KEY",
+        "AZURE_STORAGE_KEY",
+        "AZURE_STORAGE_CONNECTION_STRING",
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
+        "CURSOR_API_KEY",
+        "GOLIATH_GATEWAY_CA_PEM",
+    }
+)
+
 ENV = {
     "WORKER_API_BASE": WORKER_API_BASE,
     "GOLIATH_ENV": "goliath-test",
     "GOLIATH_GITHUB_REPO": "Goliath-Research/GoliathOmics",
     "CLUSTER_KEY": "goliath",
+    "GOLIATH_SHARED_STORAGE_LOCATION_REF": "goliath-b2-new-data",
+    "GOLIATH_LONGTERM_STORAGE_LOCATION_REF": "goliath-qnap-longterm",
     "B2_BUCKET": "goliath-omics",
     "B2_ENDPOINT": "https://s3.us-east-005.backblazeb2.com",
     "LONGTERM_BUCKET": "goliath-omics",
     "LONGTERM_ENDPOINT": "https://s3.us-east-1.myqnapcloud.io",
     "LONGTERM_HOST": "s3.us-east-1.myqnapcloud.io",
     "LONGTERM_SHARE": "goliath-omics",
-    "GH_TOKEN": "{{ RUNPOD_SECRET_GH_TOKEN }}",
-    "CURSOR_API_KEY": "{{ RUNPOD_SECRET_CURSOR_API_KEY }}",
-    "B2_ACCESS_KEY_ID": "{{ RUNPOD_SECRET_B2_ACCESS_KEY_ID }}",
-    "B2_SECRET_ACCESS_KEY": "{{ RUNPOD_SECRET_B2_SECRET_ACCESS_KEY }}",
-    "LONGTERM_ACCESS_KEY_ID": "{{ RUNPOD_SECRET_LONGTERM_ACCESS_KEY_ID }}",
-    "LONGTERM_SECRET_ACCESS_KEY": "{{ RUNPOD_SECRET_LONGTERM_SECRET_ACCESS_KEY }}",
     "NGC_API_KEY": "{{ RUNPOD_SECRET_NGC_API_KEY }}",
 }
 
@@ -237,8 +250,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     body = planned_body()
-    if "GOLIATH_GATEWAY_CA_PEM" in body["env"]:
-        sys.exit("refusing to set GOLIATH_GATEWAY_CA_PEM")
+    forbidden_present = sorted(FORBIDDEN_WORKER_ENV_KEYS.intersection(body["env"].keys()))
+    if forbidden_present:
+        sys.exit("refusing to set forbidden worker env keys (HIPAA S3): " + ", ".join(forbidden_present))
     if args.dry_run:
         print(json.dumps(body, indent=2, sort_keys=True))
         if not os.environ.get("RUNPOD_API_KEY"):
