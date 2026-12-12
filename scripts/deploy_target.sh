@@ -600,8 +600,6 @@ shared_location_ref="$(jq_get '.shared_storage.storage_location_ref // empty')"
 shared_endpoint_name="$(jq_get '.shared_storage.storage_endpoint_name // empty')"
 shared_bucket="$(jq_get '.shared_storage.bucket // empty')"
 shared_endpoint="$(jq_get '.shared_storage.endpoint // empty')"
-shared_key=""
-shared_secret=""
 
 long_provider="$(jq_get '.long_term_storage.provider // "none"')"
 long_location_ref="$(jq_get '.long_term_storage.storage_location_ref // empty')"
@@ -610,19 +608,6 @@ long_bucket="$(jq_get '.long_term_storage.bucket // empty')"
 long_endpoint="$(jq_get '.long_term_storage.endpoint // empty')"
 long_host="$(jq_get '.long_term_storage.host // empty')"
 long_share="$(jq_get '.long_term_storage.share // empty')"
-long_key=""
-long_secret=""
-
-load_storage_secrets() {
-  if [[ "${STORAGE_SECRETS_LOADED:-}" == "1" ]]; then
-    return 0
-  fi
-  shared_key="$(resolve_ref "$(jq_get '.shared_storage.access_key_id // empty')")"
-  shared_secret="$(resolve_ref "$(jq_get '.shared_storage.secret_access_key // empty')")"
-  long_key="$(resolve_ref "$(jq_get '.long_term_storage.access_key_id // empty')")"
-  long_secret="$(resolve_ref "$(jq_get '.long_term_storage.secret_access_key // empty')")"
-  STORAGE_SECRETS_LOADED=1
-}
 
 gateway_url="$(jq_get '.gateway.public_base_url // empty')"
 
@@ -1203,7 +1188,6 @@ run_workers() {
       continue
     fi
     ssh_any=1
-    load_storage_secrets
     dest="$(jq_get ".workers[$i].ssh")"
     arch="$(jq_get ".workers[$i].arch")"
     cap="$(jq_get ".workers[$i].capability // empty")"
