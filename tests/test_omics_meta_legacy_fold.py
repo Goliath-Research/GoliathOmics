@@ -120,6 +120,11 @@ def test_reference_fields_are_relations_and_views_keep_integer_columns(folded_en
         "omics/Sample.patient_id=omics/ref/patient:patient_id",
         "omics/SequencingRun.sample_id=omics/ref/sample:legacy_sample_id",
         "omics/SequencingRun.study_id=omics/ref/study:cfg_study_row_id",
+        # Phase E-1 storage inventory & integrity relations (31_*).
+        "omics/StorageLocation.credential_id=omics/ref/cfg_credential:id",
+        "omics/StorageLocation.vendor_id=omics/ref/storage_vendor:id",
+        "omics/StoredObject.file_kind_code=omics/ref/file_kind:code",
+        "omics/StoredObject.location_id=omics/ref/storage_location:id",
     ]
     # The relation type keeps the field's kind, so the view column type does not change.
     col_types = _psql(
