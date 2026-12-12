@@ -518,37 +518,30 @@
       "title": "McIterationTaskConfig",
       "type": "object"
     },
-    "MethylGroup": {
+    "MethylGroupSampleRef": {
       "additionalProperties": false,
-      "description": "Cohort of samples (static project group or MC train/val draw).",
+      "description": "Shallow sample handle for planned cohort draws (keeps action schemas within G5 depth cap).",
       "properties": {
         "$type": {
-          "const": "MethylGroup",
-          "default": "MethylGroup",
+          "const": "MethylSampleRef",
+          "default": "MethylSampleRef",
           "title": "$Type",
           "type": "string"
         },
-        "count": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Count"
-        },
-        "label": {
-          "maxLength": 256,
-          "title": "Label",
+        "sampleDir": {
+          "maxLength": 4096,
+          "title": "Sampledir",
           "type": "string"
         },
-        "projectPath": {
+        "sampleId": {
+          "maxLength": 256,
+          "title": "Sampleid",
+          "type": "string"
+        },
+        "status": {
           "anyOf": [
             {
-              "maxLength": 4096,
+              "maxLength": 64,
               "type": "string"
             },
             {
@@ -556,98 +549,14 @@
             }
           ],
           "default": null,
-          "title": "Projectpath"
-        },
-        "role": {
-          "anyOf": [
-            {
-              "enum": [
-                "control",
-                "disease",
-                "stage",
-                "other"
-              ],
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Role"
-        },
-        "sampleCsv": {
-          "anyOf": [
-            {
-              "maxLength": 4096,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Samplecsv"
-        },
-        "sampleRefs": {
-          "anyOf": [
-            {
-              "items": {
-                "$ref": "#/$defs/MethylSampleRef"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Samplerefs"
-        },
-        "testCsv": {
-          "anyOf": [
-            {
-              "maxLength": 4096,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Testcsv"
-        },
-        "trainCsv": {
-          "anyOf": [
-            {
-              "maxLength": 4096,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Traincsv"
-        },
-        "valCsv": {
-          "anyOf": [
-            {
-              "maxLength": 4096,
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Valcsv"
+          "title": "Status"
         }
       },
       "required": [
-        "label"
+        "sampleId",
+        "sampleDir"
       ],
-      "title": "MethylGroup",
+      "title": "MethylGroupSampleRef",
       "type": "object"
     },
     "MethylSampleRef": {
@@ -846,6 +755,138 @@
         "sampleDir"
       ],
       "title": "MethylationMatrixRef",
+      "type": "object"
+    },
+    "PlannedMethylGroup": {
+      "additionalProperties": false,
+      "description": "Cohort group inside ValidationPlannedIteration with shallow sample refs (G5 depth <= 16).",
+      "properties": {
+        "$type": {
+          "const": "MethylGroup",
+          "default": "MethylGroup",
+          "title": "$Type",
+          "type": "string"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Count"
+        },
+        "label": {
+          "maxLength": 256,
+          "title": "Label",
+          "type": "string"
+        },
+        "projectPath": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Projectpath"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "control",
+                "disease",
+                "stage",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
+        "sampleCsv": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Samplecsv"
+        },
+        "sampleRefs": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/MethylGroupSampleRef"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Samplerefs"
+        },
+        "testCsv": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Testcsv"
+        },
+        "trainCsv": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Traincsv"
+        },
+        "valCsv": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valcsv"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "PlannedMethylGroup",
       "type": "object"
     },
     "QcGuardrailsSummary": {
@@ -1152,7 +1193,7 @@
         },
         "groups": {
           "items": {
-            "$ref": "#/$defs/MethylGroup"
+            "$ref": "#/$defs/PlannedMethylGroup"
           },
           "title": "Groups",
           "type": "array"

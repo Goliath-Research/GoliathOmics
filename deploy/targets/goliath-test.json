@@ -67,14 +67,20 @@
   },
   "shared_storage": {
     "provider": "b2",
+    "auth_mode": "credential_ref",
+    "storage_location_ref": "goliath-b2-new-data",
+    "storage_endpoint_name": "goliath-b2-new-data",
+    "credential_ref": "goliath-b2-new-data",
     "bucket": "goliath-omics",
     "endpoint": "https://s3.us-east-005.backblazeb2.com",
-    "region": "us-east-005",
-    "access_key_id": "secret:B2_ACCESS_KEY_ID",
-    "secret_access_key": "secret:B2_SECRET_ACCESS_KEY"
+    "region": "us-east-005"
   },
   "long_term_storage": {
     "provider": "myqnapcloud",
+    "auth_mode": "credential_ref",
+    "storage_location_ref": "goliath-qnap-longterm",
+    "storage_endpoint_name": "goliath-qnap-longterm",
+    "credential_ref": "goliath-qnap-longterm",
     "bucket": "goliath-omics",
     "endpoint": "https://s3.us-east-1.myqnapcloud.io",
     "host": "s3.us-east-1.myqnapcloud.io",
@@ -82,9 +88,7 @@
     "roles": [
       "hot",
       "cold"
-    ],
-    "access_key_id": "secret:LONGTERM_ACCESS_KEY_ID",
-    "secret_access_key": "secret:LONGTERM_SECRET_ACCESS_KEY"
+    ]
   },
   "schema": {
     "goliathapp": "per-release",

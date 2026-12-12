@@ -204,7 +204,7 @@ Use this when you have **two clones**: GoliathApp at the **same SHA** you intend
 
    This applies `database/schema/` in [`scripts/domain_schema_order.sh`](../../scripts/domain_schema_order.sh) order (mirror of `workflow_engine/sql_pg/apply_schema.sh`).
 
-   **Shared platform host (optional):** after GoliathApp DDL and at least one organization scope, run GoliathApp `seed_platform_nav_tree.sql`, then apply Omics domain DDL (files **15**–**16** register `omics/*` Meta subclasses of `platform/*` and the `/app/omics` NavTree). CI pins the App baseline at [`.goliath/goliathapp_portal_baseline.ref`](../../.goliath/goliathapp_portal_baseline.ref) (`b76ee22228e5bec08be05630d7827dd23747c27f`).
+   **Shared platform host (optional):** after GoliathApp DDL and at least one organization scope, run GoliathApp `seed_platform_nav_tree.sql`, then apply Omics domain DDL (files **15**–**16** register `omics/*` Meta subclasses of `platform/*` and the `/app/omics` NavTree; file **31** `31_omics_storage_inventory_and_integrity.sql` registers `omics/StorageVendor`, `omics/StorageLocation`, and `omics/StoredObject`). CI pins the App baseline at [`.goliath/goliathapp_portal_baseline.ref`](../../.goliath/goliathapp_portal_baseline.ref) (`88d788ab0d7472d82026ed993eb24d20e216d3c0`).
 
 3. Continue from **Path A** steps 4–8 (roles, cfg sync, `seed_action_catalog.py`, `deploy_workflow_definitions.sh`, optional semantic seeds).
 

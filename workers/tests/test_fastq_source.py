@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import base64
 import os
 import shutil
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -12,9 +13,20 @@ import pytest
 
 from methyl_domain.fastq_storage import (
     AzureFastqSource,
+    CredentialRefCredentials,
     FileFastqSource,
     S3ExplicitKeysCredentials,
     S3FastqSource,
+)
+from methyl_domain.storage_encryption import (
+    LeaseBoundStorageKeySession,
+    PlaintextWorkMountError,
+    encrypt_file_streaming,
+)
+from methyl_domain.storage_secrets import (
+    ScopedStorageGrant,
+    StorageGrantExpiredError,
+    StorageGrantScopeError,
 )
 from methyl_worker.fastq_source import download_from_source
 
@@ -333,3 +345,189 @@ def test_azure_empty_prefix_lists_container(mock_azure_service: MagicMock, tmp_p
         download_from_source(_azure_source("S1/"), dest)
 
     mock_azure_service.assert_called_once()
+
+
+def test_s3_credential_ref_fastq_download_grant_expiry_scope_and_audit(tmp_path: Path) -> None:
+    """HIPAA S3: credential_ref downloads use scoped grants, fail closed on expiry/wrong key, and audit."""
+    uuid_key = "STU1/a1b2c3d4-e5f6-4a7b-8c9d-e0f1a2b3c4d5.fastq.gz"
+    other_key = "STU1/b2c3d4e5-f6a7-4b8c-9d0e-f1a2b3c4d5e6.fastq.gz"
+    base_time = datetime(2026, 12, 12, 18, 0, 0, tzinfo=timezone.utc)
+
+    source = S3FastqSource(
+        bucket="goliath-omics",
+        prefix="STU1/",
+        credentials=CredentialRefCredentials(
+            storageEndpointName="goliath-b2-new-data",
+            allowedObjectKeys=[uuid_key],
+        ),
+    )
+
+    s3_client = MagicMock()
+    paginator = MagicMock()
+    paginator.paginate.return_value = [
+        {"Contents": [{"Key": uuid_key, "Size": 16, "LastModified": base_time}]}
+    ]
+    s3_client.get_paginator.return_value = paginator
+    s3_client.download_file.side_effect = lambda _b, _k, p, Config=None: Path(p).write_bytes(
+        b"@r1\nACGT\n+\nIIII\n"
+    )
+
+    audit_client = MagicMock()
+    audit_client.request_storage_credentials.return_value = {
+        "storage_endpoint_name": "goliath-b2-new-data",
+        "provider": "s3",
+        "bucket_or_container": "goliath-omics",
+        "object_prefix": "STU1/",
+        "credentials": {
+            "access_key_id": "TEMP_KEY",
+            "secret_access_key": "TEMP_SEC",
+            "session_token": "TEMP_TOK",
+        },
+        "lease_duration_seconds": 60,
+        "correlation_id": "corr-fq-ab1c",
+        "audit_id": 55,
+    }
+
+    with patch("methyl_worker.fastq_source.build_s3_client", return_value=s3_client):
+        files = download_from_source(
+            source,
+            tmp_path / "out",
+            audit_client=audit_client,
+            worker_id=12,
+            identity_token="tok-ab1c",
+            node_execution_id=99,
+            now=base_time,
+        )
+
+    assert len(files) == 1
+    audit_client.request_storage_credentials.assert_called_once()
+    audit_client.report_storage_access_audit.assert_called_once()
+    audit_kwargs = audit_client.report_storage_access_audit.call_args.kwargs
+    assert audit_kwargs["object_key"] == uuid_key
+    assert audit_kwargs["operation"] == "read"
+    assert audit_kwargs["correlation_id"] == "corr-fq-ab1c"
+
+    # Expired grant fails closed.
+    expired_grant = ScopedStorageGrant(
+        storage_endpoint_name="goliath-b2-new-data",
+        provider="s3",
+        bucket_or_container="goliath-omics",
+        object_prefix="STU1/",
+        allowed_object_keys=frozenset({uuid_key}),
+        credentials={"access_key_id": "K", "secret_access_key": "S"},
+        expires_at_utc=base_time - timedelta(seconds=1),
+        correlation_id="corr-expired",
+    )
+    with patch("methyl_worker.fastq_source.build_s3_client", return_value=s3_client):
+        with pytest.raises(StorageGrantExpiredError):
+            download_from_source(
+                source,
+                tmp_path / "out_expired",
+                grant=expired_grant,
+                now=base_time,
+            )
+
+    # Grant scoped to a different UUID key fails closed.
+    wrong_key_grant = ScopedStorageGrant(
+        storage_endpoint_name="goliath-b2-new-data",
+        provider="s3",
+        bucket_or_container="goliath-omics",
+        object_prefix="STU1/",
+        allowed_object_keys=frozenset({other_key}),
+        credentials={"access_key_id": "K", "secret_access_key": "S"},
+        expires_at_utc=base_time + timedelta(minutes=5),
+        correlation_id="corr-wrong-key",
+    )
+    with patch("methyl_worker.fastq_source.build_s3_client", return_value=s3_client):
+        with pytest.raises(StorageGrantScopeError):
+            download_from_source(
+                source,
+                tmp_path / "out_wrong_key",
+                grant=wrong_key_grant,
+                now=base_time,
+            )
+
+
+def test_partner_storage_fastq_download_reports_audit_and_s4_decrypt(tmp_path: Path) -> None:
+    """Option 1 partner storage still audits; S4 encrypted FASTQs decrypt to local scratch only."""
+    uuid_key = "STU1/c3d4e5f6-a7b8-4c9d-8e0f-a1b2c3d4e5f6.fastq"
+    plain_src = tmp_path / "orig.fastq"
+    plain_bytes = b"@r1\nACGTACGT\n+\nIIIIIIII\n" * 60
+    plain_src.write_bytes(plain_bytes)
+    ct_blob = tmp_path / "remote.enc"
+    dek = b"\x22" * 32
+    dk_id = "33333333-4444-4555-8666-777777777777"
+    encrypt_file_streaming(
+        plain_src,
+        ct_blob,
+        data_key=dek,
+        data_key_id=dk_id,
+        storage_endpoint_name="goliath-b2-new-data",
+        object_key=uuid_key,
+        subject_code="SUBJ-AB1C",
+        chunk_size=1024,
+    )
+
+    now_utc = datetime.now(timezone.utc)
+    s3_client = MagicMock()
+    paginator = MagicMock()
+    paginator.paginate.return_value = [
+        {"Contents": [{"Key": uuid_key, "Size": ct_blob.stat().st_size, "LastModified": now_utc}]}
+    ]
+    s3_client.get_paginator.return_value = paginator
+    s3_client.download_file.side_effect = lambda _b, _k, p, Config=None: shutil.copyfile(
+        ct_blob, Path(p)
+    )
+
+    g3_client = MagicMock()
+    g3_client.release_storage_data_key.return_value = {
+        "data_key_id": dk_id,
+        "data_key_b64": base64.b64encode(dek).decode("ascii"),
+        "lease_expires_at_utc": (now_utc + timedelta(minutes=5)).isoformat().replace("+00:00", "Z"),
+        "subject_ref": "SUBJ-AB1C",
+    }
+
+    fake_work = tmp_path / "work"
+    fake_work.mkdir()
+
+    with LeaseBoundStorageKeySession(
+        client=g3_client,
+        worker_id=3,
+        identity_token="tok-ab1c",
+        node_execution_id=88,
+        work_root=fake_work,
+    ) as ks:
+        with patch("methyl_worker.fastq_source.build_s3_client", return_value=s3_client):
+            # Plaintext destination under /work is refused.
+            with pytest.raises(PlaintextWorkMountError):
+                download_from_source(
+                    _s3_source("STU1/"),
+                    fake_work / "samples",
+                    audit_client=g3_client,
+                    worker_id=3,
+                    identity_token="tok-ab1c",
+                    node_execution_id=88,
+                    storage_endpoint_name="goliath-b2-new-data",
+                    key_session=ks,
+                    work_root=fake_work,
+                )
+
+            # Local scratch destination succeeds, decrypts cleanly, and audits.
+            out_dir = tmp_path / "local_scratch"
+            files = download_from_source(
+                _s3_source("STU1/"),
+                out_dir,
+                audit_client=g3_client,
+                worker_id=3,
+                identity_token="tok-ab1c",
+                node_execution_id=88,
+                storage_endpoint_name="goliath-b2-new-data",
+                key_session=ks,
+                work_root=fake_work,
+            )
+
+    assert len(files) == 1
+    assert Path(files[0]).read_bytes() == plain_bytes
+    g3_client.release_storage_data_key.assert_called_once()
+    g3_client.report_storage_access_audit.assert_called_once()
+    assert g3_client.report_storage_access_audit.call_args.kwargs["object_key"] == uuid_key

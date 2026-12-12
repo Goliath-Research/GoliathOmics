@@ -178,6 +178,15 @@ class MethylSampleRef(ClosedDomainTaggedModel):
     status: Optional[BoundedCode] = None
 
 
+class MethylGroupSampleRef(ClosedDomainTaggedModel):
+    """Shallow sample handle for planned cohort draws (keeps action schemas within G5 depth cap)."""
+
+    type: Literal["MethylSampleRef"] = Field(alias="$type", default="MethylSampleRef")
+    sampleId: BoundedStr
+    sampleDir: BoundedPath
+    status: Optional[BoundedCode] = None
+
+
 class MethylGroup(ClosedDomainTaggedModel):
     """Cohort of samples (static project group or MC train/val draw)."""
 
@@ -191,6 +200,51 @@ class MethylGroup(ClosedDomainTaggedModel):
     valCsv: Optional[BoundedPath] = None
     count: Optional[int] = None
     projectPath: Optional[BoundedPath] = None
+
+
+class PlannedMethylGroup(ClosedDomainTaggedModel):
+    """Cohort group inside ValidationPlannedIteration with shallow sample refs (G5 depth <= 16)."""
+
+    type: Literal["MethylGroup"] = Field(alias="$type", default="MethylGroup")
+    label: BoundedStr
+    role: Optional[Literal["control", "disease", "stage", "other"]] = None
+    sampleRefs: Optional[List[MethylGroupSampleRef]] = None
+    sampleCsv: Optional[BoundedPath] = None
+    trainCsv: Optional[BoundedPath] = None
+    testCsv: Optional[BoundedPath] = None
+    valCsv: Optional[BoundedPath] = None
+    count: Optional[int] = None
+    projectPath: Optional[BoundedPath] = None
+
+    @classmethod
+    def from_methyl_group(cls, value: Any) -> Any:
+        if isinstance(value, MethylGroup):
+            refs = (
+                [
+                    {
+                        "$type": "MethylSampleRef",
+                        "sampleId": r.sampleId,
+                        "sampleDir": r.sampleDir,
+                        "status": r.status,
+                    }
+                    for r in value.sampleRefs
+                ]
+                if value.sampleRefs is not None
+                else None
+            )
+            return {
+                "$type": "MethylGroup",
+                "label": value.label,
+                "role": value.role,
+                "sampleRefs": refs,
+                "sampleCsv": value.sampleCsv,
+                "trainCsv": value.trainCsv,
+                "testCsv": value.testCsv,
+                "valCsv": value.valCsv,
+                "count": value.count,
+                "projectPath": value.projectPath,
+            }
+        return value
 
 
 class MethylCentroidRef(DomainTaggedModel):

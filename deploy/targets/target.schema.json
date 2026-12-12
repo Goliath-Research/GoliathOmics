@@ -479,11 +479,29 @@
         "auth_mode": {
           "type": "string",
           "enum": [
+            "credential_ref",
             "secret_ref",
             "workload_identity",
             "partner_managed_credentials"
           ],
-          "description": "How workers authenticate to this store. On-prem targets must use workload_identity or partner_managed_credentials and never carry Goliath-held secret_ref keys."
+          "description": "How workers authenticate to this store. Goliath-managed stores use credential_ref (GoliathApp G2 short-lived grants); on-prem targets use workload_identity or partner_managed_credentials and never carry Goliath-held secret_ref keys."
+        },
+        "storage_location_ref": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$",
+          "description": "LocationCode of an omics/StorageLocation Meta object (HIPAA S1). Deploy profiles reference omics/StorageLocation objects instead of carrying raw keys."
+        },
+        "storage_endpoint_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "GoliathApp cfg.storage_endpoint name bound to this location for G2 short-lived credential grants (HIPAA S3)."
+        },
+        "credential_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "GoliathApp cfg.credential name held on the gateway; workers never receive long-lived storage keys (HIPAA S1/S3)."
         },
         "bucket": {
           "type": "string"

@@ -68,6 +68,7 @@
   "shared_storage": {
     "provider": "partner_storage",
     "auth_mode": "workload_identity",
+    "storage_location_ref": "partner-site-a-storage",
     "endpoint": "https://storage.partner.example.org"
   },
   "long_term_storage": {

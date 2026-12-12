@@ -15,7 +15,7 @@ from typing import Any, Dict, Optional
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from methyl_domain.coded_ids import validate_storage_object_key
+from methyl_domain.coded_ids import validate_patient_code, validate_storage_object_key
 from methyl_domain.egress_policy import (
     EgressPolicy,
     to_code_relative_path,
@@ -188,6 +188,10 @@ def _infer_message_kind_for_path(path: str) -> str:
         return "enrollment"
     if path == "/workers/storage/audit":
         return "storage_audit"
+    if path == "/workers/storage/credentials":
+        return "storage_credentials"
+    if path in {"/workers/storage/data-keys/issue", "/workers/storage/data-keys/release"}:
+        return "storage_data_key"
     if path == "/workflows/instances":
         return "workflow_create"
     if path == "/workers/rollouts/report":
@@ -525,6 +529,77 @@ class WorkflowRestClient:
     def get_workflow_instance(self, instance_id: int) -> Dict[str, Any]:
         return self._get_json(f"/workflows/instances/{instance_id}")
 
+    def request_storage_credentials(
+        self,
+        *,
+        worker_id: int,
+        identity_token: str,
+        storage_endpoint_name: str,
+        node_execution_id: int,
+    ) -> Dict[str, Any]:
+        """Request a short-lived storage credential grant via GoliathApp G2 (HIPAA S3)."""
+        self._ensure_worker_session(identity_token)
+        payload: Dict[str, Any] = {
+            "worker_id": int(worker_id),
+            "storage_endpoint_name": str(storage_endpoint_name).strip(),
+            "node_execution_id": int(node_execution_id),
+        }
+        return self._post_checked_json(
+            "storage_credentials", "/workers/storage/credentials", payload
+        )
+
+    def issue_storage_data_key(
+        self,
+        *,
+        worker_id: int,
+        identity_token: str,
+        storage_endpoint_name: str,
+        object_key: str,
+        node_execution_id: int,
+        subject_ref: str,
+    ) -> Dict[str, Any]:
+        """Issue a lease-bound storage_object DEK via GoliathApp G3 (HIPAA S4).
+
+        ``subject_ref`` must be a validated patient/subject code (never an identifier).
+        """
+        validated_key = validate_storage_object_key(object_key)
+        validated_subject = validate_patient_code(subject_ref)
+        self._ensure_worker_session(identity_token)
+        payload: Dict[str, Any] = {
+            "worker_id": int(worker_id),
+            "storage_endpoint_name": str(storage_endpoint_name).strip(),
+            "object_key": validated_key,
+            "node_execution_id": int(node_execution_id),
+            "subject_ref": validated_subject,
+        }
+        return self._post_checked_json(
+            "storage_data_key", "/workers/storage/data-keys/issue", payload
+        )
+
+    def release_storage_data_key(
+        self,
+        *,
+        worker_id: int,
+        identity_token: str,
+        data_key_id: str,
+        storage_endpoint_name: str,
+        object_key: str,
+        node_execution_id: int,
+    ) -> Dict[str, Any]:
+        """Release a lease-bound storage_object DEK via GoliathApp G3 (HIPAA S4)."""
+        validated_key = validate_storage_object_key(object_key)
+        self._ensure_worker_session(identity_token)
+        payload: Dict[str, Any] = {
+            "worker_id": int(worker_id),
+            "data_key_id": str(data_key_id).strip(),
+            "storage_endpoint_name": str(storage_endpoint_name).strip(),
+            "object_key": validated_key,
+            "node_execution_id": int(node_execution_id),
+        }
+        return self._post_checked_json(
+            "storage_data_key", "/workers/storage/data-keys/release", payload
+        )
+
     def report_storage_access_audit(
         self,
         *,
@@ -536,8 +611,15 @@ class WorkflowRestClient:
         provider: str,
         bytes_transferred: Optional[int] = None,
         node_execution_id: Optional[int] = None,
+        storage_endpoint_name: Optional[str] = None,
+        correlation_id: Optional[str] = None,
+        content_sha256: Optional[str] = None,
+        object_version_id: Optional[str] = None,
+        outcome: Optional[str] = None,
+        error_code: Optional[str] = None,
+        workflow_instance_id: Optional[int] = None,
     ) -> Dict[str, Any]:
-        """Report a storage access event to ``POST /v1/workers/storage/audit`` (Guardrail 9, O5).
+        """Report a storage access event to ``POST /v1/workers/storage/audit`` (Guardrail 9, O5, S3).
 
         Refuses any ``object_key`` that does not conform to ``<study code>/<UUID v4>.<kind>``
         so an identifier can never become permanent in ``portal.storage_access_audit``.
@@ -552,10 +634,24 @@ class WorkflowRestClient:
             "operation": operation,
             "occurred_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         }
+        if storage_endpoint_name is not None:
+            payload["storage_endpoint_name"] = str(storage_endpoint_name)
         if bytes_transferred is not None:
             payload["bytes_transferred"] = int(bytes_transferred)
         if node_execution_id is not None:
             payload["node_execution_id"] = int(node_execution_id)
+        if workflow_instance_id is not None:
+            payload["workflow_instance_id"] = int(workflow_instance_id)
+        if correlation_id is not None:
+            payload["correlation_id"] = str(correlation_id)
+        if content_sha256 is not None:
+            payload["content_sha256"] = str(content_sha256).lower()
+        if object_version_id is not None:
+            payload["object_version_id"] = str(object_version_id)
+        if outcome is not None:
+            payload["outcome"] = str(outcome)
+        if error_code is not None:
+            payload["error_code"] = str(error_code)
         return self._post_checked_json("storage_audit", "/workers/storage/audit", payload)
 
     def report_rollout(

@@ -22491,7 +22491,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "9fcfaa7e08bc71378b5f8d22842370d1c6054c5291348c87c8d2566df44da512",
+          "content_hash": "dd9270f7ccd7551024269f3c5de4bba2902eabb41f058cfa2e17f23b335de92a",
           "schema_id": "goliath.actions/omics/sample.archive_sample/input/1",
           "schema_json": {
             "$defs": {
@@ -22798,6 +22798,7 @@
                         "account_key": "#/$defs/AzureAccountKeyCredentials",
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
                         "connection_string": "#/$defs/AzureConnectionStringCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "default_credential": "#/$defs/AzureDefaultCredentialCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials"
                       },
@@ -22812,6 +22813,9 @@
                       },
                       {
                         "$ref": "#/$defs/AzureDefaultCredentialCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -22858,6 +22862,104 @@
                   "credentials"
                 ],
                 "title": "AzureSampleDestination",
+                "type": "object"
+              },
+              "CredentialRefCredentials": {
+                "additionalProperties": false,
+                "description": "Platform-brokered short-lived storage grant reference (HIPAA S3 / GoliathApp G2).\n\nCarries no long-lived keys. Workers request a short-lived, task-scoped grant\nthrough ``POST /v1/workers/storage/credentials`` for the task's UUID keys only.",
+                "properties": {
+                  "allowedObjectKeys": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional closed allow-list of task UUID object keys.",
+                    "title": "Allowedobjectkeys"
+                  },
+                  "auditRequired": {
+                    "default": true,
+                    "description": "Report every transfer to POST /v1/workers/storage/audit.",
+                    "title": "Auditrequired",
+                    "type": "boolean"
+                  },
+                  "authMode": {
+                    "const": "credential_ref",
+                    "default": "credential_ref",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  },
+                  "storageEndpointName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "GoliathApp cfg.storage_endpoint name bound to the leased task.",
+                    "title": "Storageendpointname"
+                  },
+                  "storageLocationRef": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "omics/StorageLocation location_code (HIPAA S1).",
+                    "title": "Storagelocationref"
+                  }
+                },
+                "title": "CredentialRefCredentials",
                 "type": "object"
               },
               "EncryptedFileCredentials": {
@@ -23195,6 +23297,7 @@
                     "discriminator": {
                       "mapping": {
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials",
                         "explicit_keys": "#/$defs/S3ExplicitKeysCredentials",
                         "instance_profile": "#/$defs/S3InstanceProfileCredentials"
@@ -23207,6 +23310,9 @@
                       },
                       {
                         "$ref": "#/$defs/S3InstanceProfileCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -31358,7 +31464,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "13ad84737b455c8ea354c2ec0a8791560d799bb9b02bf84691a3476b5bb15e23",
+          "content_hash": "1a4a5f961fd75fd57acb8c9c8de750234b52676492882e6a26c904dc629277fb",
           "schema_id": "goliath.actions/omics/sample.download_fastq/input/1",
           "schema_json": {
             "$defs": {
@@ -31583,6 +31689,7 @@
                         "account_key": "#/$defs/AzureAccountKeyCredentials",
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
                         "connection_string": "#/$defs/AzureConnectionStringCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "default_credential": "#/$defs/AzureDefaultCredentialCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials"
                       },
@@ -31597,6 +31704,9 @@
                       },
                       {
                         "$ref": "#/$defs/AzureDefaultCredentialCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -31725,6 +31835,104 @@
                   "secretName"
                 ],
                 "title": "AzureKeyVaultCredentials",
+                "type": "object"
+              },
+              "CredentialRefCredentials": {
+                "additionalProperties": false,
+                "description": "Platform-brokered short-lived storage grant reference (HIPAA S3 / GoliathApp G2).\n\nCarries no long-lived keys. Workers request a short-lived, task-scoped grant\nthrough ``POST /v1/workers/storage/credentials`` for the task's UUID keys only.",
+                "properties": {
+                  "allowedObjectKeys": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional closed allow-list of task UUID object keys.",
+                    "title": "Allowedobjectkeys"
+                  },
+                  "auditRequired": {
+                    "default": true,
+                    "description": "Report every transfer to POST /v1/workers/storage/audit.",
+                    "title": "Auditrequired",
+                    "type": "boolean"
+                  },
+                  "authMode": {
+                    "const": "credential_ref",
+                    "default": "credential_ref",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  },
+                  "storageEndpointName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "GoliathApp cfg.storage_endpoint name bound to the leased task.",
+                    "title": "Storageendpointname"
+                  },
+                  "storageLocationRef": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "omics/StorageLocation location_code (HIPAA S1).",
+                    "title": "Storagelocationref"
+                  }
+                },
+                "title": "CredentialRefCredentials",
                 "type": "object"
               },
               "EncryptedFileCredentials": {
@@ -32013,6 +32221,7 @@
                     "discriminator": {
                       "mapping": {
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials",
                         "explicit_keys": "#/$defs/S3ExplicitKeysCredentials",
                         "instance_profile": "#/$defs/S3InstanceProfileCredentials"
@@ -32025,6 +32234,9 @@
                       },
                       {
                         "$ref": "#/$defs/S3InstanceProfileCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -33032,7 +33244,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "13ad84737b455c8ea354c2ec0a8791560d799bb9b02bf84691a3476b5bb15e23",
+          "content_hash": "1a4a5f961fd75fd57acb8c9c8de750234b52676492882e6a26c904dc629277fb",
           "schema_id": "goliath.actions/omics/sample.download_msdata/input/1",
           "schema_json": {
             "$defs": {
@@ -33257,6 +33469,7 @@
                         "account_key": "#/$defs/AzureAccountKeyCredentials",
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
                         "connection_string": "#/$defs/AzureConnectionStringCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "default_credential": "#/$defs/AzureDefaultCredentialCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials"
                       },
@@ -33271,6 +33484,9 @@
                       },
                       {
                         "$ref": "#/$defs/AzureDefaultCredentialCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -33399,6 +33615,104 @@
                   "secretName"
                 ],
                 "title": "AzureKeyVaultCredentials",
+                "type": "object"
+              },
+              "CredentialRefCredentials": {
+                "additionalProperties": false,
+                "description": "Platform-brokered short-lived storage grant reference (HIPAA S3 / GoliathApp G2).\n\nCarries no long-lived keys. Workers request a short-lived, task-scoped grant\nthrough ``POST /v1/workers/storage/credentials`` for the task's UUID keys only.",
+                "properties": {
+                  "allowedObjectKeys": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional closed allow-list of task UUID object keys.",
+                    "title": "Allowedobjectkeys"
+                  },
+                  "auditRequired": {
+                    "default": true,
+                    "description": "Report every transfer to POST /v1/workers/storage/audit.",
+                    "title": "Auditrequired",
+                    "type": "boolean"
+                  },
+                  "authMode": {
+                    "const": "credential_ref",
+                    "default": "credential_ref",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  },
+                  "storageEndpointName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "GoliathApp cfg.storage_endpoint name bound to the leased task.",
+                    "title": "Storageendpointname"
+                  },
+                  "storageLocationRef": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "omics/StorageLocation location_code (HIPAA S1).",
+                    "title": "Storagelocationref"
+                  }
+                },
+                "title": "CredentialRefCredentials",
                 "type": "object"
               },
               "EncryptedFileCredentials": {
@@ -33687,6 +34001,7 @@
                     "discriminator": {
                       "mapping": {
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials",
                         "explicit_keys": "#/$defs/S3ExplicitKeysCredentials",
                         "instance_profile": "#/$defs/S3InstanceProfileCredentials"
@@ -33699,6 +34014,9 @@
                       },
                       {
                         "$ref": "#/$defs/S3InstanceProfileCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -34706,7 +35024,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "acefa8c7608737aae713780944e285eb10375b0cd5a9442de34b82ec518a507f",
+          "content_hash": "ef1ee3616dc04dc9f61b53b2a37637d5570d82f82f48a9aedf24082844de3e70",
           "schema_id": "goliath.actions/omics/sample.download_nanopore_reads/input/1",
           "schema_json": {
             "$defs": {
@@ -34931,6 +35249,7 @@
                         "account_key": "#/$defs/AzureAccountKeyCredentials",
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
                         "connection_string": "#/$defs/AzureConnectionStringCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "default_credential": "#/$defs/AzureDefaultCredentialCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials"
                       },
@@ -34945,6 +35264,9 @@
                       },
                       {
                         "$ref": "#/$defs/AzureDefaultCredentialCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -35073,6 +35395,104 @@
                   "secretName"
                 ],
                 "title": "AzureKeyVaultCredentials",
+                "type": "object"
+              },
+              "CredentialRefCredentials": {
+                "additionalProperties": false,
+                "description": "Platform-brokered short-lived storage grant reference (HIPAA S3 / GoliathApp G2).\n\nCarries no long-lived keys. Workers request a short-lived, task-scoped grant\nthrough ``POST /v1/workers/storage/credentials`` for the task's UUID keys only.",
+                "properties": {
+                  "allowedObjectKeys": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional closed allow-list of task UUID object keys.",
+                    "title": "Allowedobjectkeys"
+                  },
+                  "auditRequired": {
+                    "default": true,
+                    "description": "Report every transfer to POST /v1/workers/storage/audit.",
+                    "title": "Auditrequired",
+                    "type": "boolean"
+                  },
+                  "authMode": {
+                    "const": "credential_ref",
+                    "default": "credential_ref",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  },
+                  "storageEndpointName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "GoliathApp cfg.storage_endpoint name bound to the leased task.",
+                    "title": "Storageendpointname"
+                  },
+                  "storageLocationRef": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "omics/StorageLocation location_code (HIPAA S1).",
+                    "title": "Storagelocationref"
+                  }
+                },
+                "title": "CredentialRefCredentials",
                 "type": "object"
               },
               "EncryptedFileCredentials": {
@@ -35361,6 +35781,7 @@
                     "discriminator": {
                       "mapping": {
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials",
                         "explicit_keys": "#/$defs/S3ExplicitKeysCredentials",
                         "instance_profile": "#/$defs/S3InstanceProfileCredentials"
@@ -35373,6 +35794,9 @@
                       },
                       {
                         "$ref": "#/$defs/S3InstanceProfileCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -66417,48 +66841,10 @@
           "schema_version": "2"
         },
         "output": {
-          "content_hash": "aa79a02def4e674bd0a629385c3f0dcc2b86a9748a7f8d8b8a1f1dc42d928bdb",
+          "content_hash": "554b00cbf2444e0fd63dd2579ba21ab78565e1e5278e9f12064f93ac0caa014e",
           "schema_id": "goliath.actions/omics/validation.plan_iterations/output/2",
           "schema_json": {
             "$defs": {
-              "AlignmentQcRef": {
-                "additionalProperties": false,
-                "description": "Alignment QC JSON artifact and pass/fail gate.",
-                "properties": {
-                  "$type": {
-                    "const": "AlignmentQcRef",
-                    "default": "AlignmentQcRef",
-                    "title": "$Type",
-                    "type": "string"
-                  },
-                  "guardrails": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/QcGuardrailsSummary"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
-                  },
-                  "overallPass": {
-                    "title": "Overallpass",
-                    "type": "boolean"
-                  },
-                  "qcPath": {
-                    "maxLength": 4096,
-                    "title": "Qcpath",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "qcPath",
-                  "overallPass"
-                ],
-                "title": "AlignmentQcRef",
-                "type": "object"
-              },
               "CentroidGroupScope": {
                 "additionalProperties": false,
                 "description": "Per-group centroid wire payload for one MC iteration (workflow FOREACH item).",
@@ -66614,79 +67000,6 @@
                   "diseaseGroup"
                 ],
                 "title": "ComparisonSpecRef",
-                "type": "object"
-              },
-              "ExtractionQcRef": {
-                "additionalProperties": false,
-                "description": "Post-extraction QC JSON artifact and pass/fail gate.",
-                "properties": {
-                  "$type": {
-                    "const": "ExtractionQcRef",
-                    "default": "ExtractionQcRef",
-                    "title": "$Type",
-                    "type": "string"
-                  },
-                  "guardrails": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/QcGuardrailsSummary"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
-                  },
-                  "overallPass": {
-                    "title": "Overallpass",
-                    "type": "boolean"
-                  },
-                  "qcPath": {
-                    "maxLength": 4096,
-                    "title": "Qcpath",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "qcPath",
-                  "overallPass"
-                ],
-                "title": "ExtractionQcRef",
-                "type": "object"
-              },
-              "FragmentomicsRef": {
-                "additionalProperties": false,
-                "description": "cfDNA fragmentomics run artifacts.",
-                "properties": {
-                  "$type": {
-                    "const": "FragmentomicsRef",
-                    "default": "FragmentomicsRef",
-                    "title": "$Type",
-                    "type": "string"
-                  },
-                  "outputDir": {
-                    "maxLength": 4096,
-                    "title": "Outputdir",
-                    "type": "string"
-                  },
-                  "summaryPath": {
-                    "anyOf": [
-                      {
-                        "maxLength": 4096,
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Summarypath"
-                  }
-                },
-                "required": [
-                  "outputDir"
-                ],
-                "title": "FragmentomicsRef",
                 "type": "object"
               },
               "McIterationTaskConfig": {
@@ -66892,9 +67205,50 @@
                 "title": "McIterationTaskConfig",
                 "type": "object"
               },
-              "MethylGroup": {
+              "MethylGroupSampleRef": {
                 "additionalProperties": false,
-                "description": "Cohort of samples (static project group or MC train/val draw).",
+                "description": "Shallow sample handle for planned cohort draws (keeps action schemas within G5 depth cap).",
+                "properties": {
+                  "$type": {
+                    "const": "MethylSampleRef",
+                    "default": "MethylSampleRef",
+                    "title": "$Type",
+                    "type": "string"
+                  },
+                  "sampleDir": {
+                    "maxLength": 4096,
+                    "title": "Sampledir",
+                    "type": "string"
+                  },
+                  "sampleId": {
+                    "maxLength": 256,
+                    "title": "Sampleid",
+                    "type": "string"
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Status"
+                  }
+                },
+                "required": [
+                  "sampleId",
+                  "sampleDir"
+                ],
+                "title": "MethylGroupSampleRef",
+                "type": "object"
+              },
+              "PlannedMethylGroup": {
+                "additionalProperties": false,
+                "description": "Cohort group inside ValidationPlannedIteration with shallow sample refs (G5 depth <= 16).",
                 "properties": {
                   "$type": {
                     "const": "MethylGroup",
@@ -66967,7 +67321,7 @@
                     "anyOf": [
                       {
                         "items": {
-                          "$ref": "#/$defs/MethylSampleRef"
+                          "$ref": "#/$defs/MethylGroupSampleRef"
                         },
                         "type": "array"
                       },
@@ -67021,444 +67375,7 @@
                 "required": [
                   "label"
                 ],
-                "title": "MethylGroup",
-                "type": "object"
-              },
-              "MethylSampleRef": {
-                "additionalProperties": false,
-                "description": "Sample lifecycle handle; fields accumulate through sample prep.",
-                "properties": {
-                  "$type": {
-                    "const": "MethylSampleRef",
-                    "default": "MethylSampleRef",
-                    "title": "$Type",
-                    "type": "string"
-                  },
-                  "alignmentQc": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/AlignmentQcRef"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
-                  },
-                  "bamPath": {
-                    "anyOf": [
-                      {
-                        "maxLength": 4096,
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Bampath"
-                  },
-                  "extractionQc": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/ExtractionQcRef"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
-                  },
-                  "fastqFiles": {
-                    "anyOf": [
-                      {
-                        "items": {
-                          "maxLength": 4096,
-                          "type": "string"
-                        },
-                        "type": "array"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Fastqfiles"
-                  },
-                  "fragmentomics": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/FragmentomicsRef"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
-                  },
-                  "h5Archive": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/SampleArchiveSummary"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
-                  },
-                  "methylation": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/MethylationMatrixRef"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
-                  },
-                  "metricsJson": {
-                    "anyOf": [
-                      {
-                        "maxLength": 4096,
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Metricsjson"
-                  },
-                  "sampleDir": {
-                    "maxLength": 4096,
-                    "title": "Sampledir",
-                    "type": "string"
-                  },
-                  "sampleId": {
-                    "maxLength": 256,
-                    "title": "Sampleid",
-                    "type": "string"
-                  },
-                  "status": {
-                    "anyOf": [
-                      {
-                        "maxLength": 64,
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Status"
-                  }
-                },
-                "required": [
-                  "sampleId",
-                  "sampleDir"
-                ],
-                "title": "MethylSampleRef",
-                "type": "object"
-              },
-              "MethylationMatrixRef": {
-                "additionalProperties": false,
-                "description": "Post-extract per-chromosome HDF5 methylation matrices on disk.",
-                "properties": {
-                  "$type": {
-                    "const": "MethylationMatrixRef",
-                    "default": "MethylationMatrixRef",
-                    "title": "$Type",
-                    "type": "string"
-                  },
-                  "chromosomes": {
-                    "items": {
-                      "maxLength": 64,
-                      "type": "string"
-                    },
-                    "title": "Chromosomes",
-                    "type": "array"
-                  },
-                  "contexts": {
-                    "items": {
-                      "maxLength": 64,
-                      "type": "string"
-                    },
-                    "title": "Contexts",
-                    "type": "array"
-                  },
-                  "h5Files": {
-                    "anyOf": [
-                      {
-                        "items": {
-                          "maxLength": 4096,
-                          "type": "string"
-                        },
-                        "type": "array"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "H5Files"
-                  },
-                  "h5Pattern": {
-                    "default": "{chr}-{ctx}.h5",
-                    "maxLength": 256,
-                    "title": "H5Pattern",
-                    "type": "string"
-                  },
-                  "sampleDir": {
-                    "maxLength": 4096,
-                    "title": "Sampledir",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "sampleDir"
-                ],
-                "title": "MethylationMatrixRef",
-                "type": "object"
-              },
-              "QcGuardrailsSummary": {
-                "additionalProperties": false,
-                "properties": {
-                  "overall_pass": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Overall Pass"
-                  },
-                  "qc_history": {
-                    "anyOf": [
-                      {
-                        "items": {
-                          "$ref": "#/$defs/QcHistorySummary"
-                        },
-                        "type": "array"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Qc History"
-                  },
-                  "screening": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/QcScreeningSummary"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null
-                  }
-                },
-                "title": "QcGuardrailsSummary",
-                "type": "object"
-              },
-              "QcHistorySummary": {
-                "additionalProperties": false,
-                "properties": {
-                  "attempt": {
-                    "default": 1,
-                    "title": "Attempt",
-                    "type": "integer"
-                  },
-                  "disposition": {
-                    "anyOf": [
-                      {
-                        "maxLength": 64,
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Disposition"
-                  },
-                  "overall_pass": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Overall Pass"
-                  },
-                  "reason": {
-                    "default": "",
-                    "maxLength": 256,
-                    "title": "Reason",
-                    "type": "string"
-                  }
-                },
-                "title": "QcHistorySummary",
-                "type": "object"
-              },
-              "QcScreeningSummary": {
-                "additionalProperties": false,
-                "properties": {
-                  "disposition": {
-                    "anyOf": [
-                      {
-                        "maxLength": 64,
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Disposition"
-                  },
-                  "message": {
-                    "anyOf": [
-                      {
-                        "maxLength": 256,
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Message"
-                  },
-                  "trim_front1": {
-                    "default": 0,
-                    "title": "Trim Front1",
-                    "type": "integer"
-                  },
-                  "trim_front2": {
-                    "default": 0,
-                    "title": "Trim Front2",
-                    "type": "integer"
-                  },
-                  "trim_tail1": {
-                    "default": 0,
-                    "title": "Trim Tail1",
-                    "type": "integer"
-                  },
-                  "trim_tail2": {
-                    "default": 0,
-                    "title": "Trim Tail2",
-                    "type": "integer"
-                  }
-                },
-                "title": "QcScreeningSummary",
-                "type": "object"
-              },
-              "SampleArchiveSummary": {
-                "additionalProperties": false,
-                "properties": {
-                  "archiveMode": {
-                    "anyOf": [
-                      {
-                        "enum": [
-                          "full",
-                          "qc_only",
-                          "none"
-                        ],
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Archivemode"
-                  },
-                  "archiveSkipped": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Archiveskipped"
-                  },
-                  "missingConfiguration": {
-                    "items": {
-                      "maxLength": 256,
-                      "type": "string"
-                    },
-                    "title": "Missingconfiguration",
-                    "type": "array"
-                  },
-                  "remotePrefix": {
-                    "anyOf": [
-                      {
-                        "maxLength": 4096,
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Remoteprefix"
-                  },
-                  "sampleArchived": {
-                    "anyOf": [
-                      {
-                        "type": "boolean"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Samplearchived"
-                  },
-                  "skipReason": {
-                    "anyOf": [
-                      {
-                        "maxLength": 64,
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "default": null,
-                    "title": "Skipreason"
-                  },
-                  "skippedFiles": {
-                    "items": {
-                      "maxLength": 4096,
-                      "type": "string"
-                    },
-                    "title": "Skippedfiles",
-                    "type": "array"
-                  },
-                  "uploadedFiles": {
-                    "items": {
-                      "maxLength": 4096,
-                      "type": "string"
-                    },
-                    "title": "Uploadedfiles",
-                    "type": "array"
-                  }
-                },
-                "title": "SampleArchiveSummary",
+                "title": "PlannedMethylGroup",
                 "type": "object"
               },
               "ValidationPlannedIteration": {
@@ -67526,7 +67443,7 @@
                   },
                   "groups": {
                     "items": {
-                      "$ref": "#/$defs/MethylGroup"
+                      "$ref": "#/$defs/PlannedMethylGroup"
                     },
                     "title": "Groups",
                     "type": "array"
@@ -72710,7 +72627,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "c6f08b9e761214dd0a9cd1b341e99e272b906b1286850bf16280f061be4294cc",
+          "content_hash": "18725a7a4e1893dfa4ee522c9787d63e6c7d1dfefd6e6bfcb25fba2b85a0bec3",
           "schema_id": "goliath.actions/engine/workflow.fs_stat/output/1",
           "schema_json": {
             "additionalProperties": false,
@@ -72718,6 +72635,7 @@
               "detail": {
                 "anyOf": [
                   {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   {

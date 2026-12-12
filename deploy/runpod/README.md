@@ -176,21 +176,17 @@ Set plain values in the template. Reference RunPod secrets as `{{ RUNPOD_SECRET_
 | `GOLIATH_ENV` | `goliath-test` |
 | `GOLIATH_GITHUB_REPO` | `Goliath-Research/GoliathOmics` |
 | `CLUSTER_KEY` | `goliath` |
+| `GOLIATH_SHARED_STORAGE_LOCATION_REF` | `goliath-b2-new-data` (`omics/StorageLocation` Meta code; HIPAA S1/S3) |
+| `GOLIATH_LONGTERM_STORAGE_LOCATION_REF` | `goliath-qnap-longterm` (`omics/StorageLocation` Meta code; HIPAA S1/S3) |
 | `B2_BUCKET` | `goliath-omics` (new data; S3 protocol) |
 | `B2_ENDPOINT` | `https://s3.us-east-005.backblazeb2.com` |
 | `LONGTERM_BUCKET` | `goliath-omics` (long-term storage; S3 protocol) |
 | `LONGTERM_ENDPOINT` | `https://s3.us-east-1.myqnapcloud.io` |
 | `LONGTERM_HOST` | `s3.us-east-1.myqnapcloud.io` |
 | `LONGTERM_SHARE` | `goliath-omics` |
-| `CURSOR_API_KEY` | `{{ RUNPOD_SECRET_CURSOR_API_KEY }}` |
-| `GOLIATH_WORKER_TOKEN` | `{{ RUNPOD_SECRET_GOLIATH_WORKER_TOKEN }}` |
-| `B2_ACCESS_KEY_ID` | `{{ RUNPOD_SECRET_B2_ACCESS_KEY_ID }}` |
-| `B2_SECRET_ACCESS_KEY` | `{{ RUNPOD_SECRET_B2_SECRET_ACCESS_KEY }}` |
-| `LONGTERM_ACCESS_KEY_ID` | `{{ RUNPOD_SECRET_LONGTERM_ACCESS_KEY_ID }}` |
-| `LONGTERM_SECRET_ACCESS_KEY` | `{{ RUNPOD_SECRET_LONGTERM_SECRET_ACCESS_KEY }}` |
-| `GH_TOKEN` | `{{ RUNPOD_SECRET_GH_TOKEN }}` (Contents read on `GOLIATH_GITHUB_REPO`. Required on every boot to fetch the bootstrap, to fetch the start script onto a fresh volume, and to download the release bundle when `/work/goliath/current` is missing) |
+| `NGC_API_KEY` | `{{ RUNPOD_SECRET_NGC_API_KEY }}` (Parabricks image pull only) |
 
-`B2_*` is the new-data store and `LONGTERM_*` is the long-term store. Both speak S3. The pod keeps those names. Bucket and endpoint land in the per-node `worker.env`. Access keys land only in local `secrets.env` mode `0600`. The start script does not copy either store into `AWS_*` or `GOLIATH_LONGTERM_*`. A tool that needs `AWS_ACCESS_KEY_ID` for one call takes it from the store that call uses, inside that process.
+Long-lived storage keys (`B2_ACCESS_KEY_ID`, `B2_SECRET_ACCESS_KEY`, `LONGTERM_ACCESS_KEY_ID`, `LONGTERM_SECRET_ACCESS_KEY`), `GH_TOKEN`, and `CURSOR_API_KEY` are **not** placed in the worker template, `worker.env`, or `secrets.env` (HIPAA S3). `B2_*` and `LONGTERM_*` non-secret bucket/endpoint settings and `GOLIATH_*_STORAGE_LOCATION_REF` land in the per-node `worker.env`. Workers request short-lived, task-scoped credentials per transfer through the GoliathApp gateway (`POST /v1/workers/storage/credentials`, G2/S3) and hold them in memory only for the duration of the transfer. The start script never persists storage access keys into `secrets.env`, `worker.env`, `AWS_*`, or `GOLIATH_LONGTERM_*`.
 
 Workers do not use the database. The gateway holds the database password, and wakes reach the worker through the gateway: with `GOLIATH_DUAL_ACTIVATION=1` (the default) the adapter sets `WORKER_WAKE_HTTP=1`, so the worker long-polls `POST /v1/workers/wakes/wait`. The adapter sets no database host, name or user, and a database password in the template no longer turns on database access. `GOLIATH_WORKER_NEEDS_DATABASE=1` remains an explicit operator opt-in; it then needs `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER` and `NEON_TEST_PASSWORD` set in the template.
 
