@@ -1,15 +1,15 @@
 # HIPAA implementation status
 
 This page tracks the [HIPAA compliance plan](hipaa-compliance-plan.md) against the code. It was updated
-for Phase C completion (2026-12-12 UTC) on top of GoliathOmics `main` (`984c278`), pinning GoliathApp `9d57a03` (upstream GoliathApp `main` at `0a38c04` still lacks live G1 write/read encryption). Update it in the same pull request that lands an item.
+for Phase D completion (2026-12-12 UTC) on top of GoliathOmics `main` (`5cc6575`), pinning GoliathApp `9d57a03` (upstream GoliathApp `main` at `0a38c04` still lacks live G1 write/read encryption). Update it in the same pull request that lands an item.
 
 **Done** means the item's goal is met in code on `main`. **Partial** means part of it is in place; the gap is
 named. **Missing** means no implementation was found.
 
 !!! warning "Summary"
-    Phase 0 (V1, V2, O0), **Phase A (O2, O4, S2, O1, O3, O6)**, **Phase B (O21, O22, O5, O24, O13, O12, O23)**, and **Phase C (O10, O7, O14, O8, O9, O15, O11 history clean-up)** are implemented in GoliathOmics (pinning GoliathApp `9d57a03`, contract `1.1.0`).
+    Phase 0 (V1, V2, O0), **Phase A (O2, O4, S2, O1, O3, O6)**, **Phase B (O21, O22, O5, O24, O13, O12, O23)**, **Phase C (O10, O7, O14, O8, O9, O15, O11 history clean-up)**, and **Phase D (O16, O17)** are implemented in GoliathOmics (pinning GoliathApp `9d57a03`, contract `1.1.0`).
     G1 (`restricted` Meta field live write/read encryption) is still missing at pinned GoliathApp `9d57a03`, so O11's field-encryption promotion waits for G1 while history clean-up and authorized tombstone purge are complete.
-    Omics-specific Phases D–G (including external storage S1–S10) and formal testing/organizational sign-off remain incomplete or in draft. GoliathOmics is **not** ready for identifiable patient data. Use de-identified, synthetic (`TST-*`), or non-human bacterial data only.
+    Omics-specific Phases E–G (including external storage S1–S10) and formal testing/organizational sign-off remain incomplete or in draft. GoliathOmics is **not** ready for identifiable patient data. Use de-identified, synthetic (`TST-*`), or non-human bacterial data only.
 
 ## Phase 0 — verify and pin
 
@@ -59,8 +59,8 @@ named. **Missing** means no implementation was found.
 
 | Item | Status | Evidence and gap |
 | --- | --- | --- |
-| O16 On-prem worker profile | Missing | — |
-| O17 Remote-admin sessions | Missing | — |
+| O16 On-prem worker profile | Done | `deploy/targets/target.schema.json` (`deployment_kind: "on_prem"`, `onPremPolicy`, `provider: "on_prem"`), `deploy/targets/partner-onprem.example.json`, `scripts/deploy_target.sh` (`validate_on_prem_profile`), `scripts/provision_worker_node.sh` (`--profile on_prem`), `packages/methyldomain/methyl_domain/egress_policy.py` (`validate_on_prem_worker_startup`), `packages/methyldomain/methyl_domain/release_verify.py` (SHA-256 + CycloneDX SBOM verification before install), `workers/methyl_worker/client.py`, `workers/methyl_worker/__main__.py`, and [On-prem worker profile](../deploy-targets.md#on-prem-worker-profile-hipaa-o16). Refuses RunPod/Goliath storage secrets, keepalive/Jupyter/`sshd`, plaintext HTTP, IP-bind opt-out, unverified releases, and disabled/`report_only` O9 egress enforcement. Covered by `scripts/test_deploy_target.sh` and `workers/tests/test_onprem_profile.py`. |
+| O17 Remote-admin sessions | Done | `database/schema/30_omics_remote_admin_session.sql` (symlinked at `workflow_engine/sql_pg/omics_remote_admin_session.sql`): seeds `partner_site_admin` role, registers Meta class `omics/RemoteAdminSession` (`AuditReads = true`, `site_id` relation to `omics/Institution`, typed `scope` enum) with `ImplKind = 'sql'` methods `Request` (`RequiresStepUp = true`), `Approve` (partner role only, no self-approval), `Close`, `Review` (no self-review), and `ExpireDue` (expired/closed sessions cannot be resumed), plus append-only M8 ledger `omics_clinical.remote_admin_session_event`, `partner_storage_read_allowed = false` CHECK constraint, and [Least-privilege remote administration](../deploy-targets.md#least-privilege-remote-administration-hipaa-o17). Covered by `tests/test_omics_remote_admin_session.py`. |
 | OD16 RunPod IP-bind opt-out | Documented | [Worker IP binding](../deploy-targets.md#worker-ip-binding-w18) describes the audited, step-up-protected opt-out for the `goliath` pool. Whether the opt-out is recorded on a given database is an operator step and is not checked here. |
 | S1–S10 External storage workstream | Missing | No storage inventory Meta, brokered access, client-side encryption, provider log ingestion, reconciliation, content scan or retention jobs. The Omics worker does not report to `portal.storage_access_audit`. |
 | O19 Erasure | Missing | — |
