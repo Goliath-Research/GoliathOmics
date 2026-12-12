@@ -63,6 +63,28 @@ def _load_json(path: Path) -> Dict[str, Any]:
     return data
 
 
+ALLOWED_PG_SSLMODES = frozenset({"verify-full", "verify-ca"})
+DEFAULT_CA_BUNDLE = Path("/etc/ssl/certs/ca-certificates.crt")
+
+
+def resolve_pg_sslmode(raw: Optional[str] = None) -> str:
+    mode = (os.environ.get("PGSSLMODE", "") if raw is None else raw).strip().lower() or "verify-full"
+    if mode not in ALLOWED_PG_SSLMODES:
+        raise ValueError(
+            f"Refusing weak or unsupported PGSSLMODE={mode!r}; must be 'verify-full' or 'verify-ca'"
+        )
+    return mode
+
+
+def resolve_pg_sslrootcert(raw: Optional[str] = None) -> Optional[str]:
+    cert = (os.environ.get("PGSSLROOTCERT", "") if raw is None else raw).strip()
+    if cert:
+        return cert
+    if DEFAULT_CA_BUNDLE.is_file():
+        return str(DEFAULT_CA_BUNDLE)
+    return None
+
+
 def _pg_connect():
     import psycopg
 
@@ -71,11 +93,16 @@ def _pg_connect():
     password = os.environ.get("PGPASSWORD") or os.environ.get("POSTGRES_PASSWORD")
     dbname = os.environ.get("PGDATABASE") or os.environ.get("POSTGRES_DB") or "postgres"
     port = os.environ.get("PGPORT") or os.environ.get("POSTGRES_PORT") or "5432"
-    sslmode = os.environ.get("PGSSLMODE") or "require"
+    try:
+        sslmode = resolve_pg_sslmode()
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
     if not host or not user:
         raise SystemExit("Set PGHOST/PGUSER (or POSTGRES_HOST/POSTGRES_USER) for --backend postgres")
-    # Trust / peer / local dev clusters may use no password (omit kwarg so psycopg does not send one).
-    kwargs = dict(host=host, port=port, dbname=dbname, user=user, sslmode=sslmode or "prefer")
+    kwargs: Dict[str, Any] = dict(host=host, port=port, dbname=dbname, user=user, sslmode=sslmode)
+    sslrootcert = resolve_pg_sslrootcert()
+    if sslrootcert:
+        kwargs["sslrootcert"] = sslrootcert
     if password:
         kwargs["password"] = password
     return psycopg.connect(**kwargs)

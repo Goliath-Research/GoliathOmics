@@ -24,7 +24,17 @@ source "$SCRIPT_DIR/domain_schema_order.sh"
 export PGPORT="${PGPORT:-5432}"
 : "${PGDATABASE:?Set PGDATABASE (libpq database name)}"
 : "${PGUSER:?Set PGUSER (libpq user)}"
-export PGSSLMODE="${PGSSLMODE:-prefer}"
+export PGSSLMODE="${PGSSLMODE:-verify-full}"
+case "$PGSSLMODE" in
+  verify-full|verify-ca) ;;
+  *)
+    echo "Refusing weak or unsupported PGSSLMODE=${PGSSLMODE}; must be verify-full or verify-ca." >&2
+    exit 1
+    ;;
+esac
+if [[ -z "${PGSSLROOTCERT:-}" && -f /etc/ssl/certs/ca-certificates.crt ]]; then
+  export PGSSLROOTCERT="/etc/ssl/certs/ca-certificates.crt"
+fi
 
 if [[ -z "${PGPASSWORD:-}" && -z "${PGPASSFILE:-}" ]]; then
   echo "Set PGPASSWORD or PGPASSFILE for database authentication." >&2

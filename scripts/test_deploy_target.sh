@@ -406,7 +406,7 @@ cat >"$all_fixture" <<'EOF'
     "dbname": "neondb",
     "user": "neondb_owner",
     "password": "secret:NEON_TEST_PASSWORD",
-    "sslmode": "require",
+    "sslmode": "verify-full",
     "channel_binding": "require"
   },
   "schema": {"apply": "none"},
@@ -489,7 +489,7 @@ cat >"$ssh_fixture" <<'EOF'
     "dbname": "neondb",
     "user": "neondb_owner",
     "password": "secret:NEON_TEST_PASSWORD",
-    "sslmode": "require",
+    "sslmode": "verify-full",
     "channel_binding": "require"
   },
   "schema": {"apply": "none"},

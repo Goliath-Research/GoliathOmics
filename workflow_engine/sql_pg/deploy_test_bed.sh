@@ -34,7 +34,17 @@ if [[ -z "${PGHOST:-}" ]]; then
 fi
 export PGPORT="${PGPORT:-${POSTGRES_PORT:-5432}}"
 export PGDATABASE="${PGDATABASE:-${POSTGRES_DB:-goliath}}"
-export PGSSLMODE="${PGSSLMODE:-${POSTGRES_SSLMODE:-require}}"
+export PGSSLMODE="${PGSSLMODE:-${POSTGRES_SSLMODE:-verify-full}}"
+case "$PGSSLMODE" in
+  verify-full|verify-ca) ;;
+  *)
+    echo "Refusing weak or unsupported PGSSLMODE=${PGSSLMODE}; must be verify-full or verify-ca." >&2
+    exit 1
+    ;;
+esac
+if [[ -z "${PGSSLROOTCERT:-}" && -f /etc/ssl/certs/ca-certificates.crt ]]; then
+  export PGSSLROOTCERT="/etc/ssl/certs/ca-certificates.crt"
+fi
 if [[ -z "${PGUSER:-}" ]]; then
   export PGUSER="${POSTGRES_USER:-}"
 fi

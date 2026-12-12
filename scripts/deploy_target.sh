@@ -179,6 +179,17 @@ WORKER_RETIRED_ENV_KEYS="WORKER_WAKE_POSTGRES WORKER_WAKE_PG_DSN GOLIATH_WORKER_
 [[ -n "$GOLIATH_ENV" && "$GOLIATH_ENV" != "null" ]] || die "rollouts_environment is required"
 info "target=${TARGET} component=${COMPONENT} rollouts_environment=${GOLIATH_ENV}"
 
+validate_db_sslmode() {
+  local mode="$1"
+  case "$mode" in
+    verify-full|verify-ca) ;;
+    *)
+      die "database.sslmode must be verify-full or verify-ca (refusing weak/unsupported mode: ${mode})"
+      ;;
+  esac
+}
+validate_db_sslmode "$(jq_get '.database.sslmode // "verify-full"')"
+
 secret_names() {
   jq -r '
     [.. | strings | select(startswith("secret:"))] | unique | .[]
@@ -415,6 +426,7 @@ db_port="$(jq_get '.database.port // 5432')"
 db_name="$(jq_get '.database.dbname')"
 db_user="$(jq_get '.database.user')"
 db_ssl="$(jq_get '.database.sslmode // "verify-full"')"
+validate_db_sslmode "$db_ssl"
 db_sslrootcert="$(jq_get '.database.sslrootcert // empty')"
 if [[ "$db_sslrootcert" == "null" ]]; then
   db_sslrootcert=""

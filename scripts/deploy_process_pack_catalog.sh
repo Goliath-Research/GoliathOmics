@@ -51,7 +51,17 @@ deploy_postgres() {
   export PGDATABASE="${PGDATABASE:-${POSTGRES_DB:-postgres}}"
   export PGUSER="${PGUSER:-${POSTGRES_USER:-}}"
   export PGPASSWORD="${PGPASSWORD:-${POSTGRES_PASSWORD:-}}"
-  export PGSSLMODE="${PGSSLMODE:-require}"
+  export PGSSLMODE="${PGSSLMODE:-verify-full}"
+  case "$PGSSLMODE" in
+    verify-full|verify-ca) ;;
+    *)
+      echo "Refusing weak or unsupported PGSSLMODE=${PGSSLMODE}; must be verify-full or verify-ca." >&2
+      exit 1
+      ;;
+  esac
+  if [[ -z "${PGSSLROOTCERT:-}" && -f /etc/ssl/certs/ca-certificates.crt ]]; then
+    export PGSSLROOTCERT="/etc/ssl/certs/ca-certificates.crt"
+  fi
   if [[ -z "${PGHOST}" || -z "${PGUSER}" || -z "${PGPASSWORD}" ]]; then
     echo "Set PGHOST/PGUSER/PGPASSWORD (or POSTGRES_*)" >&2
     exit 1

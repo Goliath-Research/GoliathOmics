@@ -155,7 +155,13 @@
           "$ref": "#/definitions/secretRef"
         },
         "sslmode": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "verify-full",
+            "verify-ca"
+          ],
+          "default": "verify-full",
+          "description": "libpq TLS mode. Must verify the server certificate (verify-full or verify-ca)."
         },
         "sslrootcert": {
           "type": "string",
