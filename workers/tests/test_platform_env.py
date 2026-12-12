@@ -2,12 +2,22 @@
 
 from __future__ import annotations
 
+import pytest
+
 from methyl_worker.platform_env import (
     resolve_api_base,
     resolve_arc_env_path,
     resolve_database_url_override,
     resolve_work_root,
 )
+
+
+def test_resolve_api_base_defaults_to_https(monkeypatch) -> None:
+    monkeypatch.delenv("WORKER_API_BASE", raising=False)
+    monkeypatch.delenv("GOLIATH_API_BASE", raising=False)
+    monkeypatch.delenv("METHYL_API_BASE", raising=False)
+    monkeypatch.delenv("GOLIATH_ALLOW_INSECURE_LOOPBACK_API", raising=False)
+    assert resolve_api_base() == "https://localhost:8080/v1"
 
 
 def test_resolve_api_base_prefers_goliath(monkeypatch) -> None:
@@ -20,8 +30,29 @@ def test_resolve_api_base_prefers_goliath(monkeypatch) -> None:
 def test_resolve_api_base_legacy_methyl(monkeypatch) -> None:
     monkeypatch.delenv("WORKER_API_BASE", raising=False)
     monkeypatch.delenv("GOLIATH_API_BASE", raising=False)
-    monkeypatch.setenv("METHYL_API_BASE", "http://legacy/v1")
-    assert resolve_api_base() == "http://legacy/v1"
+    monkeypatch.setenv("METHYL_API_BASE", "https://legacy/v1")
+    assert resolve_api_base() == "https://legacy/v1"
+
+
+def test_resolve_api_base_refuses_http_non_loopback_and_unopted_loopback(monkeypatch) -> None:
+    monkeypatch.delenv("WORKER_API_BASE", raising=False)
+    monkeypatch.delenv("METHYL_API_BASE", raising=False)
+    monkeypatch.delenv("GOLIATH_ALLOW_INSECURE_LOOPBACK_API", raising=False)
+
+    monkeypatch.setenv("GOLIATH_API_BASE", "http://gw.example/v1")
+    with pytest.raises(ValueError, match="Refusing non-HTTPS"):
+        resolve_api_base()
+
+    monkeypatch.setenv("GOLIATH_API_BASE", "http://127.0.0.1:8080/v1")
+    with pytest.raises(ValueError, match="GOLIATH_ALLOW_INSECURE_LOOPBACK_API=1"):
+        resolve_api_base()
+
+    monkeypatch.setenv("GOLIATH_ALLOW_INSECURE_LOOPBACK_API", "1")
+    assert resolve_api_base() == "http://127.0.0.1:8080/v1"
+
+    monkeypatch.setenv("GOLIATH_API_BASE", "http://gw.example/v1")
+    with pytest.raises(ValueError, match="Refusing non-HTTPS"):
+        resolve_api_base()
 
 
 def test_resolve_database_url_override(monkeypatch) -> None:

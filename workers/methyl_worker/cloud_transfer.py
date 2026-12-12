@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, List, Mapping, Optional, Sequence, Tuple
 
+from methyl_domain.platform_storage import normalize_s3_endpoint_url, validate_tls_endpoint_url
 from methyl_domain.storage_secrets import resolve_secret_payload
 from methyl_domain.storage_transfer_config import (
     StorageTransferStepConfig,
@@ -85,12 +86,41 @@ def _botocore_config(settings: TransferSettings):
     return Config(retries=retries)
 
 
+def _resolve_storage_verify(ca_bundle: str | Path | None = None) -> bool | str:
+    """Return boto3/Azure TLS verification setting (never False)."""
+    raw = str(ca_bundle).strip() if ca_bundle is not None else os.environ.get("GOLIATH_STORAGE_CA_BUNDLE", "").strip()
+    if not raw:
+        return True
+    path = Path(raw)
+    if not path.is_file():
+        raise ValueError(f"Storage CA bundle file not found: {raw!r}")
+    return str(path)
+
+
+def _validate_azure_connection_string_tls(connection_string: str) -> None:
+    parts: dict[str, str] = {}
+    for segment in connection_string.split(";"):
+        if "=" not in segment:
+            continue
+        key, val = segment.split("=", 1)
+        parts[key.strip().lower()] = val.strip()
+    proto = parts.get("defaultendpointsprotocol", "").lower()
+    if proto and proto != "https":
+        raise ValueError(
+            f"Refusing non-HTTPS Azure storage connection string (DefaultEndpointsProtocol={proto!r})"
+        )
+    blob_endpoint = parts.get("blobendpoint", "")
+    if blob_endpoint:
+        validate_tls_endpoint_url(blob_endpoint, label="Azure Blob endpoint")
+
+
 def build_s3_client(
     *,
     credentials: Mapping[str, Any],
     region: str | None = None,
     endpoint_url: str | None = None,
     settings: TransferSettings | None = None,
+    ca_bundle: str | Path | None = None,
 ):
     try:
         import boto3
@@ -101,9 +131,10 @@ def build_s3_client(
 
     settings = settings or TransferSettings()
     resolved = resolve_secret_payload(dict(credentials))
-    client_kwargs: dict[str, Any] = {"config": _botocore_config(settings)}
+    verify = _resolve_storage_verify(ca_bundle)
+    client_kwargs: dict[str, Any] = {"config": _botocore_config(settings), "verify": verify}
     if endpoint_url:
-        client_kwargs["endpoint_url"] = endpoint_url
+        client_kwargs["endpoint_url"] = normalize_s3_endpoint_url(endpoint_url)
     if region:
         client_kwargs["region_name"] = region
     auth = str(resolved.get("authMode") or "")
@@ -131,6 +162,7 @@ def build_azure_blob_service(
     account: str,
     credentials: Mapping[str, Any],
     settings: TransferSettings | None = None,
+    ca_bundle: str | Path | None = None,
 ):
     try:
         from azure.identity import DefaultAzureCredential
@@ -142,22 +174,30 @@ def build_azure_blob_service(
 
     settings = settings or TransferSettings()
     resolved = resolve_secret_payload(dict(credentials))
+    verify = _resolve_storage_verify(ca_bundle)
     auth = str(resolved.get("authMode") or "")
 
     if auth == "connection_string":
         cs = resolved.get("connectionString")
         if hasattr(cs, "get_secret_value"):
             cs = cs.get_secret_value()
-        return BlobServiceClient.from_connection_string(cs)
+        _validate_azure_connection_string_tls(str(cs))
+        return BlobServiceClient.from_connection_string(cs, connection_verify=verify)
     if auth == "account_key":
         key = resolved.get("accountKey")
         if hasattr(key, "get_secret_value"):
             key = key.get_secret_value()
-        account_url = f"https://{account}.blob.core.windows.net"
-        return BlobServiceClient(account_url, credential=key)
+        account_url = validate_tls_endpoint_url(
+            f"https://{account}.blob.core.windows.net", label="Azure Blob endpoint"
+        )
+        return BlobServiceClient(account_url, credential=key, connection_verify=verify)
     if auth == "default_credential":
-        account_url = f"https://{account}.blob.core.windows.net"
-        return BlobServiceClient(account_url, credential=DefaultAzureCredential())
+        account_url = validate_tls_endpoint_url(
+            f"https://{account}.blob.core.windows.net", label="Azure Blob endpoint"
+        )
+        return BlobServiceClient(
+            account_url, credential=DefaultAzureCredential(), connection_verify=verify
+        )
     raise RuntimeError(f"Unsupported Azure authMode after resolve: {auth!r}")
 
 

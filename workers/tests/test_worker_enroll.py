@@ -35,7 +35,7 @@ class TokenFileTests(unittest.TestCase):
 
 class EnrollClientTests(unittest.TestCase):
     def test_enroll_posts_expected_body(self) -> None:
-        client = WorkflowRestClient("http://gateway/v1", arc_resource_id="")
+        client = WorkflowRestClient("https://gateway/v1", arc_resource_id="")
         with patch.object(
             client,
             "_post_json",
@@ -61,7 +61,7 @@ class EnrollClientTests(unittest.TestCase):
         from io import BytesIO
         from urllib.error import HTTPError
 
-        client = WorkflowRestClient("http://gateway/v1", arc_resource_id="")
+        client = WorkflowRestClient("https://gateway/v1", arc_resource_id="")
         err = HTTPError(
             "http://gateway/v1/workers/enroll",
             403,
@@ -83,12 +83,12 @@ class ApiBasePrecedenceTests(unittest.TestCase):
         with patch.dict(
             os.environ,
             {
-                "WORKER_API_BASE": "http://worker-first/v1",
-                "METHYL_API_BASE": "http://methyl-second/v1",
+                "WORKER_API_BASE": "https://worker-first/v1",
+                "METHYL_API_BASE": "https://methyl-second/v1",
             },
             clear=False,
         ):
-            self.assertEqual(_default_api_base(), "http://worker-first/v1")
+            self.assertEqual(_default_api_base(), "https://worker-first/v1")
 
     def test_falls_back_to_methyl_api_base(self) -> None:
         env = {
@@ -96,9 +96,9 @@ class ApiBasePrecedenceTests(unittest.TestCase):
             for k, v in os.environ.items()
             if k not in ("WORKER_API_BASE", "METHYL_API_BASE")
         }
-        env["METHYL_API_BASE"] = "http://methyl-only/v1"
+        env["METHYL_API_BASE"] = "https://methyl-only/v1"
         with patch.dict(os.environ, env, clear=True):
-            self.assertEqual(_default_api_base(), "http://methyl-only/v1")
+            self.assertEqual(_default_api_base(), "https://methyl-only/v1")
 
 
 class LegacyCliTests(unittest.TestCase):
