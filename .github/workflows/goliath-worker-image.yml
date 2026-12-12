@@ -71,6 +71,19 @@ jobs:
             echo "smoke ok"
           '
 
+      - name: Generate CycloneDX SBOM for worker image
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE_REPO }}:${{ env.IMAGE_TAG }}
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/goliath-worker-${{ env.IMAGE_TAG }}.cdx.json
+
+      - name: Upload worker image SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: goliath-worker-sbom-${{ env.IMAGE_TAG }}
+          path: ${{ runner.temp }}/goliath-worker-${{ env.IMAGE_TAG }}.cdx.json
+
       - name: Login to GHCR
         if: ${{ github.event_name == 'push' || inputs.pushToRegistry }}
         run: |

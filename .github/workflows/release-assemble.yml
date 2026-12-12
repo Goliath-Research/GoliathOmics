@@ -64,11 +64,20 @@ jobs:
           tar -C "${{ runner.temp }}/goliathomics-release" -czf \
             "${{ runner.temp }}/goliathomics-release-${{ inputs.releaseVersion }}.tar.gz" .
 
+      - name: Generate CycloneDX SBOM for assembled bundle
+        uses: anchore/sbom-action@v0
+        with:
+          path: ${{ runner.temp }}/goliathomics-release
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/goliathomics-release-${{ inputs.releaseVersion }}.cdx.json
+
       - name: Upload assembled bundle artifact
         uses: actions/upload-artifact@v4
         with:
           name: goliathomics-release-${{ inputs.releaseVersion }}
-          path: ${{ runner.temp }}/goliathomics-release
+          path: |
+            ${{ runner.temp }}/goliathomics-release
+            ${{ runner.temp }}/goliathomics-release-${{ inputs.releaseVersion }}.cdx.json
 
       - name: Require RunPod worker scripts on the release commit
         run: |
@@ -90,11 +99,12 @@ jobs:
           set -euo pipefail
           TAG="goliathomics-${{ inputs.releaseVersion }}"
           TARBALL="${{ runner.temp }}/goliathomics-release-${{ inputs.releaseVersion }}.tar.gz"
+          SBOM="${{ runner.temp }}/goliathomics-release-${{ inputs.releaseVersion }}.cdx.json"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$TARBALL" --clobber
+            gh release upload "$TAG" "$TARBALL" "$SBOM" --clobber
           else
             gh release create "$TAG" \
               --title "GoliathOmics ${{ inputs.releaseVersion }}" \
               --notes "Assembled MethylPipeline ${{ inputs.methylPipelineVersion }} + GoliathExtractor ${{ inputs.goliathExtractorVersion }} + GoliathAlign ${{ inputs.goliathAlignVersion }} (jammy host)." \
-              "$TARBALL"
+              "$TARBALL" "$SBOM"
           fi
