@@ -16,7 +16,11 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from methyl_domain.coded_ids import validate_storage_object_key
-from methyl_domain.egress_policy import EgressPolicy, to_code_relative_path
+from methyl_domain.egress_policy import (
+    EgressPolicy,
+    to_code_relative_path,
+    validate_on_prem_worker_startup,
+)
 from methyl_domain.platform_storage import validate_tls_endpoint_url
 
 from .platform_env import resolve_api_base, resolve_arc_env_path
@@ -212,7 +216,13 @@ class WorkflowRestClient:
         self.base_url = resolved
         self.timeout_seconds = timeout_seconds
         self.arc_resource_id = arc_resource_id if arc_resource_id is not None else _load_arc_resource_id()
-        self.egress_policy = egress_policy if egress_policy is not None else EgressPolicy.from_env()
+        resolved_policy = egress_policy if egress_policy is not None else EgressPolicy.from_env()
+        validate_on_prem_worker_startup(
+            os.environ,
+            api_base=self.base_url,
+            egress_policy=resolved_policy,
+        )
+        self.egress_policy = resolved_policy
         self._egress_local = threading.local()
         self._worker_id: Optional[int] = None
         self._identity_token: Optional[str] = None

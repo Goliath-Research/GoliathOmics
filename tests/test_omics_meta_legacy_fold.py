@@ -111,6 +111,8 @@ def test_reference_fields_are_relations_and_views_keep_integer_columns(folded_en
         "omics/IntakeBatch.study_id=omics/ref/study:cfg_study_row_id",
         "omics/LabBatch.lab_id=omics/ref/lab:lab_id",
         "omics/Patient.institution_id=omics/ref/institution:institution_id",
+        # Phase D remote-admin session relation (30_*).
+        "omics/RemoteAdminSession.site_id=omics/ref/institution:institution_id",
         "omics/ResultsIntake.disease_id=omics/ref/disease:disease_id",
         "omics/ResultsIntake.study_id=omics/ref/study:cfg_study_row_id",
         "omics/Sample.customer_id=omics/ref/customer:customer_id",
