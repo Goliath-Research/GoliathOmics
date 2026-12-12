@@ -297,6 +297,29 @@ def _settings_from_resolved(resolved_config: Mapping[str, Any] | None) -> Transf
     return TransferSettings.from_config(slice_)
 
 
+ALLOWED_SAMPLE_REJECT_REASONS: frozenset[str] = frozenset(
+    {
+        "qc_failed",
+        "alignment_qc_failed",
+        "alignment_qc_failed_after_retry",
+        "extraction_qc_failed",
+        "nanopore_align_qc_failed",
+        "proteomics_qc_failed",
+        "rna_qc_failed",
+    }
+)
+
+
+def validate_reject_reason(reject_reason: Optional[str]) -> Optional[str]:
+    if reject_reason is None:
+        return None
+    if reject_reason not in ALLOWED_SAMPLE_REJECT_REASONS:
+        raise ValueError(
+            f"reject_reason must be an allowed reason code, got {reject_reason!r}"
+        )
+    return reject_reason
+
+
 def archive_sample(
     *,
     sample_dir: str | Path,
@@ -313,6 +336,7 @@ def archive_sample(
         raise RuntimeError(f"archive mode must be 'full' or 'qc_only', got {mode!r}")
     if mode == "qc_only" and not reject_reason:
         reject_reason = "qc_failed"
+    reject_reason = validate_reject_reason(reject_reason)
 
     sample_path = Path(sample_dir)
     if not sample_path.is_dir():

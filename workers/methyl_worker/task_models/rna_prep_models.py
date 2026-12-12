@@ -11,7 +11,7 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .base import ActionOutputBase
+from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr
 from .sample_prep_models import GuardrailsOutput
 
 
@@ -52,11 +52,11 @@ class KallistoTaskInput(BaseModel):
 
 
 class RnaQuantTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
-    bamPath: Optional[str] = None
-    geneCountsPath: Optional[str] = None
-    abundancePath: Optional[str] = None
-    metricsJson: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
+    bamPath: Optional[BoundedPath] = None
+    geneCountsPath: Optional[BoundedPath] = None
+    abundancePath: Optional[BoundedPath] = None
+    metricsJson: Optional[BoundedPath] = None
 
 
 class RnaQcTaskInput(BaseModel):
@@ -103,10 +103,10 @@ class RegisterExpressionTaskInput(BaseModel):
 
 
 class RegisterExpressionTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
-    expressionH5: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
+    expressionH5: Optional[BoundedPath] = None
     n_genes: int = 0
-    quantMode: Optional[str] = None
+    quantMode: Optional[BoundedCode] = None
 
 
 class RnaDeSelectTaskInput(BaseModel):
@@ -122,12 +122,12 @@ class RnaDeSelectTaskInput(BaseModel):
 
 
 class RnaDeSelectTaskOutput(ActionOutputBase):
-    comparison: Optional[str] = None
-    control_label: Optional[str] = None
-    disease_label: Optional[str] = None
+    comparison: Optional[BoundedStr] = None
+    control_label: Optional[BoundedStr] = None
+    disease_label: Optional[BoundedStr] = None
     n_control: int = 0
     n_disease: int = 0
     n_genes_selected: int = 0
     balanced_accuracy: Optional[float] = None
-    gene_panel_csv: Optional[str] = None
+    gene_panel_csv: Optional[BoundedPath] = None
     feature_mode: str = Field(default="rna_expression", pattern=r"^[A-Za-z0-9_.-]{1,64}$")

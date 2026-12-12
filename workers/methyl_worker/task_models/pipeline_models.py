@@ -7,7 +7,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .base import ActionOutputBase
+from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr
 from .step_override_models import (
     CentroidStepOverride,
     ClassifierStepOverride,
@@ -44,11 +44,11 @@ class CentroidTaskInput(BaseModel):
 
 
 class CentroidTaskOutput(ActionOutputBase):
-    group: Optional[str] = None
-    chromosome: Optional[str] = None
-    context: Optional[str] = None
-    output_dir: Optional[str] = None
-    centroid_h5_path: Optional[str] = None
+    group: Optional[BoundedStr] = None
+    chromosome: Optional[BoundedCode] = None
+    context: Optional[BoundedCode] = None
+    output_dir: Optional[BoundedPath] = None
+    centroid_h5_path: Optional[BoundedPath] = None
     n_samples: Optional[int] = None
     n_positions: Optional[int] = None
 
@@ -71,14 +71,14 @@ class DetectorTaskInput(BaseModel):
 
 
 class DetectorTaskOutput(ActionOutputBase):
-    group: Optional[str] = None
-    chromosome: Optional[str] = None
-    context: Optional[str] = None
-    output_dir: Optional[str] = None
+    group: Optional[BoundedStr] = None
+    chromosome: Optional[BoundedCode] = None
+    context: Optional[BoundedCode] = None
+    output_dir: Optional[BoundedPath] = None
     n_statistical_dmps: Optional[int] = None
     n_biological_dmps: Optional[int] = None
-    discovery_csv: Optional[str] = None
-    result_json_path: Optional[str] = None
+    discovery_csv: Optional[BoundedPath] = None
+    result_json_path: Optional[BoundedPath] = None
 
 
 class MapperTaskInput(BaseModel):
@@ -92,14 +92,14 @@ class MapperTaskInput(BaseModel):
 
 
 class MapperTaskOutput(ActionOutputBase):
-    group: Optional[str] = None
-    chromosome: Optional[str] = None
-    context: Optional[str] = None
-    output_dir: Optional[str] = None
+    group: Optional[BoundedStr] = None
+    chromosome: Optional[BoundedCode] = None
+    context: Optional[BoundedCode] = None
+    output_dir: Optional[BoundedPath] = None
     n_input_dmps: Optional[int] = None
     n_output_genes: Optional[int] = None
-    output_csv: Optional[str] = None
-    output_json: Optional[str] = None
+    output_csv: Optional[BoundedPath] = None
+    output_json: Optional[BoundedPath] = None
 
 
 class DerivedMeasuresTaskInput(BaseModel):
@@ -113,8 +113,8 @@ class DerivedMeasuresTaskInput(BaseModel):
 
 
 class DerivedMeasuresTaskOutput(ActionOutputBase):
-    output_dir: Optional[str] = None
-    output_csv: Optional[str] = None
+    output_dir: Optional[BoundedPath] = None
+    output_csv: Optional[BoundedPath] = None
     n_samples: Optional[int] = None
     n_columns: Optional[int] = None
 
@@ -130,8 +130,8 @@ class CellDeconvolutionTaskInput(BaseModel):
 
 
 class CellDeconvolutionTaskOutput(ActionOutputBase):
-    output_dir: Optional[str] = None
-    output_csv: Optional[str] = None
+    output_dir: Optional[BoundedPath] = None
+    output_csv: Optional[BoundedPath] = None
     n_samples: Optional[int] = None
     n_columns: Optional[int] = None
     n_ok: Optional[int] = None
@@ -148,10 +148,10 @@ class ResidualizeFitTaskInput(BaseModel):
 
 
 class ResidualizeFitTaskOutput(ActionOutputBase):
-    output_dir: Optional[str] = None
+    output_dir: Optional[BoundedPath] = None
     n_files: Optional[int] = None
     n_train_samples: Optional[int] = None
-    manifest_path: Optional[str] = None
+    manifest_path: Optional[BoundedPath] = None
 
 
 class ConfounderScoresTaskInput(BaseModel):
@@ -165,8 +165,8 @@ class ConfounderScoresTaskInput(BaseModel):
 
 
 class ConfounderScoresTaskOutput(ActionOutputBase):
-    output_dir: Optional[str] = None
-    output_csv: Optional[str] = None
+    output_dir: Optional[BoundedPath] = None
+    output_csv: Optional[BoundedPath] = None
     n_samples: Optional[int] = None
     n_columns: Optional[int] = None
 
@@ -182,13 +182,13 @@ class InfoMeasuresTaskInput(BaseModel):
 
 
 class InfoMeasuresTaskOutput(ActionOutputBase):
-    output_dir: Optional[str] = None
-    output_csv: Optional[str] = None
-    confirmation_report: Optional[str] = None
+    output_dir: Optional[BoundedPath] = None
+    output_csv: Optional[BoundedPath] = None
+    confirmation_report: Optional[BoundedPath] = None
     n_samples: Optional[int] = None
     n_columns: Optional[int] = None
     n_jsd_windows: Optional[int] = None
-    status: Optional[str] = None
+    status: Optional[BoundedCode] = None
 
 
 class MhbMhlTaskInput(BaseModel):
@@ -202,13 +202,13 @@ class MhbMhlTaskInput(BaseModel):
 
 
 class MhbMhlTaskOutput(ActionOutputBase):
-    output_dir: Optional[str] = None
-    mhl_matrix: Optional[str] = None
-    mhb_bed: Optional[str] = None
-    mhb_qc: Optional[str] = None
+    output_dir: Optional[BoundedPath] = None
+    mhl_matrix: Optional[BoundedPath] = None
+    mhb_bed: Optional[BoundedPath] = None
+    mhb_qc: Optional[BoundedPath] = None
     n_samples: Optional[int] = None
     n_blocks: Optional[int] = None
-    status: Optional[str] = None
+    status: Optional[BoundedCode] = None
 
 
 class EnricherTaskInput(BaseModel):
@@ -223,10 +223,10 @@ class EnricherTaskInput(BaseModel):
 
 
 class EnricherTaskOutput(ActionOutputBase):
-    comparison: Optional[str] = None
-    output_dir: Optional[str] = None
+    comparison: Optional[BoundedStr] = None
+    output_dir: Optional[BoundedPath] = None
     all_complete: Optional[bool] = None
-    completeness_manifest_path: Optional[str] = None
+    completeness_manifest_path: Optional[BoundedPath] = None
     n_comparisons: Optional[int] = None
 
 
@@ -242,9 +242,9 @@ class ProgressionTaskInput(BaseModel):
 
 
 class ProgressionTaskOutput(ActionOutputBase):
-    output_dir: Optional[str] = None
+    output_dir: Optional[BoundedPath] = None
     n_comparisons: Optional[int] = None
-    summary_path: Optional[str] = None
+    summary_path: Optional[BoundedPath] = None
 
 
 class ClassifierTaskInput(BaseModel):
@@ -267,8 +267,8 @@ class ClassifierTaskInput(BaseModel):
 
 
 class ClassifierTaskOutput(ActionOutputBase):
-    output_dir: Optional[str] = None
-    model_path: Optional[str] = None
+    output_dir: Optional[BoundedPath] = None
+    model_path: Optional[BoundedPath] = None
     n_features: Optional[int] = None
 
 
@@ -291,8 +291,8 @@ class PredictorTaskInput(BaseModel):
 
 
 class PredictorTaskOutput(ActionOutputBase):
-    output_dir: Optional[str] = None
-    validation_metrics_path: Optional[str] = None
+    output_dir: Optional[BoundedPath] = None
+    validation_metrics_path: Optional[BoundedPath] = None
     balanced_accuracy: Optional[float] = None
 
 
@@ -318,14 +318,14 @@ class DmpSelectTaskInput(BaseModel):
 
 
 class DmpSelectTaskOutput(ActionOutputBase):
-    chromosome: Optional[str] = None
+    chromosome: Optional[BoundedCode] = None
     n_dmps_discovery: Optional[int] = None
     n_dmps_classifier: Optional[int] = None
     n_dmps_extended: Optional[int] = None
-    discovery_csv: Optional[str] = None
-    classifier_csv: Optional[str] = None
-    extended_csv: Optional[str] = None
-    audit_path: Optional[str] = None
+    discovery_csv: Optional[BoundedPath] = None
+    classifier_csv: Optional[BoundedPath] = None
+    extended_csv: Optional[BoundedPath] = None
+    audit_path: Optional[BoundedPath] = None
 
 
 class GeneSelectTaskInput(BaseModel):
@@ -350,12 +350,12 @@ class GeneSelectTaskInput(BaseModel):
 
 
 class GeneSelectTaskOutput(ActionOutputBase):
-    run_dir: Optional[str] = None
+    run_dir: Optional[BoundedPath] = None
     selected_k: Optional[int] = None
     balanced_accuracy: Optional[float] = None
-    genes_classifier_csv: Optional[str] = None
-    gene_dmp_loci_csv: Optional[str] = None
-    metrics_json: Optional[str] = None
+    genes_classifier_csv: Optional[BoundedPath] = None
+    gene_dmp_loci_csv: Optional[BoundedPath] = None
+    metrics_json: Optional[BoundedPath] = None
 
 
 class GeneFeatureSelectTaskInput(BaseModel):
@@ -368,16 +368,16 @@ class GeneFeatureSelectTaskInput(BaseModel):
 
 class GeneFeatureSelectTaskOutput(ActionOutputBase):
     n_features: Optional[int] = None
-    output_csv: Optional[str] = None
-    audit_path: Optional[str] = None
+    output_csv: Optional[BoundedPath] = None
+    audit_path: Optional[BoundedPath] = None
 
 
 class BiomarkerFilterSummary(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     enabled: bool = True
-    mode: Optional[str] = None
-    region_hits: List[str] = Field(default_factory=list)
+    mode: Optional[BoundedCode] = None
+    region_hits: List[BoundedStr] = Field(default_factory=list)
     biomarker_pool_size: Optional[int] = None
     n_genes_in_mapper_after_intersect: Optional[int] = None
     n_mapper_genes_input: Optional[int] = None
@@ -385,12 +385,12 @@ class BiomarkerFilterSummary(BaseModel):
     n_after_region_hits: Optional[int] = None
     n_after_top_genes_cap: Optional[int] = None
     ppi_fetch_attempted: Optional[bool] = None
-    ppi_cache_path: Optional[str] = None
+    ppi_cache_path: Optional[BoundedPath] = None
     ppi_score_threshold: Optional[float] = None
     n_string_edges: Optional[int] = None
     n_ppi_hubs: Optional[int] = None
-    ppi_skip_reason: Optional[str] = None
-    empty_reason: Optional[str] = None
+    ppi_skip_reason: Optional[BoundedCode] = None
+    empty_reason: Optional[BoundedCode] = None
 
 
 class BiomarkerFilterTaskInput(BaseModel):

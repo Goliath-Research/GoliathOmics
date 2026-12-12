@@ -6,7 +6,7 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .base import ActionOutputBase
+from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr
 from .sample_prep_models import GuardrailsOutput
 
 
@@ -110,33 +110,33 @@ class ProteinDeSelectTaskInput(BaseModel):
 
 
 class DiannTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
-    reportTsv: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
+    reportTsv: Optional[BoundedPath] = None
 
 
 class SageTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
-    reportTsv: Optional[str] = None
-    lfqTsv: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
+    reportTsv: Optional[BoundedPath] = None
+    lfqTsv: Optional[BoundedPath] = None
 
 
 class AbundanceTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
-    abundanceH5: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
+    abundanceH5: Optional[BoundedPath] = None
     n_proteins: int = 0
-    source: Optional[str] = None
+    source: Optional[BoundedCode] = None
 
 
 class DlRescoreTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
-    reportTsv: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
+    reportTsv: Optional[BoundedPath] = None
     n_ids_before: Optional[int] = None
     n_ids_after: Optional[int] = None
 
 
 class CasanovoTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
-    peptidesCsv: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
+    peptidesCsv: Optional[BoundedPath] = None
     n_peptides: int = 0
 
 
@@ -148,12 +148,12 @@ class ProteomicsQcTaskOutput(ActionOutputBase):
 
 
 class ProteinDeSelectTaskOutput(ActionOutputBase):
-    comparison: Optional[str] = None
-    control_label: Optional[str] = None
-    disease_label: Optional[str] = None
+    comparison: Optional[BoundedStr] = None
+    control_label: Optional[BoundedStr] = None
+    disease_label: Optional[BoundedStr] = None
     n_control: int = 0
     n_disease: int = 0
     n_proteins_selected: int = 0
     balanced_accuracy: Optional[float] = None
-    protein_panel_csv: Optional[str] = None
+    protein_panel_csv: Optional[BoundedPath] = None
     feature_mode: str = Field(default="proteomics_abundance", pattern=r"^[A-Za-z0-9_.-]{1,64}$")

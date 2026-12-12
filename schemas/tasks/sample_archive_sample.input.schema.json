@@ -889,6 +889,15 @@
     "rejectReason": {
       "anyOf": [
         {
+          "enum": [
+            "qc_failed",
+            "alignment_qc_failed",
+            "alignment_qc_failed_after_retry",
+            "extraction_qc_failed",
+            "nanopore_align_qc_failed",
+            "proteomics_qc_failed",
+            "rna_qc_failed"
+          ],
           "type": "string"
         },
         {

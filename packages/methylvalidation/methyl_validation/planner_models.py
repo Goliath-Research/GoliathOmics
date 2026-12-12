@@ -10,6 +10,9 @@ from __future__ import annotations
 from typing import List, Literal, Optional
 
 from methyl_domain.types import (
+    BoundedCode,
+    BoundedPath,
+    BoundedStr,
     CentroidGroupScope,
     CentroidSeedGroup,
     ComparisonSpecRef,
@@ -46,21 +49,21 @@ class ValidationPlannedIteration(BaseModel):
         alias="$type",
         default="StratifiedCohortDraw",
     )
-    runId: str
-    phase: str
-    projectPath: str
+    runId: BoundedStr
+    phase: BoundedCode
+    projectPath: BoundedPath
     seed: Optional[int] = None
     trainFraction: Optional[float] = None
     groups: List[MethylGroup] = Field(default_factory=list)
     comparisons: List[ComparisonSpecRef] = Field(default_factory=list)
     taskConfig: Optional[McIterationTaskConfig] = None
-    run_id: Optional[str] = None
-    runDir: Optional[str] = None
+    run_id: Optional[BoundedStr] = None
+    runDir: Optional[BoundedPath] = None
     centroidGroups: List[CentroidGroupScope] = Field(default_factory=list)
-    centroid1Dir: Optional[str] = None
-    centroid2Dir: Optional[str] = None
-    detectOutDir: Optional[str] = None
-    previousRunDir: Optional[str] = None
+    centroid1Dir: Optional[BoundedPath] = None
+    centroid2Dir: Optional[BoundedPath] = None
+    detectOutDir: Optional[BoundedPath] = None
+    previousRunDir: Optional[BoundedPath] = None
 
 
 class ValidationPlanSummary(BaseModel):
