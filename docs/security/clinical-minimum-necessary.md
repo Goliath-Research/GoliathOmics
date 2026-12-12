@@ -7,7 +7,7 @@ This decision record fulfills **O10** of the [HIPAA compliance plan](hipaa-compl
 - **`results tier generalized`** — Permitted in the Tier 2 results tier only after Safe Harbor generalization (for example age capped at 90 meaning 90+, year-only dates, state-or-coarser geography, derived BMI, or closed QC allow-lists).
 - **`dropped`** — Not stored in Tier 2 results rows; purged or omitted from results-tier sync and history.
 
-All Tier 2 clinical fields are currently classified `Sensitivity = 'sensitive'` (O24). Fields marked **Encrypt after G1** below will be promoted to `Sensitivity = 'restricted'` once GoliathApp ships live write/read encryption (G1; currently missing at pinned ref `9d57a03`).
+Tier 2 clinical fields are classified `Sensitivity = 'sensitive'` (O24), while fields marked **Encrypt after G1** below (`omics/Patient.external_id` and `omics/Patient.year_born`) are promoted to `Sensitivity = 'restricted'` (O11 + GoliathApp `88d788a` G1 live write/read encryption via `database/schema/33_omics_erasure_and_restricted_fields.sql` and `src/goliath_omics/seed/meta_classes.py`) so `"Meta"."ObjValues"` and `"Meta"."ObjValuesHistory"` store AES-256-GCM ciphertext only.
 
 ---
 

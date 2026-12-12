@@ -52,7 +52,7 @@ These are the **minimum** rows and definitions needed so a **study can enqueue**
 | **Action catalog (`wf.workflow_action`)** | `seed_action_catalog.py --use-db` after cfg APIs exist | Re-invocation is idempotent for unchanged specs |
 | **DomainPrograms (compiled graphs)** | `deploy_workflow_definitions.sh` — deploys SamplePrep, remediation, study lifecycle (and optional RNA/proteomics when fixtures ship) | Additional programs not in default fixture set |
 | **Minimal domain inputs** | At least one `cfg.study` (+ related rows) that `enqueue_sample_prep_test_start.sql` references; see [`docs/examples/sql/minimal_study_for_sample_prep_enqueue.sql`](../examples/sql/minimal_study_for_sample_prep_enqueue.sql) | Full clinical/org/RBAC/nav population |
-| **Semantic / Meta / Nav** | — | `goliath-omics-seed-*` per [semantic layer](semantic-layer.md) (also applies Phase B O21/O24/O13 Patient Code label, field sensitivity `'sensitive'`, `AuditReads`, and `audit_object_id_key` alongside `database/schema/23_*`–`30_*` applied by `apply_domain_schema.sh` / `apply_omics_schema.sh`, including Phase C O7/O14/O8/O9/O15/O11 results-tier intake, file kinds, de-identification determinations, gate/egress ledgers, CpG matrix policy, Tier 1 history scrubbing, and Phase D O17 `omics/RemoteAdminSession` + M8 ledger) |
+| **Semantic / Meta / Nav** | — | `goliath-omics-seed-*` per [semantic layer](semantic-layer.md) (also applies Phase B O21/O24/O13 Patient Code label, field sensitivity `'sensitive'` + O11 G1 `'restricted'` on `omics/Patient.external_id` and `year_born`, `AuditReads`, and `audit_object_id_key` alongside `database/schema/23_*`–`33_*` applied by `apply_domain_schema.sh` / `apply_omics_schema.sh`, including Phase C O7/O14/O8/O9/O15/O11, Phase D O17, Phase E S1–S10, and Phase F O19 `omics/ErasureRequest`) |
 | **Workers / pods** | — | Not part of DB population; drain executes study starts |
 
 **App-inherited vs Omics-specific:** DDL and `cfg.cfg_repo_*` / `portal.sp_*` procedures come from the **GoliathApp** bundle. Omics adds domain schema, git-authored cfg JSON (under `workflow_engine/domain/`), omics `ActionSpec` seeds, compiled program fixtures consumed by `deploy_workflow_definitions.sh`, and operator SQL for test enqueue.
@@ -265,6 +265,36 @@ Read each file’s header before running.
 | Meta / semantic features incomplete | Run documented `goliath-omics-seed-*` steps ([Semantic layer](semantic-layer.md)) |
 
 **Rollback:** There is no generic “undo release”. Restoring from backup or applying a corrective release is the supported production approach. Meta backfill scripts document entity-level rollback in [Semantic layer — Clinical classes and semantic entities](semantic-layer.md#clinical-classes-and-semantic-entities).
+
+---
+
+## Omics Restore Drill Runbook (HIPAA O20)
+
+GoliathOmics follows GoliathApp's `docs/security/backup-and-restore-runbook.md` (W19) and extends step 5 with the Omics apply and seed order so erased subjects stay permanently shredded after any backup restore.
+
+!!! danger "Non-destructive restore rule (mandatory)"
+    **NEVER** restore over a live production database or over the legacy read-only **`GoliathOmics`** database. Always restore into a **new, disposable Neon backup branch** or a **clean scratch PostgreSQL database** (named with `drill`, `scratch`, `restore`, `test`, or `branch`). [`scripts/omics_restore_drill_verify.py`](../../scripts/omics_restore_drill_verify.py) refuses `GoliathOmics`, `goliath_omics`, `goliath_prod`, `production`, `main`, and `postgres` by default.
+
+### Official Omics restore and verification sequence
+
+1. **Provision a disposable target:** Create a new Neon PITR branch (or a fresh scratch PostgreSQL 18 database) and export verified TLS libpq settings (`PGSSLMODE=verify-full`, `PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt`).
+2. **GoliathApp platform schema & seeds (W19 steps 1–4):**
+   - `bash "$GOLIATH_APP_SQL_DIR/apply_schema.sh"` (or `scripts/apply_goliathapp_schema.sh` for release bundles)
+   - `python3 "$GOLIATH_APP_SQL_DIR/seed_semantic_catalog.py"`
+   - `python3 "$GOLIATH_APP_SQL_DIR/seed_action_catalog.py" --use-db`
+   - `psql -v ON_ERROR_STOP=1 -f "$GOLIATH_APP_SQL_DIR/seed_platform_nav_tree.sql"`
+3. **GoliathOmics domain schema & seeds (W19 step 5):**
+   - `bash scripts/apply_domain_schema.sh` (or `scripts/apply_omics_schema.sh` for release bundles; applies `database/schema/01_*` through `33_*` in `scripts/domain_schema_order.sh` order)
+   - `python3 -m goliath_omics.seed.meta_classes`
+   - `python3 -m goliath_omics.seed.semantic_catalog`
+   - For full runtime population, also run `scripts/sync_cfg_profiles_and_action_catalog.py`, `workflow_engine/sql_pg/seed_action_catalog.py --use-db`, and `scripts/deploy_workflow_definitions.sh`.
+4. **Restore tenant/study data (W19 step 6):** Restore from PITR or decrypted logical dump into the disposable branch/scratch DB.
+5. **Pre-opening shred replay and integrity verification (W19 step 7, schema owner):**
+   - `SELECT portal.sp_replay_shred_ledger();` — re-destroys any `portal.data_key` rows present in `portal.shred_ledger` so subjects erased under O19 remain permanently unreadable (`[SHREDDED]`) even when a backup predates the erasure.
+   - `SELECT * FROM portal.fn_ledger_verify_all();` — must return **0 rows** (covers `omics_clinical.record_history`, `omics_clinical.erasure_request_event`, `"Meta"."ObjValuesHistory"`, and all platform ledgers).
+   - `SELECT portal.sp_security_meta_verify_production();` — confirms security Meta classes and ACL sync are intact.
+   - Compare `portal.fn_ledger_checkpoint()` against the external anchor (`portal.sp_session_ledger_anchor_compare`).
+6. **Record the drill (`platform/RestoreDrill`):** Call `portal.sp_session_restore_drill_record(...)` (or run `python3 scripts/omics_restore_drill_verify.py` with `GOLIATH_RESTORE_DRILL_SESSION_TOKEN` set) to persist RTO, RPO, `ShredKeysReplayed`, `LedgerVerifyOk`, and `SecurityMetaVerifyOk` into `platform/RestoreDrill`.
 
 ---
 

@@ -357,11 +357,13 @@ LEGACY_TABLE_NAMES: dict[str, str] = {
     "lab_batch": "OmicsLabBatch",
 }
 
-# HIPAA O24: Clinical field classification (never 'restricted' until GoliathApp G1 encrypts writes).
+# HIPAA O24 / O11 (G1): Clinical field classification.
+# O10 fields marked for encryption after G1 (external_id, year_born) are 'restricted'
+# so "Meta"."ObjValues" and "Meta"."ObjValuesHistory" store AES-256-GCM ciphertext only.
 CLINICAL_FIELD_SENSITIVITY: dict[tuple[str, str], str] = {
     ("omics/Patient", "name"): "sensitive",
-    ("omics/Patient", "external_id"): "sensitive",
-    ("omics/Patient", "year_born"): "sensitive",
+    ("omics/Patient", "external_id"): "restricted",
+    ("omics/Patient", "year_born"): "restricted",
     ("omics/Patient", "sex"): "sensitive",
     ("omics/Patient", "race"): "sensitive",
     ("omics/Patient", "ethnicity"): "sensitive",
