@@ -240,7 +240,7 @@ from jsonschema import Draft7Validator
 root = Path(sys.argv[1])
 schema = json.loads((root / "deploy/targets/target.schema.json").read_text(encoding="utf-8"))
 validator = Draft7Validator(schema)
-for name in ("goliath-test.json", "goliath-test.example.json"):
+for name in ("goliath-test.json", "goliath-test.example.json", "partner-onprem.example.json"):
     instance = json.loads((root / "deploy/targets" / name).read_text(encoding="utf-8"))
     errors = sorted(validator.iter_errors(instance), key=lambda item: list(item.path))
     if errors:
@@ -1821,6 +1821,79 @@ if grep -E 'verify_e2e_node.sh' "$out" "$err" | grep -v 'Skipping verify_e2e_nod
   fail "skip-verify still planned verify_e2e_node.sh"
 fi
 grep -q 'methyl_worker' "$out" || fail "dry-run join should still enroll"
+
+# --- HIPAA O16: On-prem worker profile dry-run & validation ---
+onprem_example="$ROOT/deploy/targets/partner-onprem.example.json"
+[[ -f "$onprem_example" ]] || fail "missing partner-onprem.example.json"
+bash "$ROOT/scripts/deploy_target.sh" --target partner-onprem --dry-run >"$out" 2>"$err" \
+  || fail "on-prem example profile dry-run should succeed"
+grep -q 'deployment_kind: on_prem' "$out" || fail "on-prem dry-run should report deployment_kind: on_prem"
+grep -q 'goliath_storage_secrets=none' "$out" || fail "on-prem dry-run should show no Goliath-held storage secrets"
+grep -q 'inbound_services=none (sshd=false jupyter=false keepalive=false) runpod_secrets=false' "$out" \
+  || fail "on-prem dry-run should show no inbound services and no RunPod secrets"
+grep -q 'egress_policy_mode=enforce' "$out" || fail "on-prem dry-run should lock egress_policy_mode=enforce"
+grep -q 'release_verify=sha256+sbom' "$out" || fail "on-prem dry-run should require sha256+sbom verification"
+if grep -qE 'secret:(RUNPOD|B2|LONGTERM|AWS|S3)_' "$out"; then
+  fail "on-prem dry-run must not reference RunPod or Goliath-held storage secrets"
+fi
+
+# Refusals on bad on-prem profiles (sshd, jupyter, keepalive, storage secret, report_only egress).
+onprem_bad="$ROOT/deploy/targets/onprem-bad-ci.json"
+assert_onprem_refused() {
+  local label="$1" jq_mut="$2"
+  jq "$jq_mut" "$onprem_example" >"$onprem_bad"
+  set +e
+  bash "$ROOT/scripts/deploy_target.sh" --target onprem-bad-ci --dry-run >"$out" 2>"$err"
+  local rc=$?
+  set -e
+  rm -f "$onprem_bad"
+  [[ "$rc" -ne 0 ]] || fail "on-prem profile with ${label} must be refused"
+}
+assert_onprem_refused "sshd=true" '.on_prem.inbound_services.sshd = true'
+assert_onprem_refused "jupyter=true" '.on_prem.inbound_services.jupyter = true'
+assert_onprem_refused "keepalive=true" '.on_prem.inbound_services.keepalive = true'
+assert_onprem_refused "runpod_secrets=true" '.on_prem.runpod_secrets = true'
+assert_onprem_refused "Goliath storage key" '.shared_storage.access_key_id = "secret:B2_ACCESS_KEY_ID"'
+assert_onprem_refused "egress report_only" '.on_prem.egress_policy_mode = "report_only"'
+assert_onprem_refused "ip_bind_opt_out=true" '.on_prem.ip_bind_opt_out = true'
+assert_onprem_refused "http gateway" '.gateway.public_base_url = "http://gateway.example.com/v1"'
+
+# provision_worker_node.sh --profile on_prem dry-run + refusals
+env -u RUNPOD_API_KEY -u RUNPOD_POD_ID -u GOLIATH_START_KEEPALIVE -u JUPYTER_ENABLE -u JUPYTER_TOKEN \
+  -u GOLIATH_ENABLE_SSHD -u B2_ACCESS_KEY_ID -u B2_SECRET_ACCESS_KEY \
+  -u LONGTERM_ACCESS_KEY_ID -u LONGTERM_SECRET_ACCESS_KEY \
+  -u GOLIATH_EGRESS_POLICY_DISABLED -u GOLIATH_EGRESS_BYPASS \
+  WORKER_API_BASE="https://gateway.goliathresearch.com/v1" \
+  GOLIATH_EGRESS_POLICY_MODE="enforce" \
+  GOLIATH_LOCAL_ROOT="$prov_local" \
+  bash "$ROOT/scripts/provision_worker_node.sh" \
+  --profile on_prem --dry-run --join-mode join --arch amd64 --gpu --skip-preflight \
+  --skip-host-setup --skip-verify --enroll-worker \
+  --root "$prov_root" >"$out" 2>"$err" || fail "on-prem provision dry-run should succeed"
+grep -q 'O9 egress enforce locked on' "$out" || fail "on-prem provision should log locked O9 egress enforce"
+grep -q 'methyl_domain.release_verify' "$out" || fail "on-prem provision should plan SHA-256+SBOM release verification"
+
+set +e
+env WORKER_API_BASE="https://gateway.goliathresearch.com/v1" \
+  GOLIATH_EGRESS_POLICY_MODE="report_only" \
+  GOLIATH_LOCAL_ROOT="$prov_local" \
+  bash "$ROOT/scripts/provision_worker_node.sh" \
+  --profile on_prem --dry-run --join-mode join --arch amd64 --skip-preflight \
+  --skip-host-setup --skip-verify --root "$prov_root" >"$out" 2>"$err"
+rc_onprem_egress=$?
+set -e
+[[ "$rc_onprem_egress" -ne 0 ]] || fail "on-prem provision with report_only egress must be refused"
+
+set +e
+env WORKER_API_BASE="https://gateway.goliathresearch.com/v1" \
+  B2_SECRET_ACCESS_KEY="leaked-secret" \
+  GOLIATH_LOCAL_ROOT="$prov_local" \
+  bash "$ROOT/scripts/provision_worker_node.sh" \
+  --profile on_prem --dry-run --join-mode join --arch amd64 --skip-preflight \
+  --skip-host-setup --skip-verify --root "$prov_root" >"$out" 2>"$err"
+rc_onprem_b2=$?
+set -e
+[[ "$rc_onprem_b2" -ne 0 ]] || fail "on-prem provision with B2 storage secret must be refused"
 
 rm -rf "$fixture_dir"
 # Worker stubs sleep 300; do not leak into later steps in the same CI job.

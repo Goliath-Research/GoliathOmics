@@ -177,6 +177,85 @@ class EgressBlockedError(RuntimeError):
         )
 
 
+class OnPremConfigurationError(RuntimeError):
+    """Raised when an on-prem worker (HIPAA O16) violates mandatory security invariants."""
+
+
+_ON_PREM_PROFILE_VALUES: FrozenSet[str] = frozenset({"on_prem", "on-prem", "onprem"})
+_TRUTHY_ENV_VALUES: FrozenSet[str] = frozenset({"1", "true", "yes", "on"})
+_FORBIDDEN_ON_PREM_ENV_KEYS: Mapping[str, str] = {
+    "RUNPOD_API_KEY": "RunPod secret is prohibited on on-prem workers",
+    "RUNPOD_SECRET_KEY": "RunPod secret is prohibited on on-prem workers",
+    "GOLIATH_START_KEEPALIVE": "keepalive is prohibited on on-prem workers",
+    "JUPYTER_ENABLE": "Jupyter is prohibited on on-prem workers",
+    "JUPYTER_TOKEN": "Jupyter is prohibited on on-prem workers",
+    "GOLIATH_ENABLE_SSHD": "open sshd is prohibited on on-prem workers",
+    "B2_ACCESS_KEY_ID": "Goliath-held storage secret is prohibited on on-prem workers",
+    "B2_SECRET_ACCESS_KEY": "Goliath-held storage secret is prohibited on on-prem workers",
+    "LONGTERM_ACCESS_KEY_ID": "Goliath-held storage secret is prohibited on on-prem workers",
+    "LONGTERM_SECRET_ACCESS_KEY": "Goliath-held storage secret is prohibited on on-prem workers",
+}
+
+
+def is_on_prem_worker_profile(env: Optional[Mapping[str, str]] = None) -> bool:
+    """Return True when the worker is configured for the HIPAA O16 on-prem profile."""
+    source = os.environ if env is None else env
+    raw = source.get("GOLIATH_WORKER_PROFILE", "").strip().lower()
+    return raw in _ON_PREM_PROFILE_VALUES
+
+
+def _is_truthy_env(source: Mapping[str, str], key: str) -> bool:
+    return source.get(key, "").strip().lower() in _TRUTHY_ENV_VALUES
+
+
+def validate_on_prem_worker_startup(
+    env: Optional[Mapping[str, str]] = None,
+    *,
+    api_base: Optional[str] = None,
+    egress_policy: Optional["EgressPolicy"] = None,
+) -> None:
+    """Enforce HIPAA O16 invariants before an on-prem worker may start.
+
+    No-op when ``GOLIATH_WORKER_PROFILE`` is not an on-prem profile.
+    """
+    source = os.environ if env is None else env
+    if not is_on_prem_worker_profile(source):
+        return
+
+    if _is_truthy_env(source, "GOLIATH_EGRESS_POLICY_DISABLED") or _is_truthy_env(
+        source, "GOLIATH_EGRESS_BYPASS"
+    ):
+        raise OnPremConfigurationError(
+            "On-prem worker refuses to start: HIPAA O9 egress enforcement cannot be disabled or bypassed."
+        )
+
+    raw_mode = source.get("GOLIATH_EGRESS_POLICY_MODE", "").strip().lower()
+    if raw_mode and raw_mode != "enforce":
+        raise OnPremConfigurationError(
+            f"On-prem worker refuses to start: GOLIATH_EGRESS_POLICY_MODE must be 'enforce' (got {raw_mode!r})."
+        )
+
+    if egress_policy is not None and egress_policy.mode != "enforce":
+        raise OnPremConfigurationError(
+            f"On-prem worker refuses to start: EgressPolicy mode must be 'enforce' (got {egress_policy.mode!r})."
+        )
+
+    for key, reason in _FORBIDDEN_ON_PREM_ENV_KEYS.items():
+        val = source.get(key, "").strip()
+        if not val:
+            continue
+        if key in {"JUPYTER_ENABLE", "GOLIATH_ENABLE_SSHD"} and val.lower() in {"0", "false", "no", "off"}:
+            continue
+        raise OnPremConfigurationError(f"On-prem worker refuses to start ({key}): {reason}.")
+
+    if api_base is not None:
+        normalized = api_base.strip().lower()
+        if not normalized.startswith("https://"):
+            raise OnPremConfigurationError(
+                "On-prem worker refuses to start: gateway API base must use HTTPS (no plaintext HTTP)."
+            )
+
+
 @dataclass(frozen=True)
 class EgressLedgerEntry:
     """Content-free read-only egress ledger entry (O9)."""
@@ -305,9 +384,14 @@ class EgressPolicy:
     def __post_init__(self) -> None:
         if self.mode not in {"enforce", "report_only"}:
             raise ValueError(f"EgressPolicy mode must be 'enforce' or 'report_only', got {self.mode!r}")
+        if is_on_prem_worker_profile() and self.mode != "enforce":
+            raise OnPremConfigurationError(
+                f"On-prem worker refuses to start: EgressPolicy mode must be 'enforce' (got {self.mode!r})."
+            )
 
     @classmethod
     def from_env(cls, *, ledger: Optional[EgressLedger] = None) -> "EgressPolicy":
+        validate_on_prem_worker_startup(os.environ)
         raw = os.environ.get("GOLIATH_EGRESS_POLICY_MODE", "enforce").strip().lower()
         mode: EgressMode = "report_only" if raw == "report_only" else "enforce"
         return cls(mode=mode, ledger=ledger if ledger is not None else EgressLedger())

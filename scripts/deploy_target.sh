@@ -205,6 +205,84 @@ validate_gateway_db_login() {
 }
 validate_gateway_db_login "$(jq_get '.gateway.db_login // "gateway_role"')"
 
+deployment_kind="$(jq -r '.deployment_kind // "cloud"' "$PROFILE")"
+validate_on_prem_profile() {
+  local has_on_prem_worker
+  has_on_prem_worker="$(jq -r '[.workers[]? | select(.provider == "on_prem")] | length' "$PROFILE")"
+  if [[ "$deployment_kind" != "on_prem" && "$has_on_prem_worker" -eq 0 ]]; then
+    return 0
+  fi
+  if [[ "$deployment_kind" != "on_prem" ]]; then
+    die "Profile with provider=on_prem workers must set deployment_kind=on_prem"
+  fi
+  jq -e '.on_prem | type == "object"' "$PROFILE" >/dev/null \
+    || die "on_prem profile requires an on_prem policy object"
+
+  # No RunPod workers, no SSH workers (no open sshd / inbound SSH push).
+  if jq -e '[.workers[]? | select(.provider == "runpod" or .provider == "ssh" or (.ssh? != null and .ssh != "") or .self_provision != true or (.template? != null and .template != ""))] | length > 0' "$PROFILE" >/dev/null; then
+    die "on_prem profile refuses RunPod workers, SSH hosts, or non-self-provisioned workers"
+  fi
+
+  # No inbound services: sshd, jupyter, keepalive must all be false.
+  local svc val
+  for svc in sshd jupyter keepalive; do
+    val="$(jq -r --arg s "$svc" 'if (.on_prem.inbound_services | type == "object" and has($s)) then (.on_prem.inbound_services[$s] | tostring) else "missing" end' "$PROFILE")"
+    if [[ "$val" != "false" ]]; then
+      die "on_prem profile refuses inbound service ${svc}=${val} (must be false)"
+    fi
+  done
+
+  # No RunPod secrets.
+  if [[ "$(jq -r 'if (.on_prem | has("runpod_secrets")) then (.on_prem.runpod_secrets | tostring) else "missing" end' "$PROFILE")" != "false" ]]; then
+    die "on_prem profile requires on_prem.runpod_secrets=false"
+  fi
+  if jq -e '[.. | strings | select(startswith("secret:")) | select(test("^secret:(RUNPOD|B2|LONGTERM|AWS|S3)_"; "i"))] | length > 0' "$PROFILE" >/dev/null; then
+    die "on_prem profile refuses RunPod or Goliath-held storage secret references"
+  fi
+  if jq -e '(.shared_storage.access_key_id? != null) or (.shared_storage.secret_access_key? != null) or (.long_term_storage.access_key_id? != null) or (.long_term_storage.secret_access_key? != null)' "$PROFILE" >/dev/null; then
+    die "on_prem profile refuses Goliath-held storage access keys on shared_storage/long_term_storage"
+  fi
+
+  # Partner-owned storage credentials or workload identity only; coded paths only.
+  local storage_auth coded_paths
+  storage_auth="$(jq -r '.on_prem.partner_storage.auth_mode // empty' "$PROFILE")"
+  case "$storage_auth" in
+    workload_identity|partner_managed_credentials) ;;
+    *) die "on_prem.partner_storage.auth_mode must be workload_identity or partner_managed_credentials (got: ${storage_auth:-unset})" ;;
+  esac
+  coded_paths="$(jq -r '.on_prem.partner_storage.coded_paths_only // false' "$PROFILE")"
+  [[ "$coded_paths" == "true" ]] || die "on_prem.partner_storage.coded_paths_only must be true"
+
+  # HTTPS-only outbound to gateway and release host.
+  local gw_pub rel_host
+  gw_pub="$(jq -r '.gateway.public_base_url // empty' "$PROFILE")"
+  [[ "$gw_pub" == https://* ]] || die "on_prem profile requires HTTPS gateway.public_base_url (got: ${gw_pub:-unset})"
+  rel_host="$(jq -r '.on_prem.release_host // empty' "$PROFILE")"
+  [[ "$rel_host" == https://* ]] || die "on_prem profile requires HTTPS on_prem.release_host (got: ${rel_host:-unset})"
+
+  # Cluster allowed_source_cidrs set to partner egress range; IP bind opt-out forbidden.
+  if ! jq -e '.on_prem.allowed_source_cidrs | type == "array" and length > 0 and all(type == "string" and test("^[0-9a-fA-F:.]+/[0-9]{1,3}$"))' "$PROFILE" >/dev/null; then
+    die "on_prem profile requires non-empty on_prem.allowed_source_cidrs with valid CIDR entries"
+  fi
+  if [[ "$(jq -r '.on_prem.ip_bind_opt_out // false' "$PROFILE")" != "false" ]]; then
+    die "on_prem profile refuses ip_bind_opt_out=true (GoliathApp IP bind must remain enabled)"
+  fi
+
+  # Release bundles must be verified against published SHA-256 hashes and SBOM (O3).
+  [[ "$(jq -r '.on_prem.verify_release_sha256 // false' "$PROFILE")" == "true" ]] \
+    || die "on_prem profile requires on_prem.verify_release_sha256=true"
+  [[ "$(jq -r '.on_prem.verify_release_sbom // false' "$PROFILE")" == "true" ]] \
+    || die "on_prem profile requires on_prem.verify_release_sbom=true"
+
+  # O9 egress check in enforce mode cannot be turned off.
+  local egress_mode
+  egress_mode="$(jq -r '.on_prem.egress_policy_mode // empty' "$PROFILE")"
+  if [[ "$egress_mode" != "enforce" ]]; then
+    die "on_prem profile requires on_prem.egress_policy_mode=enforce (got: ${egress_mode:-unset})"
+  fi
+}
+validate_on_prem_profile
+
 secret_names() {
   jq -r '
     [.. | strings | select(startswith("secret:"))] | unique | .[]
@@ -222,6 +300,12 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   info "dual_activation: $(jq -r '.dual_activation // false' "$PROFILE") (gateway WF_WAKE_POSTGRES / worker WORKER_WAKE_HTTP when true)"
   info "shared storage: $(jq_get '.shared_storage.provider // "none"') $(jq_get '.shared_storage.endpoint // ""') bucket=$(jq_get '.shared_storage.bucket // ""')"
   info "long-term storage: $(jq_get '.long_term_storage.provider // "none"') endpoint=$(jq_get '.long_term_storage.endpoint // ""') roles=$(jq_get '[.long_term_storage.roles[]?] | join(",")')"
+  info "deployment_kind: ${deployment_kind}"
+  if [[ "$deployment_kind" == "on_prem" ]]; then
+    info "on_prem: site=$(jq_get '.on_prem.partner_site_code') partner_storage_auth=$(jq_get '.on_prem.partner_storage.auth_mode') coded_paths_only=true goliath_storage_secrets=none"
+    info "on_prem: inbound_services=none (sshd=false jupyter=false keepalive=false) runpod_secrets=false"
+    info "on_prem: allowed_source_cidrs=$(jq_get '.on_prem.allowed_source_cidrs | join(",")') ip_bind=enforced release_host=$(jq_get '.on_prem.release_host') release_verify=sha256+sbom egress_policy_mode=enforce"
+  fi
   if jq -e '[.. | objects | .identity_file? // empty | select(. != "")] | length > 0' "$PROFILE" >/dev/null; then
     info "ssh auth: publickey only (PasswordAuthentication=no) when identity_file is set"
   fi
@@ -1088,6 +1172,11 @@ describe_self_provision_worker() {
   ' "$PROFILE")"
   info "self-provision worker ${name} (${purpose}): no SSH"
   info "  provider=${provider} arch=${arch} template=${template}"
+  if [[ "$provider" == "on_prem" ]]; then
+    info "  gpu=${gpu} install_root=${root} inbound_services=none goliath_storage_secrets=none"
+    info "  on_prem: partner-managed storage credentials/workload identity, coded paths only, HTTPS-only outbound, SHA-256+SBOM verified release, O9 egress enforce locked on"
+    return 0
+  fi
   info "  image=${image}"
   [[ "$disk" =~ ^[0-9]+$ && "$disk" -ge 150 ]] || die "worker ${name} local_disk_gb must be an integer >= 150 (got '${disk}')"
   info "  gpu=${gpu} vcpu=${vcpu} memory_gb=${ram} local_disk_gb=${disk} volume=${mount} install_root=${root}"
