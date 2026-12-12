@@ -233,7 +233,8 @@ def test_pg_o24_o13_sensitivity_audit_reads_and_object_id_key(pg_phase_b_env: di
 
 def test_pg_o22_o23_patient_validation_and_institution_attestation(pg_phase_b_env: dict[str, str]) -> None:
     env = pg_phase_b_env
-    suffix = uuid.uuid4().hex[:6].upper()
+    # Non-digit separator guarantees patient codes can never hit reject_mrn_digit_run (6+ consecutive digits).
+    suffix = f"{uuid.uuid4().hex[:3]}X{uuid.uuid4().hex[:3]}".upper()
     inst_id = int(
         _psql(
             f"""INSERT INTO portal."Institutions" ("Name") VALUES ('INST-{suffix}') RETURNING "ID" """,
@@ -306,14 +307,15 @@ def test_pg_o22_o23_patient_validation_and_institution_attestation(pg_phase_b_en
 
 def test_pg_o12_consent_and_dua_lifecycle(pg_phase_b_env: dict[str, str]) -> None:
     env = pg_phase_b_env
-    suffix = uuid.uuid4().hex[:6].upper()
+    hex_part = uuid.uuid4().hex[:6].upper()
+    suffix = f"{hex_part[:3]}X{hex_part[3:]}"
     inst_id = int(
         _psql(
             f"""INSERT INTO portal."Institutions" ("Name") VALUES ('DUA-INST-{suffix}') RETURNING "ID" """,
             env,
         )
     )
-    study_id = 900000 + (int(suffix, 16) % 90000)
+    study_id = 900000 + (int(hex_part, 16) % 90000)
     subj = f"TST-{suffix}"
     sha = "b" * 64
 

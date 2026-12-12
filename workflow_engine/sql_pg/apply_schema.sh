@@ -47,6 +47,10 @@ SCRIPTS=(
   omics_field_sensitivity_and_audit.sql
   omics_identifier_code_policy.sql
   omics_consent_and_dua.sql
+  omics_results_intake.sql
+  omics_file_kinds_and_deid.sql
+  omics_egress_policy.sql
+  omics_history_cleanup.sql
 )
 
 exec bash "$REPO_ROOT/scripts/apply_domain_schema.sh"

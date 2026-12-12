@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import shutil
+import tempfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -13,6 +14,22 @@ from pathlib import Path
 from typing import Any, List, Mapping, Optional, Sequence, Tuple
 
 from methyl_domain.coded_ids import validate_sample_code, validate_storage_object_key
+from methyl_domain.cpg_matrix_policy import CpgMatrixPolicy
+from methyl_domain.deid_export import (
+    DeidentificationDetermination,
+    DeidExportError,
+    ExportedArtifact,
+    GateLedger,
+    admit_intake_batch,
+    assert_file_kind_exportable,
+    build_provider_object_metadata,
+    generate_uuid_object_key,
+    infer_file_kind,
+    rewrite_fastq_file,
+    sanitize_h5_file,
+    sanitize_qc_json_file,
+    sha256_file,
+)
 from methyl_domain.sample_storage import (
     AzureSampleDestination,
     FileSampleDestination,
@@ -125,12 +142,31 @@ def _target_from_model(dest: SampleDestinationLocation) -> UploadTarget:
     raise RuntimeError(f"Unsupported sample destination: {type(dest)!r}")
 
 
-def _assert_exportable_file(local: Path, relative_path: str) -> None:
+def _is_deid_mode_enabled(explicit: Optional[bool] = None) -> bool:
+    if explicit is not None:
+        return explicit
+    return (
+        os.environ.get("GOLIATH_DEID_EXPORT", "").strip() == "1"
+        or os.environ.get("GOLIATH_REQUIRE_UUID_OBJECT_KEYS", "").strip() == "1"
+        or os.environ.get("GOLIATH_REAL_DATA_TARGET", "").strip() == "1"
+    )
+
+
+def _assert_exportable_file(
+    local: Path,
+    relative_path: str,
+    *,
+    determination: Optional[DeidentificationDetermination] = None,
+    enforce_catalog: bool = False,
+) -> None:
     if is_non_exportable_alignment_path(local) or is_non_exportable_alignment_path(relative_path):
         raise ValueError(
             f"Refusing to archive/upload non-exportable alignment file: {local.name} "
             "(BAM/BAI/CRAM/CRAI/SAM must never leave worker-local scratch)"
         )
+    if enforce_catalog or determination is not None:
+        kind = infer_file_kind(local)
+        assert_file_kind_exportable(kind, determination=determination)
 
 
 def _assert_no_alignment_files_in_dir(directory: Path) -> None:
@@ -151,16 +187,54 @@ def _upload_one(
     clients: _CloudClients,
     *,
     local_md5: str | None = None,
+    provider_metadata: Optional[Mapping[str, str]] = None,
+    determination: Optional[DeidentificationDetermination] = None,
+    enforce_deid: bool = False,
+    audit_client: Any = None,
+    worker_id: Optional[int] = None,
+    identity_token: Optional[str] = None,
+    node_execution_id: Optional[int] = None,
 ) -> Tuple[bool, str]:
     """Upload file; return (uploaded?, md5_hex)."""
-    _assert_exportable_file(local, relative_path)
-    key = _remote_key(target.prefix, relative_path)
-    if target.scheme in {"s3", "az"} and (
-        os.environ.get("GOLIATH_REQUIRE_UUID_OBJECT_KEYS", "").strip() == "1"
-        or os.environ.get("GOLIATH_REAL_DATA_TARGET", "").strip() == "1"
-    ):
+    _assert_exportable_file(
+        local,
+        relative_path,
+        determination=determination,
+        enforce_catalog=enforce_deid,
+    )
+    key = relative_path if enforce_deid and not target.prefix else _remote_key(target.prefix, relative_path)
+    if target.scheme in {"s3", "az"} and (enforce_deid or _is_deid_mode_enabled()):
         validate_storage_object_key(key)
     md5 = local_md5 if local_md5 is not None else _file_md5(local)
+    sha = sha256_file(local)
+    # O8: provider metadata is strictly closed to content-sha256 and format-version.
+    meta = dict(provider_metadata) if provider_metadata is not None else build_provider_object_metadata(sha)
+    if set(meta.keys()) != {"content-sha256", "format-version"}:
+        raise DeidExportError("provider_metadata_disallowed")
+
+    def _emit_audit() -> None:
+        if audit_client is None or worker_id is None or not identity_token:
+            return
+        if target.scheme == "s3":
+            bucket_name = target.bucket
+            provider_name = "s3"
+        elif target.scheme == "az":
+            bucket_name = f"{target.account}/{target.container}"
+            provider_name = "azure_blob"
+        else:
+            bucket_name = str(target.local_root or "")
+            provider_name = "file"
+        audit_client.report_storage_access_audit(
+            worker_id=worker_id,
+            identity_token=identity_token,
+            bucket_or_container=bucket_name,
+            object_key=validate_storage_object_key(key),
+            operation="put",
+            provider=provider_name,
+            bytes_transferred=local.stat().st_size,
+            node_execution_id=node_execution_id,
+        )
+
     if target.scheme == "file":
         root = target.local_root
         if root is None:
@@ -171,6 +245,7 @@ def _upload_one(
             return False, md5
         # copyfile, not copy2: a file destination on geesefs /work rejects copystat.
         shutil.copyfile(local, dest_path)
+        _emit_audit()
         return True, md5
 
     if target.scheme == "s3":
@@ -187,8 +262,9 @@ def _upload_one(
             key=key,
             local=local,
             settings=clients.settings,
-            extra_args={"Metadata": {"md5": md5}},
+            extra_args={"Metadata": meta},
         )
+        _emit_audit()
         return True, md5
 
     if target.scheme == "az":
@@ -204,6 +280,7 @@ def _upload_one(
             settings=clients.settings,
             content_md5=bytes.fromhex(md5),
         )
+        _emit_audit()
         return True, md5
 
     raise RuntimeError(f"Unsupported destination scheme {target.scheme!r}")
@@ -348,6 +425,48 @@ def validate_reject_reason(reject_reason: Optional[str]) -> Optional[str]:
     return reject_reason
 
 
+def _prepare_deid_entry(
+    *,
+    local: Path,
+    study_code: str,
+    staging_dir: Path,
+    determination: Optional[DeidentificationDetermination],
+    cpg_policy: Optional[CpgMatrixPolicy],
+) -> ExportedArtifact:
+    kind = infer_file_kind(local)
+    if kind == "h5" and cpg_policy is not None:
+        kind = "matrix"
+    assert_file_kind_exportable(kind, determination=determination)
+
+    ext = "fastq.gz" if kind == "fastq" and local.suffix.lower() == ".gz" else None
+    if kind == "fastq" and local.suffix.lower() != ".gz":
+        ext = "fastq"
+    _, obj_key = generate_uuid_object_key(study_code, kind, kind_ext=ext)
+    staged_path = staging_dir / obj_key
+
+    pol_version: Optional[str] = None
+    if kind == "fastq":
+        _, sha = rewrite_fastq_file(local, staged_path)
+    elif kind == "qc_json":
+        _, sha = sanitize_qc_json_file(local, staged_path, reject_unknown_keys=False)
+    elif kind in {"h5", "matrix"}:
+        sha, pol_res = sanitize_h5_file(local, staged_path, cpg_policy=cpg_policy)
+        pol_version = pol_res.policy_version if pol_res is not None else None
+    elif kind == "manifest":
+        _, sha = sanitize_qc_json_file(local, staged_path, reject_unknown_keys=False)
+    else:
+        raise DeidExportError("file_kind_not_exportable")
+
+    return ExportedArtifact(
+        object_key=obj_key,
+        file_kind=kind,
+        plaintext_sha256=sha,
+        provider_metadata=build_provider_object_metadata(sha),
+        output_path=staged_path,
+        cpg_policy_version=pol_version,
+    )
+
+
 def archive_sample(
     *,
     sample_dir: str | Path,
@@ -359,6 +478,17 @@ def archive_sample(
     project_path: Optional[str | Path] = None,
     resolved_config: Mapping[str, Any] | None = None,
     sample_root: str | Path | None = None,
+    deid_mode: Optional[bool] = None,
+    study_id: Optional[int] = None,
+    study_code: Optional[str] = None,
+    determination: Optional[DeidentificationDetermination] = None,
+    cpg_policy: Optional[CpgMatrixPolicy] = None,
+    active_dua: bool = True,
+    gate_ledger: Optional[GateLedger] = None,
+    audit_client: Any = None,
+    worker_id: Optional[int] = None,
+    identity_token: Optional[str] = None,
+    node_execution_id: Optional[int] = None,
 ) -> dict[str, Any]:
     if mode not in {"full", "qc_only"}:
         raise RuntimeError(f"archive mode must be 'full' or 'qc_only', got {mode!r}")
@@ -382,6 +512,10 @@ def archive_sample(
     skipped: List[str] = []
     manifest_files: List[dict[str, Any]] = []
 
+    use_deid = _is_deid_mode_enabled(deid_mode) or (
+        determination is not None or cpg_policy is not None or gate_ledger is not None
+    )
+
     entries: List[Tuple[Path, str]] = []
     for local, rel in _artifact_entries(
         sample_dir=sample_path,
@@ -396,6 +530,97 @@ def archive_sample(
         if local.suffix == ".json" and any(local.name.endswith(s) for s in RAW_METRICS_SUFFIXES):
             continue
         entries.append((local, rel))
+
+    if use_deid:
+        eff_study_code = study_code or target.prefix.strip("/").split("/")[0] or "STUDY"
+        eff_study_id = study_id if study_id is not None else 0
+        with tempfile.TemporaryDirectory(prefix="goliath-deid-archive-") as tmp_dir_str:
+            staging_dir = Path(tmp_dir_str)
+            deid_artifacts: List[ExportedArtifact] = []
+            for local, _rel in entries:
+                # Only export file kinds in the O14 catalog (drop uncataloged logs/tars).
+                try:
+                    infer_file_kind(local)
+                except DeidExportError:
+                    continue
+                deid_artifacts.append(
+                    _prepare_deid_entry(
+                        local=local,
+                        study_code=eff_study_code,
+                        staging_dir=staging_dir,
+                        determination=determination,
+                        cpg_policy=cpg_policy,
+                    )
+                )
+
+            ledger = gate_ledger if gate_ledger is not None else GateLedger()
+            intake = admit_intake_batch(
+                study_id=eff_study_id,
+                study_code=eff_study_code,
+                artifacts=deid_artifacts,
+                active_dua=active_dua,
+                determination=determination,
+                ledger=ledger,
+            )
+            if not intake.admitted:
+                raise DeidExportError(intake.reason_code)
+
+            # In deid mode, object keys are already "<study_code>/<uuid4>.<ext>"; upload flat under root.
+            file_base_root = (
+                Path(sample_destination.basePath)
+                if isinstance(sample_destination, FileSampleDestination)
+                else target.local_root
+            )
+            deid_target = UploadTarget(
+                scheme=target.scheme,
+                bucket=target.bucket,
+                container=target.container,
+                account=target.account,
+                prefix="",
+                local_root=file_base_root,
+                s3_dest=target.s3_dest,
+                azure_dest=target.azure_dest,
+            )
+            cpg_policy_versions: List[str] = []
+            for art in deid_artifacts:
+                did_upload, _md5 = _upload_one(
+                    art.output_path,
+                    art.object_key,
+                    deid_target,
+                    clients,
+                    provider_metadata=art.provider_metadata,
+                    determination=determination,
+                    enforce_deid=True,
+                    audit_client=audit_client,
+                    worker_id=worker_id,
+                    identity_token=identity_token,
+                    node_execution_id=node_execution_id,
+                )
+                if art.cpg_policy_version:
+                    cpg_policy_versions.append(art.cpg_policy_version)
+                if did_upload:
+                    uploaded.append(art.object_key)
+                else:
+                    skipped.append(art.object_key)
+
+            return {
+                "sampleId": sample_id,
+                "archiveMode": mode,
+                "rejectReason": reject_reason,
+                "uploadedFiles": uploaded,
+                "skippedFiles": skipped,
+                "remotePrefix": eff_study_code,
+                "uploadedCount": len(uploaded),
+                "skippedCount": len(skipped),
+                "sampleArchived": True,
+                "archiveSkipped": False,
+                "skipReason": None,
+                "missingConfiguration": [],
+                "archiveManifestPath": None,
+                "intakeBatchId": intake.batch_id,
+                "gateRecordCount": len(intake.gate_records),
+                "cpgPolicyVersions": sorted(set(cpg_policy_versions)),
+            }
 
     def _do_one(item: Tuple[Path, str]) -> Tuple[str, bool, str, int]:
         local, rel = item
@@ -534,8 +759,19 @@ def upload_h5_files(
     h5_destination: SampleDestinationLocation,
     h5_files: Sequence[str] | None = None,
     resolved_config: Mapping[str, Any] | None = None,
+    deid_mode: Optional[bool] = None,
+    study_id: Optional[int] = None,
+    study_code: Optional[str] = None,
+    determination: Optional[DeidentificationDetermination] = None,
+    cpg_policy: Optional[CpgMatrixPolicy] = None,
+    active_dua: bool = True,
+    gate_ledger: Optional[GateLedger] = None,
+    audit_client: Any = None,
+    worker_id: Optional[int] = None,
+    identity_token: Optional[str] = None,
+    node_execution_id: Optional[int] = None,
 ) -> dict[str, Any]:
-    """Upload only HDF5 files to the destination prefix (legacy flat layout)."""
+    """Upload HDF5 files, applying O14/O8 de-identification and O15 CpG policy when enabled."""
     sample_path = Path(sample_dir)
     local_files = _local_h5_files(sample_path, h5_files)
     settings = _settings_from_resolved(resolved_config)
@@ -543,6 +779,86 @@ def upload_h5_files(
     clients = _CloudClients(settings=settings)
     uploaded: List[str] = []
     skipped: List[str] = []
+
+    use_deid = _is_deid_mode_enabled(deid_mode) or (
+        determination is not None or cpg_policy is not None or gate_ledger is not None
+    )
+
+    if use_deid:
+        eff_study_code = study_code or target.prefix.strip("/").split("/")[0] or "STUDY"
+        eff_study_id = study_id if study_id is not None else 0
+        with tempfile.TemporaryDirectory(prefix="goliath-deid-h5-") as tmp_dir_str:
+            staging_dir = Path(tmp_dir_str)
+            artifacts: List[ExportedArtifact] = []
+            for local in local_files:
+                artifacts.append(
+                    _prepare_deid_entry(
+                        local=local,
+                        study_code=eff_study_code,
+                        staging_dir=staging_dir,
+                        determination=determination,
+                        cpg_policy=cpg_policy,
+                    )
+                )
+            ledger = gate_ledger if gate_ledger is not None else GateLedger()
+            intake = admit_intake_batch(
+                study_id=eff_study_id,
+                study_code=eff_study_code,
+                artifacts=artifacts,
+                active_dua=active_dua,
+                determination=determination,
+                ledger=ledger,
+            )
+            if not intake.admitted:
+                raise DeidExportError(intake.reason_code)
+
+            file_base_root = (
+                Path(h5_destination.basePath)
+                if isinstance(h5_destination, FileSampleDestination)
+                else target.local_root
+            )
+            deid_target = UploadTarget(
+                scheme=target.scheme,
+                bucket=target.bucket,
+                container=target.container,
+                account=target.account,
+                prefix="",
+                local_root=file_base_root,
+                s3_dest=target.s3_dest,
+                azure_dest=target.azure_dest,
+            )
+            policy_versions: List[str] = []
+            for art in artifacts:
+                did_upload, _ = _upload_one(
+                    art.output_path,
+                    art.object_key,
+                    deid_target,
+                    clients,
+                    provider_metadata=art.provider_metadata,
+                    determination=determination,
+                    enforce_deid=True,
+                    audit_client=audit_client,
+                    worker_id=worker_id,
+                    identity_token=identity_token,
+                    node_execution_id=node_execution_id,
+                )
+                if art.cpg_policy_version:
+                    policy_versions.append(art.cpg_policy_version)
+                if did_upload:
+                    uploaded.append(art.object_key)
+                else:
+                    skipped.append(art.object_key)
+
+            return {
+                "uploadedFiles": uploaded,
+                "skippedFiles": skipped,
+                "remotePrefix": eff_study_code,
+                "uploadedCount": len(uploaded),
+                "skippedCount": len(skipped),
+                "intakeBatchId": intake.batch_id,
+                "gateRecordCount": len(intake.gate_records),
+                "cpgPolicyVersions": sorted(set(policy_versions)),
+            }
 
     for local in local_files:
         rel = local.name

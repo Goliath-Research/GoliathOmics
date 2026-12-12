@@ -1,15 +1,15 @@
 # HIPAA implementation status
 
 This page tracks the [HIPAA compliance plan](hipaa-compliance-plan.md) against the code. It was updated
-for Phase B completion (2026-12-12 UTC) on top of GoliathOmics `main` (`99ca45f`), pinning GoliathApp `9d57a03` (upstream GoliathApp `main` at `88d788a` now includes G1–G8). Update it in the same pull request that lands an item.
+for Phase C completion (2026-12-12 UTC) on top of GoliathOmics `main` (`984c278`), pinning GoliathApp `9d57a03` (upstream GoliathApp `main` at `0a38c04` still lacks live G1 write/read encryption). Update it in the same pull request that lands an item.
 
 **Done** means the item's goal is met in code on `main`. **Partial** means part of it is in place; the gap is
 named. **Missing** means no implementation was found.
 
 !!! warning "Summary"
-    Phase 0 (V1, V2, O0), **Phase A (O2, O4, S2, O1, O3, O6)**, and **Phase B (O21, O22, O5, O24, O13, O12, O23)** are implemented in GoliathOmics (pinning GoliathApp `9d57a03`, contract `1.1.0`).
-    Upstream on GoliathApp `main` (`88d788a`), all foundation prerequisites (`G1`–`G8`) are merged and await the next Omics pin bump.
-    Omics-specific Phases C–G and formal testing/organizational sign-off remain incomplete or in draft. GoliathOmics is **not** ready for identifiable patient data. Use de-identified, synthetic (`TST-*`), or non-human bacterial data only.
+    Phase 0 (V1, V2, O0), **Phase A (O2, O4, S2, O1, O3, O6)**, **Phase B (O21, O22, O5, O24, O13, O12, O23)**, and **Phase C (O10, O7, O14, O8, O9, O15, O11 history clean-up)** are implemented in GoliathOmics (pinning GoliathApp `9d57a03`, contract `1.1.0`).
+    G1 (`restricted` Meta field live write/read encryption) is still missing at pinned GoliathApp `9d57a03`, so O11's field-encryption promotion waits for G1 while history clean-up and authorized tombstone purge are complete.
+    Omics-specific Phases D–G (including external storage S1–S10) and formal testing/organizational sign-off remain incomplete or in draft. GoliathOmics is **not** ready for identifiable patient data. Use de-identified, synthetic (`TST-*`), or non-human bacterial data only.
 
 ## Phase 0 — verify and pin
 
@@ -46,14 +46,14 @@ named. **Missing** means no implementation was found.
 
 | Item | Status | Evidence and gap |
 | --- | --- | --- |
-| O10 Minimum-necessary review | Missing | — |
-| O7 Results-tier constraints and intake validator | Missing | — |
-| O14 File kinds and determination record | Missing | No Expert Determination record. |
-| O8 FASTQ and derived-file preparation (UUID names, header rewrite) | Missing | FASTQs are not renamed to random UUIDs and read headers are not rewritten in code. |
-| O9 Egress check | Missing | — |
-| O15 SNP-overlapping CpGs | Missing | — |
-| O11 History clean-up and field encryption | Missing | Encryption part waits for G1. |
-| De-identification / honest broker (Option 2) | Missing | Depends on O5, O8 and O14. |
+| O10 Minimum-necessary review | Done | [Clinical minimum-necessary review (O10)](clinical-minimum-necessary.md): complete per-column decision table for `database/schema/01_portal_clinical_schema.sql` and `02_portal_sample_extras_schema.sql` (`tier 1 only`, `results tier as-is`, `results tier generalized`, `dropped`), linked from `hipaa-compliance-plan.md`, `docs/security/index.md`, and `mkdocs.yml`. |
+| O7 Results-tier constraints and intake validator | Done | `database/schema/26_omics_results_intake.sql`: adds `SafeHarborCategory` and `RequiredByStudy` to `portal."DiseaseFieldContract"` (`omics/ClinicalFieldContract`), Safe Harbor CHECK constraints (`Age` 0–90 where 90 = 90+, year-only columns, ranges), typed `omics_clinical.results_clinical_record` (no free-text clinical columns, trigger-gated), Meta class `omics/ResultsIntake` (`Validate`, `WriteBatch`, `ImplKind = 'sql'`), and append-only value-free `omics_clinical.results_intake_ledger`. Covered by `tests/test_omics_results_intake.py`. |
+| O14 File kinds and determination record | Done | `database/schema/27_omics_file_kinds_and_deid.sql` and `packages/methyldomain/methyl_domain/deid_export.py`: Meta classes `omics/FileKind` (FASTQ, BAM, H5, QC JSON, manifest, matrix; BAM enforced never exportable by CHECK constraint) and `omics/DeidentificationDetermination` (`Record`, `Revoke`, `ExpireDue`, `CheckFileKind`; `AuditReads = true`). Enforced by O8 and storage code. Covered by `tests/test_omics_file_kinds_and_deid.py` and `workers/tests/test_deid_export.py`. *Non-code step:* execute qualified statistician Expert Determination (`OD3`) before admitting real genomic data. |
+| O8 FASTQ and derived-file preparation (UUID names, header rewrite) | Done | `packages/methyldomain/methyl_domain/deid_export.py` (with partner CLI `goliath-deid-export`), `database/schema/27_omics_file_kinds_and_deid.sql` (`omics/ExportBatch`, `omics/IntakeBatch.Admit`, append-only `omics/GateRecord`), and wiring in `workers/methyl_worker/sample_archive.py` and `workers/methyl_worker/h5_upload.py`: UUID v4 renaming (`<study code>/<UUID v4>.<kind>` with original-name map isolated to Tier 1), provider metadata strictly closed to `content-sha256` and `format-version`, FASTQ neutral-counter header rewrite (`@r1`, `@r2`, ...; mates share counter; `+` repeat emptied), closed allow-lists for QC JSON and H5, `Admit` refusing missing DUA/determination or unparseable files, and UUID-only storage audit reporting. Covered by golden fixtures in `workers/tests/golden/deid/`, `workers/tests/test_deid_export.py`, and `tests/test_omics_file_kinds_and_deid.py`. |
+| O9 Egress check | Done | `database/schema/28_omics_egress_policy.sql` and `packages/methyldomain/methyl_domain/egress_policy.py` (`omics/EgressPolicy` with `Mode` `enforce`/`report_only`, `Check`, and append-only content-free `omics_clinical.egress_ledger`); wired into every outbound call on `WorkflowRestClient` in `workers/methyl_worker/client.py` (claims, results, `fail_task`, heartbeats, enrollment/session/wake, storage audit, workflow create, rollouts, deploy reports, log shipping) with code-relative paths only. Covered by `workers/tests/test_egress_check.py` and `tests/test_omics_file_kinds_and_deid.py`. |
+| O15 SNP-overlapping CpGs | Done | Versioned synthetic common-variant reference assets in `packages/methyldomain/methyl_domain/reference_assets/common_snp_cpgs/` (`GRCh38.v1.json`, `GRCh37.v1.json`, `T2T-CHM13.v1.json`), `packages/methyldomain/methyl_domain/cpg_matrix_policy.py`, `database/schema/27_omics_file_kinds_and_deid.sql` (`omics/CpgMatrixPolicy.Apply`, `omics_clinical.cpg_matrix_record`), and H5 upload wiring in `workers/methyl_worker/sample_archive.py` / `h5_upload.py` (masks/flags overlapping CpGs per determination policy, refuses studies not needing per-CpG matrices, records `policy_version`). Covered by `workers/tests/test_deid_export.py` and `tests/test_omics_file_kinds_and_deid.py`. |
+| O11 History clean-up and field encryption | Partial (History clean-up Done; Field encryption waits for G1) | `database/schema/20_omics_clinical_record_history.sql` and `database/schema/29_omics_history_cleanup.sql`: `omics_clinical.record_history` scrubs O10 tier-1-only columns (`Patients.YearBorn`, `Samples.Height`/`Weight`, `SampleImportRow.RawJson`/`CanonicalJson`/`ErrorsJson`/`ConflictsJson`, `SampleImportBatch.FileName`/`MappingJson`), `sp_meta_mirror_patient` omits `YearBorn`, and `sp_record_history_purge_tier1()` purges test tier-1 history via GoliathApp's authorized purge + `portal.ledger_tombstone` so `portal.fn_ledger_verify_all()` returns 0 rows. **Pin status (`9d57a03`):** GoliathApp G1 (`restricted` Meta field live write/read encryption) is still missing at pinned ref `9d57a03`, so Omics clinical fields remain `'sensitive'` until G1 ships. Covered by `tests/test_omics_meta_backfill.py` and `workflow_engine/tests/test_omics_pg_schema_apply.py`. |
+| De-identification / honest broker (Option 2) | Partial | Code controls (O5, O8, O14, O15, O7, O9, O11 history clean-up) are complete; partner-side deployment and signed Expert Determination (`OD3`) remain operational prerequisites. |
 
 ## Phases D–G
 

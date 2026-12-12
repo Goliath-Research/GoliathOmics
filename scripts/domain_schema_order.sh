@@ -31,6 +31,10 @@ DOMAIN_SCHEMA_SCRIPTS=(
   23_omics_field_sensitivity_and_audit.sql
   24_omics_identifier_code_policy.sql
   25_omics_consent_and_dua.sql
+  26_omics_results_intake.sql
+  27_omics_file_kinds_and_deid.sql
+  28_omics_egress_policy.sql
+  29_omics_history_cleanup.sql
 )
 
 # Legacy sql_pg names (same order); used by release bundles and apply_schema.sh SCRIPTS=.
@@ -60,6 +64,10 @@ DOMAIN_SCHEMA_LEGACY_NAMES=(
   omics_field_sensitivity_and_audit.sql
   omics_identifier_code_policy.sql
   omics_consent_and_dua.sql
+  omics_results_intake.sql
+  omics_file_kinds_and_deid.sql
+  omics_egress_policy.sql
+  omics_history_cleanup.sql
 )
 
 if ((${#DOMAIN_SCHEMA_SCRIPTS[@]} != ${#DOMAIN_SCHEMA_LEGACY_NAMES[@]})); then

@@ -53,6 +53,7 @@ nav:
       - GoliathApp inheritance: security/goliathapp-inheritance.md
       - HIPAA implementation status: security/hipaa-status.md
       - HIPAA compliance plan: security/hipaa-compliance-plan.md
+      - Clinical minimum-necessary review (O10): security/clinical-minimum-necessary.md
       - Risk analysis & management (Draft): security/program/risk-analysis-and-management.md
       - HIPAA policies & procedures (Draft): security/program/hipaa-policies-and-procedures.md
       - Workforce training & attestation (Draft): security/program/workforce-training-and-attestation.md
