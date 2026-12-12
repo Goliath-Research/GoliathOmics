@@ -11,7 +11,7 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr
+from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr, CodedSampleId
 from .sample_prep_models import GuardrailsOutput
 
 
@@ -19,7 +19,7 @@ class ParabricksRnaFq2bamTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "ParabricksRnaFq2Bam"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = Field(
@@ -37,7 +37,7 @@ class KallistoTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "ParabricksKallisto"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = Field(
@@ -63,7 +63,7 @@ class RnaQcTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "RnaAlignmentQc"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = Field(
@@ -78,7 +78,7 @@ class RnaQcTaskInput(BaseModel):
 
 
 class RnaQcTaskOutput(ActionOutputBase):
-    sampleId: str = Field(max_length=128)
+    sampleId: CodedSampleId
     qcPath: str = Field(max_length=1024)
     guardrails: GuardrailsOutput
     rnaQcPass: Optional[bool] = None
@@ -88,7 +88,7 @@ class RegisterExpressionTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "RnaRegisterExpression"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = Field(

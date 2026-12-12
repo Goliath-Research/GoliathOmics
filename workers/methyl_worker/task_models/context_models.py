@@ -6,7 +6,7 @@ from typing import Any, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
-from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr
+from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr, CodedSampleId
 
 
 class ResolveProjectTaskInput(BaseModel):
@@ -49,7 +49,7 @@ class ResolvedSampleRef(_ClosedTagged):
     """
 
     type: Literal["MethylSampleRef"] = Field(alias="$type", default="MethylSampleRef")
-    sampleId: BoundedStr
+    sampleId: CodedSampleId
     sampleDir: BoundedPath
 
 

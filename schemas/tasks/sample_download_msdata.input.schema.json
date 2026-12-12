@@ -854,6 +854,7 @@
       "type": "string"
     },
     "sampleId": {
+      "maxLength": 64,
       "title": "Sampleid",
       "type": "string"
     },

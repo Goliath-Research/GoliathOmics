@@ -949,19 +949,19 @@ def test_pbrun_tmp_dir_stays_off_sample_dir(tmp_path: Path, monkeypatch: pytest.
     sample_dir.mkdir()
     ref = tmp_path / "ref.fa"
     ref.write_text(">1\nAC\n", encoding="utf-8")
-    paths = runner._resolve_paths(sample_dir, "S 1", ref)
-    again = runner._resolve_paths(sample_dir, "S 1", ref)
+    paths = runner._resolve_paths(sample_dir, "S_1", ref)
+    again = runner._resolve_paths(sample_dir, "S_1", ref)
     assert paths.tmp_dir == again.tmp_dir
     assert paths.tmp_dir.is_relative_to(local)
     assert not paths.tmp_dir.is_relative_to(sample_dir)
     assert paths.tmp_dir.name.startswith("S_1-")
     other = tmp_path / "other-sample"
     other.mkdir()
-    assert runner._resolve_paths(other, "S 1", ref).tmp_dir != paths.tmp_dir
+    assert runner._resolve_paths(other, "S_1", ref).tmp_dir != paths.tmp_dir
 
     monkeypatch.delenv("METHYL_LOCAL_TMP")
     monkeypatch.setenv("TMPDIR", str(tmp_path / "system-tmp"))
-    via_tmpdir = runner._resolve_paths(sample_dir, "S 1", ref)
+    via_tmpdir = runner._resolve_paths(sample_dir, "S_1", ref)
     assert via_tmpdir.tmp_dir.is_relative_to(tmp_path / "system-tmp" / "methyl-pb")
 
     monkeypatch.delenv("TMPDIR")
