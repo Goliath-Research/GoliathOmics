@@ -65,7 +65,7 @@ BEGIN
       v_dua_cls, 'expires_at_utc', 'omics/meta/datetime', 'datetime', '{"type": "string", "format": "date-time"}'::jsonb, true
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
-      v_dua_cls, 'document_sha256', 'omics/meta/string', 'string', '{"type": "string", "pattern": "^[0-9a-f]{64}$"}'::jsonb, true
+      v_dua_cls, 'document_sha256', 'omics/meta/sha256_hex', 'string', '{"type": "string", "pattern": "^[0-9a-f]{64}$"}'::jsonb, true
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
       v_dua_cls, 'status', 'omics/meta/dua_status', 'string',
@@ -80,7 +80,7 @@ BEGIN
       '{"type": "integer", "x-goliath-relation": {"class": "omics/Study", "key": "cfg_study_row_id"}}'::jsonb, true
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
-      v_consent_cls, 'subject_code', 'omics/meta/string', 'string', '{"type": "string", "maxLength": 64}'::jsonb, true
+      v_consent_cls, 'subject_code', 'omics/meta/subject_code', 'string', '{"type": "string", "maxLength": 64}'::jsonb, true
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
       v_consent_cls, 'scope', 'omics/meta/consent_scope', 'array',
@@ -90,7 +90,7 @@ BEGIN
       v_consent_cls, 'attested_at_utc', 'omics/meta/datetime', 'datetime', '{"type": "string", "format": "date-time"}'::jsonb, true
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
-      v_consent_cls, 'withdrawn_at_utc', 'omics/meta/datetime', 'datetime', '{"type": ["string", "null"], "format": "date-time"}'::jsonb, false
+      v_consent_cls, 'withdrawn_at_utc', 'omics/meta/datetime_nullable', 'datetime', '{"type": ["string", "null"], "format": "date-time"}'::jsonb, false
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
       v_consent_cls, 'status', 'omics/meta/consent_status', 'string',
@@ -456,66 +456,74 @@ DECLARE
 BEGIN
   SELECT c."ID" INTO v_dua_cls FROM "Meta"."Classes" c WHERE c."Name" = 'omics/DataUseAgreement' LIMIT 1;
   IF v_dua_cls IS NOT NULL THEN
-    INSERT INTO "Meta"."Methods" ("ClassID", "Name", "Description", "ImplKind", "ImplRef")
+    INSERT INTO "Meta"."Methods" ("ClassID", "Name", "Description", "ImplKind", "ImplRef", "IsAbstract")
     VALUES
       (
         v_dua_cls,
         'Create',
         'Register an active Data Use Agreement for a study (O12).',
-        'sql_function',
-        'omics_clinical.sp_dua_create'
+        'sql',
+        'omics_clinical.sp_dua_create',
+        false
       ),
       (
         v_dua_cls,
         'Expire',
         'Mark active DUAs past expires_at_utc as expired (scheduled O12 job).',
-        'sql_function',
-        'omics_clinical.sp_dua_expire_due'
+        'sql',
+        'omics_clinical.sp_dua_expire_due',
+        false
       )
     ON CONFLICT ("ClassID", "Name") DO UPDATE SET
       "Description" = EXCLUDED."Description",
       "ImplKind" = EXCLUDED."ImplKind",
-      "ImplRef" = EXCLUDED."ImplRef";
+      "ImplRef" = EXCLUDED."ImplRef",
+      "IsAbstract" = EXCLUDED."IsAbstract";
   END IF;
 
   SELECT c."ID" INTO v_consent_cls FROM "Meta"."Classes" c WHERE c."Name" = 'omics/ConsentAttestation' LIMIT 1;
   IF v_consent_cls IS NOT NULL THEN
-    INSERT INTO "Meta"."Methods" ("ClassID", "Name", "Description", "ImplKind", "ImplRef")
+    INSERT INTO "Meta"."Methods" ("ClassID", "Name", "Description", "ImplKind", "ImplRef", "IsAbstract")
     VALUES
       (
         v_consent_cls,
         'Record',
         'Record a partner consent attestation for a coded subject in a study (O12).',
-        'sql_function',
-        'omics_clinical.sp_consent_attestation_record'
+        'sql',
+        'omics_clinical.sp_consent_attestation_record',
+        false
       ),
       (
         v_consent_cls,
         'Withdraw',
         'Withdraw a consent attestation and open an O19 erasure request.',
-        'sql_function',
-        'omics_clinical.sp_consent_attestation_withdraw'
+        'sql',
+        'omics_clinical.sp_consent_attestation_withdraw',
+        false
       )
     ON CONFLICT ("ClassID", "Name") DO UPDATE SET
       "Description" = EXCLUDED."Description",
       "ImplKind" = EXCLUDED."ImplKind",
-      "ImplRef" = EXCLUDED."ImplRef";
+      "ImplRef" = EXCLUDED."ImplRef",
+      "IsAbstract" = EXCLUDED."IsAbstract";
   END IF;
 
   SELECT c."ID" INTO v_study_cls FROM "Meta"."Classes" c WHERE c."Name" = 'omics/Study' LIMIT 1;
   IF v_study_cls IS NOT NULL THEN
-    INSERT INTO "Meta"."Methods" ("ClassID", "Name", "Description", "ImplKind", "ImplRef")
+    INSERT INTO "Meta"."Methods" ("ClassID", "Name", "Description", "ImplKind", "ImplRef", "IsAbstract")
     VALUES (
       v_study_cls,
       'CheckAuthorization',
       'Verify active DUA and active consent attestations for a study before workflow start (O12).',
-      'sql_function',
-      'omics_clinical.fn_study_check_authorization'
+      'sql',
+      'omics_clinical.fn_study_check_authorization',
+      false
     )
     ON CONFLICT ("ClassID", "Name") DO UPDATE SET
       "Description" = EXCLUDED."Description",
       "ImplKind" = EXCLUDED."ImplKind",
-      "ImplRef" = EXCLUDED."ImplRef";
+      "ImplRef" = EXCLUDED."ImplRef",
+      "IsAbstract" = EXCLUDED."IsAbstract";
   END IF;
 END
 $register_o12_methods$;

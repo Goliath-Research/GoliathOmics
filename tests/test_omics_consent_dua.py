@@ -97,6 +97,16 @@ def test_o22_rejection_log_never_stores_raw_rejected_value() -> None:
     assert "rejected_value" not in sql_text
 
 
+def test_phase_b_sql_meta_methods_use_valid_impl_kind() -> None:
+    for name in (
+        "23_omics_field_sensitivity_and_audit.sql",
+        "24_omics_identifier_code_policy.sql",
+        "25_omics_consent_and_dua.sql",
+    ):
+        sql_text = (SCHEMA_DIR / name).read_text(encoding="utf-8")
+        assert "'sql_function'" not in sql_text, f"{name} must use allowed CK_Meta_Methods_ImplKind value 'sql'"
+
+
 def test_o12_study_start_authorization_gate_refuses_expired_dua_and_withdrawn_consent() -> None:
     for reason in ("dua_missing", "dua_expired", "dua_use_not_permitted", "consent_missing", "consent_withdrawn"):
         db = MagicMock()

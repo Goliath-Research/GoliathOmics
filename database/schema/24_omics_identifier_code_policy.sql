@@ -77,7 +77,7 @@ BEGIN
       v_att_cls, 'attested_by_user_id', 'omics/meta/int', 'int', '{"type": "integer"}'::jsonb, true
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
-      v_att_cls, 'statement_version', 'omics/meta/string', 'string', '{"type": "string", "maxLength": 32}'::jsonb, true
+      v_att_cls, 'statement_version', 'omics/meta/statement_version', 'string', '{"type": "string", "maxLength": 32}'::jsonb, true
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
       v_att_cls, 'codes_randomly_assigned', 'omics/meta/bool', 'bool', '{"type": "boolean"}'::jsonb, true
@@ -95,14 +95,14 @@ BEGIN
       v_att_cls, 'review_due_at_utc', 'omics/meta/datetime', 'datetime', '{"type": "string", "format": "date-time"}'::jsonb, true
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
-      v_att_cls, 'signed_document_sha256', 'omics/meta/string', 'string', '{"type": "string", "pattern": "^[0-9a-f]{64}$"}'::jsonb, true
+      v_att_cls, 'signed_document_sha256', 'omics/meta/sha256_hex', 'string', '{"type": "string", "pattern": "^[0-9a-f]{64}$"}'::jsonb, true
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
       v_att_cls, 'status', 'omics/meta/attestation_status', 'string',
       '{"type": "string", "enum": ["active", "withdrawn", "expired"]}'::jsonb, true
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
-      v_att_cls, 'withdrawn_at_utc', 'omics/meta/datetime', 'datetime', '{"type": ["string", "null"], "format": "date-time"}'::jsonb, false
+      v_att_cls, 'withdrawn_at_utc', 'omics/meta/datetime_nullable', 'datetime', '{"type": ["string", "null"], "format": "date-time"}'::jsonb, false
     );
   END IF;
 
@@ -511,49 +511,55 @@ DECLARE
 BEGIN
   SELECT c."ID" INTO v_policy_cls FROM "Meta"."Classes" c WHERE c."Name" = 'omics/IdentifierCodePolicy' LIMIT 1;
   IF v_policy_cls IS NOT NULL THEN
-    INSERT INTO "Meta"."Methods" ("ClassID", "Name", "Description", "ImplKind", "ImplRef")
+    INSERT INTO "Meta"."Methods" ("ClassID", "Name", "Description", "ImplKind", "ImplRef", "IsAbstract")
     VALUES (
       v_policy_cls,
       'Validate',
       'Validate Patient Code or ExternalID against HIPAA O22 identifier rules (records rule hit only).',
-      'sql_function',
-      'omics_clinical.fn_validate_identifier_code'
+      'sql',
+      'omics_clinical.fn_validate_identifier_code',
+      false
     )
     ON CONFLICT ("ClassID", "Name") DO UPDATE SET
       "Description" = EXCLUDED."Description",
       "ImplKind" = EXCLUDED."ImplKind",
-      "ImplRef" = EXCLUDED."ImplRef";
+      "ImplRef" = EXCLUDED."ImplRef",
+      "IsAbstract" = EXCLUDED."IsAbstract";
   END IF;
 
   SELECT c."ID" INTO v_att_cls FROM "Meta"."Classes" c WHERE c."Name" = 'omics/InstitutionCodeAttestation' LIMIT 1;
   IF v_att_cls IS NOT NULL THEN
-    INSERT INTO "Meta"."Methods" ("ClassID", "Name", "Description", "ImplKind", "ImplRef")
+    INSERT INTO "Meta"."Methods" ("ClassID", "Name", "Description", "ImplKind", "ImplRef", "IsAbstract")
     VALUES
       (
         v_att_cls,
         'Attest',
         'Record an active institution code randomness attestation (45 CFR 164.514(c), O23).',
-        'sql_function',
-        'omics_clinical.sp_institution_code_attest'
+        'sql',
+        'omics_clinical.sp_institution_code_attest',
+        false
       ),
       (
         v_att_cls,
         'Withdraw',
         'Withdraw an institution code attestation, blocking new intake and opening a review.',
-        'sql_function',
-        'omics_clinical.sp_institution_code_attestation_withdraw'
+        'sql',
+        'omics_clinical.sp_institution_code_attestation_withdraw',
+        false
       ),
       (
         v_att_cls,
         'ExpireDue',
         'Mark active attestations whose review_due_at_utc has passed as expired.',
-        'sql_function',
-        'omics_clinical.sp_institution_code_attestation_expire_due'
+        'sql',
+        'omics_clinical.sp_institution_code_attestation_expire_due',
+        false
       )
     ON CONFLICT ("ClassID", "Name") DO UPDATE SET
       "Description" = EXCLUDED."Description",
       "ImplKind" = EXCLUDED."ImplKind",
-      "ImplRef" = EXCLUDED."ImplRef";
+      "ImplRef" = EXCLUDED."ImplRef",
+      "IsAbstract" = EXCLUDED."IsAbstract";
   END IF;
 END
 $register_o22_o23_methods$;
