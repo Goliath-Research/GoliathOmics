@@ -293,10 +293,12 @@ def test_pg_s1_meta_classes_and_methods_registered(pg_phase_e1_env: dict[str, st
         env,
     ).splitlines()
     assert methods == [
+        "omics/StorageLocation.SetNonLoggingPolicy:sql",
         "omics/StorageLocation.Upsert:sql",
         "omics/StorageVendor.Upsert:sql",
         "omics/StoredObject.Delete:sql",
         "omics/StoredObject.Register:sql",
+        "omics/StoredObject.ScanMetadata:sql",
         "omics/StoredObject.Verify:sql",
     ]
 

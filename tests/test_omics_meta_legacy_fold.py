@@ -111,6 +111,9 @@ def test_reference_fields_are_relations_and_views_keep_integer_columns(folded_en
         "omics/IntakeBatch.study_id=omics/ref/study:cfg_study_row_id",
         "omics/LabBatch.lab_id=omics/ref/lab:lab_id",
         "omics/Patient.institution_id=omics/ref/institution:institution_id",
+        # Phase E-2 provider log source relations (32_*).
+        "omics/ProviderLogSource.dua_id=omics/ref/data_use_agreement:id",
+        "omics/ProviderLogSource.location_id=omics/ref/storage_location:id",
         # Phase D remote-admin session relation (30_*).
         "omics/RemoteAdminSession.site_id=omics/ref/institution:institution_id",
         "omics/ResultsIntake.disease_id=omics/ref/disease:disease_id",
@@ -123,6 +126,9 @@ def test_reference_fields_are_relations_and_views_keep_integer_columns(folded_en
         # Phase E-1 storage inventory & integrity relations (31_*).
         "omics/StorageLocation.credential_id=omics/ref/cfg_credential:id",
         "omics/StorageLocation.vendor_id=omics/ref/storage_vendor:id",
+        # Phase E-2 storage retention policy relations (32_*).
+        "omics/StorageRetentionPolicy.file_kind_code=omics/ref/file_kind:code",
+        "omics/StorageRetentionPolicy.location_id=omics/ref/storage_location:id",
         "omics/StoredObject.file_kind_code=omics/ref/file_kind:code",
         "omics/StoredObject.location_id=omics/ref/storage_location:id",
     ]
