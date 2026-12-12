@@ -1,14 +1,15 @@
 # HIPAA implementation status
 
 This page tracks the [HIPAA compliance plan](hipaa-compliance-plan.md) against the code. It was updated
-for Phase F completion (2026-12-12 UTC), pinning GoliathApp `88d788ab0d7472d82026ed993eb24d20e216d3c0` (all platform HIPAA prerequisites G1–G8 active). Update it in the same pull request that lands an item.
+for Phase G (`O18`) completion (2026-12-12 UTC), pinning GoliathApp `88d788ab0d7472d82026ed993eb24d20e216d3c0` (all platform HIPAA prerequisites G1–G8 active and all GoliathOmics software Phases A–G complete). Update it in the same pull request that lands an item.
 
 **Done** means the item's goal is met in code on `main`. **Partial** means part of it is in place; the gap is
 named. **Missing** means no implementation was found.
 
-!!! warning "Summary"
-    Phase 0 (V1, V2, O0), **Phase A (O2, O4, S2, O1, O3, O6)**, **Phase B (O21, O22, O5, O24, O13, O12, O23)**, **Phase C (O10, O7, O14, O8, O9, O15, O11)**, **Phase D (O16, O17)**, **Phase E (GoliathApp `88d788a` pin bump with G1–G8 + S1–S10 external storage workstream)**, and **Phase F (O19 erasure, O20 restore drill, and O11 G1 `restricted` Meta field promotion)** are implemented in GoliathOmics.
-    Omics-specific Phase G (`O18` Option 3 identity vault) and formal testing/organizational sign-off remain incomplete or in draft. GoliathOmics is **not** ready for identifiable patient data. Use de-identified, synthetic (`TST-*`), or non-human bacterial data only.
+!!! info "Summary"
+    All software engineering phases of the HIPAA compliance plan are **complete in code**:
+    GoliathApp prerequisites **G1–G8** (pinned at `88d788a`), Phase 0 (**V1, V2, O0**), **Phase A (O1–O4, O6, S2)**, **Phase B (O5, O12, O13, O21–O24)**, **Phase C (O7–O11, O14, O15)**, **Phase D (O16, O17)**, **Phase E (S1–S10)**, **Phase F (O19, O20, O11 G1 `restricted` promotion)**, and **Phase G (O18 separate Option 3 Identity Vault)**.
+    Before admitting real identifiable patient data, complete the remaining **operational/manual rollouts** and **organizational/legal sign-offs (Section 8)** listed below. Until those are executed and signed off, use de-identified, synthetic (`TST-*`), or non-human bacterial data only.
 
 ## Phase 0 — verify and pin
 
@@ -72,7 +73,7 @@ named. **Missing** means no implementation was found.
 | S10 Retention and deletion | Done | `database/schema/32_omics_storage_monitoring_and_retention.sql`: registers Meta class `omics/StorageRetentionPolicy` (`file_kind_code` & `location_id` relations, `retention_days`, `legal_hold`) with `ImplKind = 'sql'` methods `Upsert`, `PurgeExpired` (respects `LegalHold`, defers object-locked objects in `omics_clinical.stored_object_deferred_deletion` and deletes once lock expires), and `ShredSubject` (destroys per-subject S4 data keys via `portal.sp_session_shred_subject`, deletes/defers all `omics/StoredObject` rows for that subject, and emits reconcilable `delete` audit rows). Covered by `tests/test_omics_storage_monitoring_and_retention.py`. |
 | O19 Erasure | Done | `database/schema/33_omics_erasure_and_restricted_fields.sql` (symlinked at `workflow_engine/sql_pg/omics_erasure_and_restricted_fields.sql`): registers Meta class `omics/ErasureRequest` (`AuditReads = true`, `study_id` relation, `basis` & `status` enums, summary counts, non-deletable via DB triggers on `omics_clinical.erasure_request` and `"Meta"."Objs"`, append-only M8 ledger `omics_clinical.erasure_request_event`, and `omics_clinical.subject_legal_hold`) with `ImplKind = 'sql'` methods `Open`, `Execute` (`RequiresStepUp = true`; enforces S10 + study/subject + platform legal holds, preserves `platform/ElectronicSignature` records, deletes `omics_clinical.results_clinical_record` rows, invokes S10 `ShredSubject` + `portal.sp_session_shred_subject`, and purges `omics_clinical.record_history` via authorized tombstone purge), and `Verify` (asserts 0 active results/unlocked objects/active keys, `'shredded'` read state, and `portal.fn_ledger_verify_all() = 0`). Covered by `tests/test_omics_erasure_and_restore_drill.py`. |
 | O20 Restore drill (Omics) | Done | `scripts/omics_restore_drill_verify.py` and [Omics Restore Drill Runbook (HIPAA O20)](../architecture/database-population.md#omics-restore-drill-runbook-hipaa-o20): applies GoliathApp + Omics schemas & seeds in official order on a clean scratch DB or disposable Neon backup branch (refusing live production and the legacy read-only `GoliathOmics` DB), replays `portal.sp_replay_shred_ledger()`, verifies `portal.fn_ledger_verify_all() = 0` and `portal.sp_security_meta_verify_production()`, and records `platform/RestoreDrill` via `portal.sp_session_restore_drill_record`. Covered by `tests/test_omics_erasure_and_restore_drill.py`. *Operational cadence:* run quarterly against a disposable Neon branch for each Omics database. |
-| O18 Identity vault (Option 3) | Missing | Platform prerequisites G1 and G8 are now pinned (`88d788a`); Omics Option 3 vault wiring remains for Phase G. |
+| O18 Identity vault (Option 3) | Done | Dedicated separate vault schema `database/vault_schema/01_omics_identity_vault.sql` + `database/vault_schema/README.md` + `scripts/apply_identity_vault_schema.sh` (strictly excluded from `scripts/domain_schema_order.sh` and `workflow_engine/sql_pg/apply_schema.sh`; refuses databases containing `omics_clinical` or results-tier DB names). Registers Meta classes `omics/VaultSubject` (`full_name`, `date_of_birth`, `mrn`, `email`, `phone`, `external_identifier` all `Sensitivity = 'restricted'` using GoliathApp G1 ciphertext-only storage; SQL methods `Create`, `Upsert`, `Shred` invoking `portal.sp_session_shred_subject`), `omics/StudySubject` (`Assign` generating CSPRNG O22-compliant opaque per-study codes), `omics/ReidentificationLink` (`Reidentify` with `RequiresStepUp = true`, PHI-free justification, optional active `break_glass_grant_id`, shred fail-closed, append-only registered M3/M8 ledger `omics_vault.reidentification_audit_ledger`, `portal.fn_ledger_verify_all() = 0`), and `omics/FileNameLink` (`original_filename` `Sensitivity = 'restricted'`, `Register`, `Resolve` with `RequiresStepUp = true` + audit). Documented in [Separate Identity Vault Database](../architecture/database-population.md#separate-identity-vault-database-hipaa-o18-option-3-only) and [Identity Vault deployment boundary](../deploy-targets.md#identity-vault-deployment-boundary-baa-infrastructure-hipaa-o18-option-3-only). Covered by `tests/test_omics_identity_vault.py` (live PG 18 + TLS `verify-full` on separate scratch vault DB + results-tier separation guard). |
 
 ## GoliathApp prerequisites (G1–G8)
 
@@ -88,6 +89,17 @@ Generic GoliathApp work, changed only in GoliathApp. Checked against GoliathOmic
 | G6 Bounded, permission-checked storage ledger | **Done** | **Done** (`88d788a`) | `credential_issue` + `data_key_issue`/`data_key_release` ledger enforcement and quiet-window `portal.fn_storage_credential_reconciliation` (external provider log ingestion follows in Omics S6/S7). |
 | G7 External anchor writer | **Done** | **Done** (`88d788a`) | `goliath-vault anchor` and `verify-anchors` writing create-only (`cas=0`) KV v2 anchors in OpenBao under separate writer/verifier policies. |
 | G8 Non-Azure production `KeyProvider` | **Done** | **Done** (`88d788a`) | OpenBao Transit `aes256-gcm96`, `portal.key_provider_kind` + DB production trigger, OpenBao 2.7 runbook/systemd template, and gateway storage secret policies. |
+
+## Remaining Operational / Manual Rollout Items
+
+All software controls across **GoliathApp (G1–G8)** and **GoliathOmics (Phases A–G: O1–O24, S1–S10)** are complete in code and verified by automated tests. Before enabling production workflows with real data, complete these manual operator steps:
+
+| Item | Owner / Action |
+| --- | --- |
+| OpenBao `goliath-gateway.hcl` policy apply | Apply the updated `goliath-gateway.hcl` policy on the OpenBao host (G8/S3/G1) and, if Option 3 is selected, provision a separate Transit mount/KEK for the Identity Vault database. |
+| GitHub Secret Scanning Push Protection | Enable **Secret Scanning** and **Push Protection** in GitHub repository settings for `Goliath-Research/GoliathOmics` (O3). |
+| Production DB rollout (with Neon backup branch) | When approved by David, create a Neon backup branch first, apply the pinned GoliathApp (`88d788a`) + GoliathOmics (`01_*`–`33_*`) schema/seeds to the results-tier database (`GoliathOmics_v2`), run the O20 restore drill on a disposable branch, and never touch the legacy read-only `GoliathOmics` database. For Option 3, provision a separate BAA-covered PostgreSQL database and apply GoliathApp + `scripts/apply_identity_vault_schema.sh`. |
+| Scheduled expirations & quarterly drills | Schedule `sp_dua_expire_due()` (O12), `sp_institution_code_attestation_expire_due()` (O23), `omics/DeidentificationDetermination.ExpireDue` (O14), `omics/RemoteAdminSession.ExpireDue` (O17), and quarterly O20 restore drills (`scripts/omics_restore_drill_verify.py`). |
 
 ## Non-Software HIPAA Compliance Program (Section 8)
 
