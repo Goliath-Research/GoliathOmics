@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
+from methyl_domain.coded_ids import validate_sample_code
 from methyl_utils.local_align import remove_local_align
 from methyl_worker.fastq_stage import stage_fastqs
 from methyl_worker.parabricks_runner import (
@@ -111,15 +112,16 @@ def _build_host_giraffe_command(
     """Host ``pbrun giraffe`` (goliath-worker; no nested docker)."""
     if len(fastqs) < 2:
         raise RuntimeError("Parabricks giraffe needs a FASTQ pair")
-    read_group = f"{paths.sample_id}_rg"
+    sample_code = validate_sample_code(paths.sample_id)
+    read_group = f"{sample_code}_rg"
     return [
         "pbrun",
         "giraffe",
         f"--read-group={read_group}",
-        f"--sample={paths.sample_id}",
+        f"--sample={sample_code}",
         "--read-group-library=library",
         "--read-group-platform=ILLUMINA",
-        f"--read-group-pu={paths.sample_id}",
+        f"--read-group-pu={sample_code}",
         f"--gbz-name={graph.gbz.resolve()}",
         f"--dist-name={graph.dist.resolve()}",
         f"--minimizer-name={graph.minimizer.resolve()}",
@@ -144,7 +146,8 @@ def _build_giraffe_docker_command(
     mount_root = graph.mount_root
     in_fq_args = [container_fastq_arg(fastq, paths) for fastq in fastqs]
 
-    read_group = f"{paths.sample_id}_rg"
+    sample_code = validate_sample_code(paths.sample_id)
+    read_group = f"{sample_code}_rg"
     return [
         _docker_bin(),
         "run",
@@ -331,11 +334,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--image", help="Override METHYL_PARABRICKS_IMAGE")
     args = parser.parse_args(list(argv) if argv is not None else None)
 
+    sample_code = validate_sample_code(args.sample_id)
     sample_dir = Path(
-        args.sample_dir or os.environ.get("METHYL_SAMPLE_DIR") or f"/work/samples/{args.sample_id}"
+        args.sample_dir or os.environ.get("METHYL_SAMPLE_DIR") or f"/work/samples/{sample_code}"
     )
     result = run_giraffe_align(
-        sample_id=args.sample_id,
+        sample_id=sample_code,
         sample_dir=sample_dir,
         parabricks_image=args.image,
     )

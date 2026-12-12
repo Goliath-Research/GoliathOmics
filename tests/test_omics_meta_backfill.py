@@ -71,7 +71,7 @@ def _psql(sql: str, env: dict[str, str]) -> str:
 def test_backfill_and_rollback_disease(pg_backfill_env: dict[str, str]) -> None:
     env = pg_backfill_env
     pending_before = int(_psql("SELECT omics_clinical.fn_meta_backfill_count('disease')", env))
-    suffix = uuid.uuid4().hex[:8]
+    suffix = f"{uuid.uuid4().hex[:4]}X{uuid.uuid4().hex[:3]}"
     disease_id = _psql(
         f"""
         INSERT INTO portal."Diseases" ("Name")
@@ -97,7 +97,7 @@ def test_backfill_and_rollback_disease(pg_backfill_env: dict[str, str]) -> None:
 def test_backfill_institution_patient_sample_sets_parent_label(pg_backfill_env: dict[str, str]) -> None:
     """Parent platform classes require Label (Organization, Person, Material)."""
     env = pg_backfill_env
-    suffix = uuid.uuid4().hex[:8]
+    suffix = f"{uuid.uuid4().hex[:4]}X{uuid.uuid4().hex[:3]}"
     institution_id = _psql(
         f"""
         INSERT INTO portal."Institutions" ("Name")

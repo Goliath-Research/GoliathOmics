@@ -89,13 +89,62 @@ META_CLASS_SPECS: tuple[dict[str, Any], ...] = (
                 "type_schema": {"type": "string"},
                 "required": True,
             },
+            {
+                "name": "patient_code_pattern",
+                "type_name": "omics/meta/patient_code_pattern",
+                "type_kind": "string",
+                "type_schema": {
+                    "type": ["string", "null"],
+                    "enum": [
+                        "prefix_base32",
+                        "prefix_alnum",
+                        "public_archive_accession",
+                        "institution_alnum",
+                        None,
+                    ],
+                },
+                "required": False,
+                "description": "Typed patient code pattern kind (never a raw regex).",
+            },
+            {
+                "name": "patient_code_min_length",
+                "type_name": "omics/meta/int_nullable",
+                "type_kind": "int",
+                "type_schema": {"type": ["integer", "null"]},
+                "required": False,
+                "description": "Minimum allowed Patient Code length for this institution.",
+            },
+            {
+                "name": "patient_code_max_length",
+                "type_name": "omics/meta/int_nullable",
+                "type_kind": "int",
+                "type_schema": {"type": ["integer", "null"]},
+                "required": False,
+                "description": "Maximum allowed Patient Code length for this institution.",
+            },
+            {
+                "name": "external_id_purpose",
+                "type_name": "omics/meta/external_id_purpose",
+                "type_kind": "string",
+                "type_schema": {
+                    "type": ["string", "null"],
+                    "enum": [
+                        "public_archive_accession",
+                        "secondary_partner_code",
+                        "not_used",
+                        None,
+                    ],
+                },
+                "required": False,
+                "description": "Permitted purpose of Patients.ExternalID for this institution.",
+            },
         ],
     },
     {
         "entity_code": "patient",
         "class_name": "omics/Patient",
         "display_name": "Patient",
-        "description": "Clinical patient (Meta-backed; legacy portal.Patients mirror).",
+        "description": "Clinical patient keyed by Patient Code (Meta-backed; legacy portal.Patients mirror).",
         "fields": [
             {
                 "name": "legacy_patient_id",
@@ -113,9 +162,11 @@ META_CLASS_SPECS: tuple[dict[str, Any], ...] = (
             },
             {
                 "name": "name",
+                "display_name": "Patient Code",
+                "description": "Patient Code — the institution-assigned code, never a person's name",
                 "type_name": "omics/meta/string",
                 "type_kind": "string",
-                "type_schema": {"type": "string"},
+                "type_schema": {"type": "string", "title": "Patient Code"},
                 "required": True,
             },
             {
@@ -306,6 +357,26 @@ LEGACY_TABLE_NAMES: dict[str, str] = {
     "lab_batch": "OmicsLabBatch",
 }
 
+# HIPAA O24: Clinical field classification (never 'restricted' until GoliathApp G1 encrypts writes).
+CLINICAL_FIELD_SENSITIVITY: dict[tuple[str, str], str] = {
+    ("omics/Patient", "name"): "sensitive",
+    ("omics/Patient", "external_id"): "sensitive",
+    ("omics/Patient", "year_born"): "sensitive",
+    ("omics/Patient", "sex"): "sensitive",
+    ("omics/Patient", "race"): "sensitive",
+    ("omics/Patient", "ethnicity"): "sensitive",
+    ("omics/Sample", "sample_name"): "sensitive",
+    ("omics/Sample", "age"): "sensitive",
+    ("omics/Sample", "bmi"): "sensitive",
+    ("omics/Sample", "stage"): "sensitive",
+}
+
+# HIPAA O24: Omics clinical classes with read audit enabled ("Meta"."Classes"."AuditReads" = true).
+READ_AUDITED_CLASSES: tuple[str, ...] = (
+    "omics/Patient",
+    "omics/Sample",
+)
+
 
 def _connect():
     import psycopg
@@ -343,6 +414,68 @@ def seed(conn) -> int:
             # Registering a class regenerates every dependent Meta view; commit
             # per class so the locks do not pile up in one transaction.
             conn.commit()
+        # O21: apply field descriptions (e.g. Patient Code label on omics/Patient.name).
+        for spec in META_CLASS_SPECS:
+            for field in spec["fields"]:
+                desc = field.get("description")
+                if not desc:
+                    continue
+                cur.execute(
+                    """
+                    UPDATE "Meta"."Fields" f
+                    SET "Description" = %s
+                    FROM "Meta"."Classes" c
+                    WHERE f."ClassID" = c."ID"
+                      AND c."Name" = %s
+                      AND f."Name" = %s
+                      AND f."Description" IS DISTINCT FROM %s
+                    """,
+                    (desc, spec["class_name"], field["name"], desc),
+                )
+        # O24: apply field Sensitivity ('sensitive', never 'restricted') and class AuditReads.
+        cur.execute(
+            """
+            SELECT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'Meta' AND table_name = 'Fields' AND column_name = 'Sensitivity'
+            )
+            """
+        )
+        has_sensitivity = bool(cur.fetchone()[0])
+        if has_sensitivity:
+            for (class_name, field_name), sensitivity in CLINICAL_FIELD_SENSITIVITY.items():
+                cur.execute(
+                    """
+                    UPDATE "Meta"."Fields" f
+                    SET "Sensitivity" = %s
+                    FROM "Meta"."Classes" c
+                    WHERE f."ClassID" = c."ID"
+                      AND c."Name" = %s
+                      AND f."Name" = %s
+                      AND f."Sensitivity" IS DISTINCT FROM %s
+                    """,
+                    (sensitivity, class_name, field_name, sensitivity),
+                )
+        cur.execute(
+            """
+            SELECT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'Meta' AND table_name = 'Classes' AND column_name = 'AuditReads'
+            )
+            """
+        )
+        has_audit_reads = bool(cur.fetchone()[0])
+        if has_audit_reads:
+            for class_name in READ_AUDITED_CLASSES:
+                cur.execute(
+                    """
+                    UPDATE "Meta"."Classes"
+                    SET "AuditReads" = true
+                    WHERE "Name" = %s
+                      AND "AuditReads" IS DISTINCT FROM true
+                    """,
+                    (class_name,),
+                )
         for entity_code, table_name in LEGACY_TABLE_NAMES.items():
             cur.execute(
                 """

@@ -20,6 +20,8 @@ import shutil
 from pathlib import Path
 from typing import Optional
 
+from methyl_domain.coded_ids import validate_sample_code
+
 DEFAULT_LOCAL_TMP_ROOT = Path("/tmp/methyl-pb")
 NON_EXPORTABLE_ALIGNMENT_SUFFIXES: frozenset[str] = frozenset(
     {".bam", ".bai", ".cram", ".crai", ".sam"}
@@ -88,8 +90,9 @@ def sweep_boot_local_align(root: Optional[Path] = None) -> int:
 
 
 def sample_scratch_name(sample_id: str, sample_dir: Path | str) -> str:
-    """Stable ``<slug>-<digest>`` name for one sample arm."""
-    slug = re.sub(r"[^A-Za-z0-9._-]+", "_", sample_id).strip("._") or "sample"
+    """Stable ``<code-slug>-<digest>`` name for one sample arm (O5/O6 coded IDs only)."""
+    validated_code = validate_sample_code(sample_id)
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "_", validated_code).strip("._") or "sample"
     digest = hashlib.sha256(str(Path(sample_dir).resolve()).encode()).hexdigest()[:10]
     return f"{slug}-{digest}"
 

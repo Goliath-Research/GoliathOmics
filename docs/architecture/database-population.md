@@ -52,7 +52,7 @@ These are the **minimum** rows and definitions needed so a **study can enqueue**
 | **Action catalog (`wf.workflow_action`)** | `seed_action_catalog.py --use-db` after cfg APIs exist | Re-invocation is idempotent for unchanged specs |
 | **DomainPrograms (compiled graphs)** | `deploy_workflow_definitions.sh` — deploys SamplePrep, remediation, study lifecycle (and optional RNA/proteomics when fixtures ship) | Additional programs not in default fixture set |
 | **Minimal domain inputs** | At least one `cfg.study` (+ related rows) that `enqueue_sample_prep_test_start.sql` references; see [`docs/examples/sql/minimal_study_for_sample_prep_enqueue.sql`](../examples/sql/minimal_study_for_sample_prep_enqueue.sql) | Full clinical/org/RBAC/nav population |
-| **Semantic / Meta / Nav** | — | `goliath-omics-seed-*` per [semantic layer](semantic-layer.md) |
+| **Semantic / Meta / Nav** | — | `goliath-omics-seed-*` per [semantic layer](semantic-layer.md) (also applies Phase B O21/O24/O13 Patient Code label, field sensitivity `'sensitive'`, `AuditReads`, and `audit_object_id_key` alongside `database/schema/23_*`–`25_*` applied by `apply_domain_schema.sh` / `apply_omics_schema.sh`) |
 | **Workers / pods** | — | Not part of DB population; drain executes study starts |
 
 **App-inherited vs Omics-specific:** DDL and `cfg.cfg_repo_*` / `portal.sp_*` procedures come from the **GoliathApp** bundle. Omics adds domain schema, git-authored cfg JSON (under `workflow_engine/domain/`), omics `ActionSpec` seeds, compiled program fixtures consumed by `deploy_workflow_definitions.sh`, and operator SQL for test enqueue.

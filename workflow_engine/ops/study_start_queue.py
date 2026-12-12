@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import socket
 from typing import Any, Dict, Optional
 
@@ -111,6 +112,45 @@ def _overlay(db: Any, study_row_id: int) -> Dict[str, Any]:
     return parsed if isinstance(parsed, dict) else {}
 
 
+def check_study_authorization(
+    db: Any,
+    study_row_id: int,
+    *,
+    subject_codes: Optional[list[str]] = None,
+    required_use: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Call ``omics_clinical.fn_study_check_authorization`` (HIPAA O12).
+
+    Returns ``{"authorized": bool, "reason_code": str}``; fails closed on missing result.
+    """
+    row = db._fetch_one(
+        "SELECT omics_clinical.fn_study_check_authorization(%s, %s::text[], %s) AS auth_result",
+        (study_row_id, subject_codes, required_use),
+    )
+    if not row:
+        return {"authorized": False, "reason_code": "authorization_check_unavailable"}
+    parsed = _parse_json(row.get("auth_result"))
+    if not isinstance(parsed, dict):
+        return {"authorized": False, "reason_code": "authorization_check_invalid"}
+    return parsed
+
+
+def assert_study_authorized(
+    db: Any,
+    study_row_id: int,
+    *,
+    subject_codes: Optional[list[str]] = None,
+    required_use: Optional[str] = None,
+) -> None:
+    """Refuse workflow start unless study has an active DUA and active consents (HIPAA O12)."""
+    res = check_study_authorization(
+        db, study_row_id, subject_codes=subject_codes, required_use=required_use
+    )
+    if not res.get("authorized"):
+        reason = str(res.get("reason_code") or "unauthorized")
+        raise PermissionError(f"study_authorization_refused:{reason}")
+
+
 def _create_and_start(
     db: Any,
     *,
@@ -179,6 +219,22 @@ def process_one_request(db: Any, row: Dict[str, Any]) -> Dict[str, Any]:
         context = plan_study_validation_instance_context(body)
     else:
         raise ValueError(f"unsupported stage: {stage}")
+
+    if (
+        os.environ.get("GOLIATH_REQUIRE_STUDY_AUTH", "").strip() == "1"
+        or os.environ.get("GOLIATH_REAL_DATA_TARGET", "").strip() == "1"
+    ):
+        raw_codes = body.get("subjectCodes") or context.get("subjectCodes")
+        subject_codes = (
+            [str(c) for c in raw_codes if c] if isinstance(raw_codes, list) else None
+        )
+        required_use = body.get("permittedUse")
+        assert_study_authorized(
+            db,
+            study_row_id,
+            subject_codes=subject_codes,
+            required_use=str(required_use) if required_use else None,
+        )
 
     instance_id = _create_and_start(
         db,

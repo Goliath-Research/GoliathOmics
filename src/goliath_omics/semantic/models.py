@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+PATIENT_CODE_TITLE = "Patient Code"
+PATIENT_CODE_DESCRIPTION = "Patient Code — the institution-assigned code, never a person's name"
+EXTERNAL_ID_DESCRIPTION = (
+    "Institution external identifier (public archive accession or secondary partner code "
+    "per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)"
+)
 
 
 class DiseaseRow(BaseModel):
@@ -39,13 +46,13 @@ class PatientRow(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     patient_id: int
-    name: str
+    name: str = Field(title=PATIENT_CODE_TITLE, description=PATIENT_CODE_DESCRIPTION)
     institution_id: Optional[int] = None
     sex: Optional[str] = None
     year_born: Optional[int] = None
     race: Optional[str] = None
     ethnicity: Optional[str] = None
-    external_id: Optional[str] = None
+    external_id: Optional[str] = Field(default=None, description=EXTERNAL_ID_DESCRIPTION)
 
 
 class PatientListParams(BaseModel):
@@ -57,26 +64,28 @@ class PatientListParams(BaseModel):
 class PatientWritePayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: str
+    name: str = Field(title=PATIENT_CODE_TITLE, description=PATIENT_CODE_DESCRIPTION)
     institution_id: Optional[int] = None
     sex: Optional[str] = None
     year_born: Optional[int] = None
     race: Optional[str] = None
     ethnicity: Optional[str] = None
-    external_id: Optional[str] = None
+    external_id: Optional[str] = Field(default=None, description=EXTERNAL_ID_DESCRIPTION)
 
 
 class PatientUpdatePayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     patient_id: int
-    name: Optional[str] = None
+    name: Optional[str] = Field(
+        default=None, title=PATIENT_CODE_TITLE, description=PATIENT_CODE_DESCRIPTION
+    )
     institution_id: Optional[int] = None
     sex: Optional[str] = None
     year_born: Optional[int] = None
     race: Optional[str] = None
     ethnicity: Optional[str] = None
-    external_id: Optional[str] = None
+    external_id: Optional[str] = Field(default=None, description=EXTERNAL_ID_DESCRIPTION)
 
 
 class LabBatchRow(BaseModel):

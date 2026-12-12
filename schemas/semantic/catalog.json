@@ -666,8 +666,8 @@
       ],
       "catalog_type_name": null,
       "code": "patient",
-      "content_hash": "0628f8634a1dacf59918d446517e223910c62a5be5b2ddf8c782795569055ad3",
-      "description": "Clinical patient linked to institution and samples.",
+      "content_hash": "b5eacb4b76faeebe7af5a25d0a6f5ad91a776604e9be7cf4e4a96d77073a7049",
+      "description": "Clinical patient keyed by Patient Code (institution-assigned code, never a person's name).",
       "display_name": "Patient",
       "meta_class_id": null,
       "meta_class_name": "omics/Patient",
@@ -697,6 +697,7 @@
               }
             ],
             "default": null,
+            "description": "Institution external identifier (public archive accession or secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)",
             "title": "External Id"
           },
           "institution_id": {
@@ -712,7 +713,8 @@
             "title": "Institution Id"
           },
           "name": {
-            "title": "Name",
+            "description": "Patient Code \u2014 the institution-assigned code, never a person's name",
+            "title": "Patient Code",
             "type": "string"
           },
           "patient_id": {
@@ -2283,7 +2285,7 @@
     },
     "omics.patient.create": {
       "base_namespace": null,
-      "content_hash": "3de06de4406b7559bc5c29fb939062ba35eb27413092ca15d8e3fb87cc824017",
+      "content_hash": "86a838684366fa4c103ddc9cd25e26614022b5ac4776dc087a4ab6ef4064f483",
       "entity_code": "patient",
       "filter_template": null,
       "max_rows": 1,
@@ -2313,6 +2315,7 @@
               }
             ],
             "default": null,
+            "description": "Institution external identifier (public archive accession or secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)",
             "title": "External Id"
           },
           "institution_id": {
@@ -2328,7 +2331,8 @@
             "title": "Institution Id"
           },
           "name": {
-            "title": "Name",
+            "description": "Patient Code \u2014 the institution-assigned code, never a person's name",
+            "title": "Patient Code",
             "type": "string"
           },
           "race": {
@@ -2401,6 +2405,7 @@
               }
             ],
             "default": null,
+            "description": "Institution external identifier (public archive accession or secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)",
             "title": "External Id"
           },
           "institution_id": {
@@ -2416,7 +2421,8 @@
             "title": "Institution Id"
           },
           "name": {
-            "title": "Name",
+            "description": "Patient Code \u2014 the institution-assigned code, never a person's name",
+            "title": "Patient Code",
             "type": "string"
           },
           "patient_id": {
@@ -2475,7 +2481,7 @@
     },
     "omics.patient.list": {
       "base_namespace": null,
-      "content_hash": "67673c4d30534ea1147f86bf3f8474513ae94e1ddc2ba61a8cee7a815565c1f3",
+      "content_hash": "f0232c93a651f519589fe659f5f60bd4a9d79d51e70364625a29a46c1ef681d5",
       "entity_code": "patient",
       "filter_template": null,
       "max_rows": 500,
@@ -2526,6 +2532,7 @@
               }
             ],
             "default": null,
+            "description": "Institution external identifier (public archive accession or secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)",
             "title": "External Id"
           },
           "institution_id": {
@@ -2541,7 +2548,8 @@
             "title": "Institution Id"
           },
           "name": {
-            "title": "Name",
+            "description": "Patient Code \u2014 the institution-assigned code, never a person's name",
+            "title": "Patient Code",
             "type": "string"
           },
           "patient_id": {
@@ -2600,7 +2608,7 @@
     },
     "omics.patient.update": {
       "base_namespace": null,
-      "content_hash": "187ac2a523706e14c68c60e124ed440ef9ac1e090b86734192ff496d0e34e33e",
+      "content_hash": "253158e9d8015a421b030c39df7bf549c605747a1bca17f1ffca163f5c901e8c",
       "entity_code": "patient",
       "filter_template": null,
       "max_rows": 1,
@@ -2630,6 +2638,7 @@
               }
             ],
             "default": null,
+            "description": "Institution external identifier (public archive accession or secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)",
             "title": "External Id"
           },
           "institution_id": {
@@ -2654,7 +2663,8 @@
               }
             ],
             "default": null,
-            "title": "Name"
+            "description": "Patient Code \u2014 the institution-assigned code, never a person's name",
+            "title": "Patient Code"
           },
           "patient_id": {
             "title": "Patient Id",
@@ -2730,6 +2740,7 @@
               }
             ],
             "default": null,
+            "description": "Institution external identifier (public archive accession or secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)",
             "title": "External Id"
           },
           "institution_id": {
@@ -2745,7 +2756,8 @@
             "title": "Institution Id"
           },
           "name": {
-            "title": "Name",
+            "description": "Patient Code \u2014 the institution-assigned code, never a person's name",
+            "title": "Patient Code",
             "type": "string"
           },
           "patient_id": {

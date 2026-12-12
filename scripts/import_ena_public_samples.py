@@ -33,6 +33,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from methyl_domain.coded_ids import validate_external_id, validate_patient_code
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MANIFEST = REPO_ROOT / "schemas/import/ena_public_samples.json"
 # First capturing group must be the whole accession: Postgres regexp_matches()[1]
@@ -105,7 +107,9 @@ def load_manifest(path: Path) -> dict[str, Any]:
             raise SystemExit("each sample needs run_accession and sample_name")
         patient = sample.get("patient") or {}
         if not patient.get("external_id") or not patient.get("name"):
-            raise SystemExit("each patient needs name and external_id")
+            raise SystemExit("each patient needs name (Patient Code) and external_id")
+        validate_patient_code(str(patient["name"]), strict=False)
+        validate_external_id(str(patient["external_id"]), purpose="public_archive_accession")
         for field in ("race", "ethnicity", "year_born"):
             if patient.get(field) not in (None, ""):
                 src = (patient.get("field_sources") or {}).get(field) or {}

@@ -14,6 +14,7 @@ from typing import Any, Dict, Optional
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from methyl_domain.coded_ids import validate_storage_object_key
 from methyl_domain.platform_storage import validate_tls_endpoint_url
 
 from .platform_env import resolve_api_base, resolve_arc_env_path
@@ -464,6 +465,39 @@ class WorkflowRestClient:
 
     def get_workflow_instance(self, instance_id: int) -> Dict[str, Any]:
         return self._get_json(f"/workflows/instances/{instance_id}")
+
+    def report_storage_access_audit(
+        self,
+        *,
+        worker_id: int,
+        identity_token: str,
+        bucket_or_container: str,
+        object_key: str,
+        operation: str,
+        provider: str,
+        bytes_transferred: Optional[int] = None,
+        node_execution_id: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Report a storage access event to ``POST /v1/workers/storage/audit`` (Guardrail 9, O5).
+
+        Refuses any ``object_key`` that does not conform to ``<study code>/<UUID v4>.<kind>``
+        so an identifier can never become permanent in ``portal.storage_access_audit``.
+        """
+        validated_key = validate_storage_object_key(object_key)
+        self._ensure_worker_session(identity_token)
+        payload: Dict[str, Any] = {
+            "worker_id": worker_id,
+            "provider": provider,
+            "bucket_or_container": bucket_or_container,
+            "object_key": validated_key,
+            "operation": operation,
+            "occurred_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        }
+        if bytes_transferred is not None:
+            payload["bytes_transferred"] = int(bytes_transferred)
+        if node_execution_id is not None:
+            payload["node_execution_id"] = int(node_execution_id)
+        return self._post_json("/workers/storage/audit", payload)
 
     def list_actions(self) -> list[Dict[str, Any]]:
         body = self._get_json("/actions")

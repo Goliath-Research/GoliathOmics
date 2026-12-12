@@ -75,7 +75,7 @@ def test_fold_removes_only_the_legacy_classes_views_and_types(folded_env: dict[s
            WHERE c."Name" IN ('omics/Customer','omics/Disease','omics/Institution','omics/LabBatch','omics/Patient','omics/Sample')""",
         env,
     )
-    assert counts == "omics/Customer=3,omics/Disease=3,omics/Institution=2,omics/LabBatch=3,omics/Patient=8,omics/Sample=8"
+    assert counts == "omics/Customer=3,omics/Disease=3,omics/Institution=6,omics/LabBatch=3,omics/Patient=8,omics/Sample=8"
 
 
 def test_reference_fields_are_relations_and_views_keep_integer_columns(folded_env: dict[str, str]) -> None:
@@ -93,8 +93,13 @@ def test_reference_fields_are_relations_and_views_keep_integer_columns(folded_en
         "omics/AlignmentResult.sample_id=omics/ref/sample:legacy_sample_id",
         "omics/AlignmentResult.sequencing_run_id=omics/ref/sequencing_run:source_node_execution_id",
         "omics/AlignmentResult.study_id=omics/ref/study:cfg_study_row_id",
+        # Phase B consent, DUA, and code attestation relations (24_* & 25_*).
+        "omics/ConsentAttestation.study_id=omics/ref/study:cfg_study_row_id",
         "omics/Customer.organization_id=omics/ref/organization:organization_id",
+        "omics/DataUseAgreement.counterparty_institution_id=omics/ref/institution:institution_id",
+        "omics/DataUseAgreement.study_id=omics/ref/study:cfg_study_row_id",
         "omics/Disease.parent_id=omics/ref/disease:disease_id",
+        "omics/InstitutionCodeAttestation.institution_id=omics/ref/institution:institution_id",
         "omics/LabBatch.lab_id=omics/ref/lab:lab_id",
         "omics/Patient.institution_id=omics/ref/institution:institution_id",
         "omics/Sample.customer_id=omics/ref/customer:customer_id",
