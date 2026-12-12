@@ -16,7 +16,8 @@
         "name": "goliath-gateway",
         "ssh": "ubuntu@gateway.example.com"
       }
-    ]
+    ],
+    "db_login": "gateway_role"
   },
   "workers": [
     {
@@ -50,7 +51,11 @@
     "dbname": "goliath",
     "user": "goliath",
     "password": "secret:NEON_TEST_PASSWORD",
-    "sslmode": "verify-full"
+    "sslmode": "verify-full",
+    "gateway_role": {
+      "user": "goliath_gateway",
+      "password": "secret:GOLIATH_GATEWAY_DB_PASSWORD"
+    }
   },
   "shared_storage": {
     "provider": "b2",

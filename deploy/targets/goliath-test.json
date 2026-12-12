@@ -19,7 +19,7 @@
         "identity_file": "secret:GOLIATH_DEPLOY_SSH_KEY"
       }
     ],
-    "db_login": "owner"
+    "db_login": "gateway_role"
   },
   "workers": [
     {

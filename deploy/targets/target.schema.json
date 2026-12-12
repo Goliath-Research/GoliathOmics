@@ -231,6 +231,11 @@
       "type": "boolean",
       "default": false,
       "description": "When true, deploy enables tier-1 wake: Postgres NOTIFY on the gateway only (WF_WAKE_POSTGRES) and gateway long-poll on workers (WORKER_WAKE_HTTP). Workers get no database settings. See docs/dual-activation-omics-spike.md."
+    },
+    "real_data": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, target holds real or regulated data. deploy_target.sh refuses gateway.db_login=owner and refuses falling back to database.user."
     }
   },
   "definitions": {

@@ -190,6 +190,21 @@ validate_db_sslmode() {
 }
 validate_db_sslmode "$(jq_get '.database.sslmode // "verify-full"')"
 
+real_data="$(jq -r '.real_data // false' "$PROFILE")"
+validate_gateway_db_login() {
+  local mode="$1"
+  case "$mode" in
+    owner|gateway_role) ;;
+    *)
+      die "gateway.db_login must be owner or gateway_role (got: ${mode})"
+      ;;
+  esac
+  if [[ "$real_data" == "true" && "$mode" == "owner" ]]; then
+    die "Refusing gateway.db_login=owner on real_data target (${TARGET}); use gateway_role (goliath_gateway)."
+  fi
+}
+validate_gateway_db_login "$(jq_get '.gateway.db_login // "gateway_role"')"
+
 secret_names() {
   jq -r '
     [.. | strings | select(startswith("secret:"))] | unique | .[]
@@ -476,6 +491,8 @@ gateway_db_user_for_runtime() {
     printf '%s' "$db_user"
   elif [[ -n "$GOLIATH_GATEWAY_DB_PASSWORD" ]]; then
     printf '%s' "$GOLIATH_GATEWAY_DB_USER"
+  elif [[ "$real_data" == "true" ]]; then
+    die "Refusing fallback to database owner on real_data target (${TARGET}): set database.gateway_role.password."
   else
     printf '%s' "$db_user"
   fi
@@ -487,6 +504,8 @@ gateway_db_password_for_runtime() {
     printf '%s' "$DB_PASSWORD"
   elif [[ -n "$GOLIATH_GATEWAY_DB_PASSWORD" ]]; then
     printf '%s' "$GOLIATH_GATEWAY_DB_PASSWORD"
+  elif [[ "$real_data" == "true" ]]; then
+    die "Refusing fallback to database owner on real_data target (${TARGET}): set database.gateway_role.password."
   else
     printf '%s' "$DB_PASSWORD"
   fi
