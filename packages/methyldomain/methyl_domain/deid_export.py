@@ -960,6 +960,8 @@ def admit_intake_batch(
             return _refuse("invalid_uuid_object_key", art.file_kind)
         if not _SHA256_RE.match(art.plaintext_sha256.lower()):
             return _refuse("invalid_sha256", art.file_kind)
+        if art.ciphertext_sha256 is not None and not _SHA256_RE.match(art.ciphertext_sha256.lower()):
+            return _refuse("invalid_sha256", art.file_kind)
         try:
             assert_file_kind_exportable(art.file_kind, determination=determination, now_utc=now)
         except DeidExportError as exc:
@@ -969,29 +971,37 @@ def admit_intake_batch(
             return _refuse("provider_metadata_disallowed", art.file_kind)
         if art.output_path.is_file():
             actual_sha = sha256_file(art.output_path)
-            if actual_sha != art.plaintext_sha256.lower():
-                return _refuse("sha256_mismatch", art.file_kind)
-            # Re-verify parseability of QC JSON / H5 / FASTQ on intake.
-            try:
-                if art.file_kind == "qc_json":
-                    raw = json.loads(art.output_path.read_text(encoding="utf-8"))
-                    sanitize_qc_json(raw, reject_unknown_keys=True)
-                elif art.file_kind in {"h5", "matrix"}:
-                    with h5py.File(art.output_path, "r") as fh:
-                        for k in fh.attrs.keys():
-                            if str(k) not in ALLOWED_H5_ATTRS:
-                                return _refuse("h5_disallowed_attribute", art.file_kind)
-                elif art.file_kind == "fastq":
-                    seen = 0
-                    for _ in _iter_fastq_records(art.output_path):
-                        seen += 1
-                        break
-                    if seen == 0:
-                        return _refuse("file_unparseable", art.file_kind)
-            except DeidExportError as exc:
-                return _refuse(exc.reason_code, art.file_kind)
-            except Exception:
-                return _refuse("file_unparseable", art.file_kind)
+            if art.ciphertext_sha256 is not None:
+                # S4 client-side encrypted artifact: verify ciphertext digest & framing magic.
+                if actual_sha != art.ciphertext_sha256.lower():
+                    return _refuse("sha256_mismatch", art.file_kind)
+                with art.output_path.open("rb") as fh:
+                    if fh.read(8) != b"GLTHENC1":
+                        return _refuse("ciphertext_header_invalid", art.file_kind)
+            else:
+                if actual_sha != art.plaintext_sha256.lower():
+                    return _refuse("sha256_mismatch", art.file_kind)
+                # Re-verify parseability of QC JSON / H5 / FASTQ on intake.
+                try:
+                    if art.file_kind == "qc_json":
+                        raw = json.loads(art.output_path.read_text(encoding="utf-8"))
+                        sanitize_qc_json(raw, reject_unknown_keys=True)
+                    elif art.file_kind in {"h5", "matrix"}:
+                        with h5py.File(art.output_path, "r") as fh:
+                            for k in fh.attrs.keys():
+                                if str(k) not in ALLOWED_H5_ATTRS:
+                                    return _refuse("h5_disallowed_attribute", art.file_kind)
+                    elif art.file_kind == "fastq":
+                        seen = 0
+                        for _ in _iter_fastq_records(art.output_path):
+                            seen += 1
+                            break
+                        if seen == 0:
+                            return _refuse("file_unparseable", art.file_kind)
+                except DeidExportError as exc:
+                    return _refuse(exc.reason_code, art.file_kind)
+                except Exception:
+                    return _refuse("file_unparseable", art.file_kind)
 
     created_records: List[GateRecord] = []
     for art in artifacts:

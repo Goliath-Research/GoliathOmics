@@ -42,6 +42,7 @@ ALLOWED_MESSAGE_FIELDS: Mapping[str, FrozenSet[str]] = {
     "storage_audit": frozenset(
         {
             "worker_id",
+            "storage_endpoint_name",
             "provider",
             "bucket_or_container",
             "object_key",
@@ -49,6 +50,29 @@ ALLOWED_MESSAGE_FIELDS: Mapping[str, FrozenSet[str]] = {
             "occurred_at_utc",
             "bytes_transferred",
             "node_execution_id",
+            "workflow_instance_id",
+            "object_version_id",
+            "content_sha256",
+            "outcome",
+            "error_code",
+            "correlation_id",
+        }
+    ),
+    "storage_credentials": frozenset(
+        {
+            "worker_id",
+            "storage_endpoint_name",
+            "node_execution_id",
+        }
+    ),
+    "storage_data_key": frozenset(
+        {
+            "worker_id",
+            "storage_endpoint_name",
+            "object_key",
+            "node_execution_id",
+            "subject_ref",
+            "data_key_id",
         }
     ),
     "workflow_create": frozenset({"workflow_version_id", "context_json", "start"}),

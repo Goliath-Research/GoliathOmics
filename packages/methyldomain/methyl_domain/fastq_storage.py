@@ -132,10 +132,37 @@ class EncryptedFileCredentials(CredentialChangeTokens):
     )
 
 
+class CredentialRefCredentials(CredentialChangeTokens):
+    """Platform-brokered short-lived storage grant reference (HIPAA S3 / GoliathApp G2).
+
+    Carries no long-lived keys. Workers request a short-lived, task-scoped grant
+    through ``POST /v1/workers/storage/credentials`` for the task's UUID keys only.
+    """
+
+    authMode: Literal["credential_ref"] = "credential_ref"
+    storageEndpointName: str | None = Field(
+        default=None,
+        description="GoliathApp cfg.storage_endpoint name bound to the leased task.",
+    )
+    storageLocationRef: str | None = Field(
+        default=None,
+        description="omics/StorageLocation location_code (HIPAA S1).",
+    )
+    auditRequired: bool = Field(
+        default=True,
+        description="Report every transfer to POST /v1/workers/storage/audit.",
+    )
+    allowedObjectKeys: list[str] | None = Field(
+        default=None,
+        description="Optional closed allow-list of task UUID object keys.",
+    )
+
+
 S3Credentials = Annotated[
     Union[
         S3ExplicitKeysCredentials,
         S3InstanceProfileCredentials,
+        CredentialRefCredentials,
         AzureKeyVaultCredentials,
         EncryptedFileCredentials,
     ],
@@ -162,6 +189,7 @@ AzureCredentials = Annotated[
         AzureAccountKeyCredentials,
         AzureConnectionStringCredentials,
         AzureDefaultCredentialCredentials,
+        CredentialRefCredentials,
         AzureKeyVaultCredentials,
         EncryptedFileCredentials,
     ],

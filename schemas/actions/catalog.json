@@ -22491,7 +22491,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "9fcfaa7e08bc71378b5f8d22842370d1c6054c5291348c87c8d2566df44da512",
+          "content_hash": "dd9270f7ccd7551024269f3c5de4bba2902eabb41f058cfa2e17f23b335de92a",
           "schema_id": "goliath.actions/omics/sample.archive_sample/input/1",
           "schema_json": {
             "$defs": {
@@ -22798,6 +22798,7 @@
                         "account_key": "#/$defs/AzureAccountKeyCredentials",
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
                         "connection_string": "#/$defs/AzureConnectionStringCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "default_credential": "#/$defs/AzureDefaultCredentialCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials"
                       },
@@ -22812,6 +22813,9 @@
                       },
                       {
                         "$ref": "#/$defs/AzureDefaultCredentialCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -22858,6 +22862,104 @@
                   "credentials"
                 ],
                 "title": "AzureSampleDestination",
+                "type": "object"
+              },
+              "CredentialRefCredentials": {
+                "additionalProperties": false,
+                "description": "Platform-brokered short-lived storage grant reference (HIPAA S3 / GoliathApp G2).\n\nCarries no long-lived keys. Workers request a short-lived, task-scoped grant\nthrough ``POST /v1/workers/storage/credentials`` for the task's UUID keys only.",
+                "properties": {
+                  "allowedObjectKeys": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional closed allow-list of task UUID object keys.",
+                    "title": "Allowedobjectkeys"
+                  },
+                  "auditRequired": {
+                    "default": true,
+                    "description": "Report every transfer to POST /v1/workers/storage/audit.",
+                    "title": "Auditrequired",
+                    "type": "boolean"
+                  },
+                  "authMode": {
+                    "const": "credential_ref",
+                    "default": "credential_ref",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  },
+                  "storageEndpointName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "GoliathApp cfg.storage_endpoint name bound to the leased task.",
+                    "title": "Storageendpointname"
+                  },
+                  "storageLocationRef": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "omics/StorageLocation location_code (HIPAA S1).",
+                    "title": "Storagelocationref"
+                  }
+                },
+                "title": "CredentialRefCredentials",
                 "type": "object"
               },
               "EncryptedFileCredentials": {
@@ -23195,6 +23297,7 @@
                     "discriminator": {
                       "mapping": {
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials",
                         "explicit_keys": "#/$defs/S3ExplicitKeysCredentials",
                         "instance_profile": "#/$defs/S3InstanceProfileCredentials"
@@ -23207,6 +23310,9 @@
                       },
                       {
                         "$ref": "#/$defs/S3InstanceProfileCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -31358,7 +31464,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "13ad84737b455c8ea354c2ec0a8791560d799bb9b02bf84691a3476b5bb15e23",
+          "content_hash": "1a4a5f961fd75fd57acb8c9c8de750234b52676492882e6a26c904dc629277fb",
           "schema_id": "goliath.actions/omics/sample.download_fastq/input/1",
           "schema_json": {
             "$defs": {
@@ -31583,6 +31689,7 @@
                         "account_key": "#/$defs/AzureAccountKeyCredentials",
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
                         "connection_string": "#/$defs/AzureConnectionStringCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "default_credential": "#/$defs/AzureDefaultCredentialCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials"
                       },
@@ -31597,6 +31704,9 @@
                       },
                       {
                         "$ref": "#/$defs/AzureDefaultCredentialCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -31725,6 +31835,104 @@
                   "secretName"
                 ],
                 "title": "AzureKeyVaultCredentials",
+                "type": "object"
+              },
+              "CredentialRefCredentials": {
+                "additionalProperties": false,
+                "description": "Platform-brokered short-lived storage grant reference (HIPAA S3 / GoliathApp G2).\n\nCarries no long-lived keys. Workers request a short-lived, task-scoped grant\nthrough ``POST /v1/workers/storage/credentials`` for the task's UUID keys only.",
+                "properties": {
+                  "allowedObjectKeys": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional closed allow-list of task UUID object keys.",
+                    "title": "Allowedobjectkeys"
+                  },
+                  "auditRequired": {
+                    "default": true,
+                    "description": "Report every transfer to POST /v1/workers/storage/audit.",
+                    "title": "Auditrequired",
+                    "type": "boolean"
+                  },
+                  "authMode": {
+                    "const": "credential_ref",
+                    "default": "credential_ref",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  },
+                  "storageEndpointName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "GoliathApp cfg.storage_endpoint name bound to the leased task.",
+                    "title": "Storageendpointname"
+                  },
+                  "storageLocationRef": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "omics/StorageLocation location_code (HIPAA S1).",
+                    "title": "Storagelocationref"
+                  }
+                },
+                "title": "CredentialRefCredentials",
                 "type": "object"
               },
               "EncryptedFileCredentials": {
@@ -32013,6 +32221,7 @@
                     "discriminator": {
                       "mapping": {
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials",
                         "explicit_keys": "#/$defs/S3ExplicitKeysCredentials",
                         "instance_profile": "#/$defs/S3InstanceProfileCredentials"
@@ -32025,6 +32234,9 @@
                       },
                       {
                         "$ref": "#/$defs/S3InstanceProfileCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -33032,7 +33244,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "13ad84737b455c8ea354c2ec0a8791560d799bb9b02bf84691a3476b5bb15e23",
+          "content_hash": "1a4a5f961fd75fd57acb8c9c8de750234b52676492882e6a26c904dc629277fb",
           "schema_id": "goliath.actions/omics/sample.download_msdata/input/1",
           "schema_json": {
             "$defs": {
@@ -33257,6 +33469,7 @@
                         "account_key": "#/$defs/AzureAccountKeyCredentials",
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
                         "connection_string": "#/$defs/AzureConnectionStringCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "default_credential": "#/$defs/AzureDefaultCredentialCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials"
                       },
@@ -33271,6 +33484,9 @@
                       },
                       {
                         "$ref": "#/$defs/AzureDefaultCredentialCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -33399,6 +33615,104 @@
                   "secretName"
                 ],
                 "title": "AzureKeyVaultCredentials",
+                "type": "object"
+              },
+              "CredentialRefCredentials": {
+                "additionalProperties": false,
+                "description": "Platform-brokered short-lived storage grant reference (HIPAA S3 / GoliathApp G2).\n\nCarries no long-lived keys. Workers request a short-lived, task-scoped grant\nthrough ``POST /v1/workers/storage/credentials`` for the task's UUID keys only.",
+                "properties": {
+                  "allowedObjectKeys": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional closed allow-list of task UUID object keys.",
+                    "title": "Allowedobjectkeys"
+                  },
+                  "auditRequired": {
+                    "default": true,
+                    "description": "Report every transfer to POST /v1/workers/storage/audit.",
+                    "title": "Auditrequired",
+                    "type": "boolean"
+                  },
+                  "authMode": {
+                    "const": "credential_ref",
+                    "default": "credential_ref",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  },
+                  "storageEndpointName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "GoliathApp cfg.storage_endpoint name bound to the leased task.",
+                    "title": "Storageendpointname"
+                  },
+                  "storageLocationRef": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "omics/StorageLocation location_code (HIPAA S1).",
+                    "title": "Storagelocationref"
+                  }
+                },
+                "title": "CredentialRefCredentials",
                 "type": "object"
               },
               "EncryptedFileCredentials": {
@@ -33687,6 +34001,7 @@
                     "discriminator": {
                       "mapping": {
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials",
                         "explicit_keys": "#/$defs/S3ExplicitKeysCredentials",
                         "instance_profile": "#/$defs/S3InstanceProfileCredentials"
@@ -33699,6 +34014,9 @@
                       },
                       {
                         "$ref": "#/$defs/S3InstanceProfileCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -34706,7 +35024,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "acefa8c7608737aae713780944e285eb10375b0cd5a9442de34b82ec518a507f",
+          "content_hash": "ef1ee3616dc04dc9f61b53b2a37637d5570d82f82f48a9aedf24082844de3e70",
           "schema_id": "goliath.actions/omics/sample.download_nanopore_reads/input/1",
           "schema_json": {
             "$defs": {
@@ -34931,6 +35249,7 @@
                         "account_key": "#/$defs/AzureAccountKeyCredentials",
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
                         "connection_string": "#/$defs/AzureConnectionStringCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "default_credential": "#/$defs/AzureDefaultCredentialCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials"
                       },
@@ -34945,6 +35264,9 @@
                       },
                       {
                         "$ref": "#/$defs/AzureDefaultCredentialCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -35073,6 +35395,104 @@
                   "secretName"
                 ],
                 "title": "AzureKeyVaultCredentials",
+                "type": "object"
+              },
+              "CredentialRefCredentials": {
+                "additionalProperties": false,
+                "description": "Platform-brokered short-lived storage grant reference (HIPAA S3 / GoliathApp G2).\n\nCarries no long-lived keys. Workers request a short-lived, task-scoped grant\nthrough ``POST /v1/workers/storage/credentials`` for the task's UUID keys only.",
+                "properties": {
+                  "allowedObjectKeys": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional closed allow-list of task UUID object keys.",
+                    "title": "Allowedobjectkeys"
+                  },
+                  "auditRequired": {
+                    "default": true,
+                    "description": "Report every transfer to POST /v1/workers/storage/audit.",
+                    "title": "Auditrequired",
+                    "type": "boolean"
+                  },
+                  "authMode": {
+                    "const": "credential_ref",
+                    "default": "credential_ref",
+                    "title": "Authmode",
+                    "type": "string"
+                  },
+                  "contentHash": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Contenthash"
+                  },
+                  "credentialName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialname"
+                  },
+                  "credentialVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Credentialversion"
+                  },
+                  "storageEndpointName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "GoliathApp cfg.storage_endpoint name bound to the leased task.",
+                    "title": "Storageendpointname"
+                  },
+                  "storageLocationRef": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "omics/StorageLocation location_code (HIPAA S1).",
+                    "title": "Storagelocationref"
+                  }
+                },
+                "title": "CredentialRefCredentials",
                 "type": "object"
               },
               "EncryptedFileCredentials": {
@@ -35361,6 +35781,7 @@
                     "discriminator": {
                       "mapping": {
                         "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
+                        "credential_ref": "#/$defs/CredentialRefCredentials",
                         "encrypted_file": "#/$defs/EncryptedFileCredentials",
                         "explicit_keys": "#/$defs/S3ExplicitKeysCredentials",
                         "instance_profile": "#/$defs/S3InstanceProfileCredentials"
@@ -35373,6 +35794,9 @@
                       },
                       {
                         "$ref": "#/$defs/S3InstanceProfileCredentials"
+                      },
+                      {
+                        "$ref": "#/$defs/CredentialRefCredentials"
                       },
                       {
                         "$ref": "#/$defs/AzureKeyVaultCredentials"

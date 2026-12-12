@@ -44,7 +44,7 @@ BEGIN
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
       v_cls, 'allowed_message_kinds', 'omics/meta/egress_message_kinds', 'array',
-      '{"type": "array", "items": {"type": "string", "enum": ["claim", "result", "fail_task", "heartbeat", "enrollment", "session_open", "wake_wait", "storage_audit", "workflow_create", "rollout_report", "deploy_report", "log_shipping"]}}'::jsonb,
+      '{"type": "array", "items": {"type": "string", "enum": ["claim", "result", "fail_task", "heartbeat", "enrollment", "session_open", "wake_wait", "storage_audit", "storage_credentials", "storage_data_key", "workflow_create", "rollout_report", "deploy_report", "log_shipping"]}}'::jsonb,
       true
     );
     PERFORM omics_clinical.sp_meta_upsert_class_field(
@@ -87,8 +87,8 @@ CREATE TABLE IF NOT EXISTS omics_clinical.egress_policy (
       cardinality(allowed_message_kinds) >= 1
       AND allowed_message_kinds <@ ARRAY[
         'claim', 'result', 'fail_task', 'heartbeat', 'enrollment',
-        'session_open', 'wake_wait', 'storage_audit', 'workflow_create',
-        'rollout_report', 'deploy_report', 'log_shipping'
+        'session_open', 'wake_wait', 'storage_audit', 'storage_credentials', 'storage_data_key',
+        'workflow_create', 'rollout_report', 'deploy_report', 'log_shipping'
       ]::text[]
     ),
   allowed_fields_by_kind jsonb NOT NULL DEFAULT '{}'::jsonb,
@@ -104,6 +104,23 @@ CREATE TABLE IF NOT EXISTS omics_clinical.egress_policy (
   updated_at_utc timestamptz NOT NULL DEFAULT now()
 );
 
+-- Keep allowed_message_kinds constraint synchronized on existing databases.
+DO $sync_egress_kinds_check$
+BEGIN
+  ALTER TABLE omics_clinical.egress_policy
+    DROP CONSTRAINT IF EXISTS egress_policy_allowed_message_kinds_check;
+  ALTER TABLE omics_clinical.egress_policy
+    ADD CONSTRAINT egress_policy_allowed_message_kinds_check CHECK (
+      cardinality(allowed_message_kinds) >= 1
+      AND allowed_message_kinds <@ ARRAY[
+        'claim', 'result', 'fail_task', 'heartbeat', 'enrollment',
+        'session_open', 'wake_wait', 'storage_audit', 'storage_credentials', 'storage_data_key',
+        'workflow_create', 'rollout_report', 'deploy_report', 'log_shipping'
+      ]::text[]
+    );
+END
+$sync_egress_kinds_check$;
+
 INSERT INTO omics_clinical.egress_policy (
   policy_name, mode, allowed_message_kinds, allowed_fields_by_kind,
   code_pattern_kind, relative_paths_only, is_active
@@ -112,8 +129,8 @@ INSERT INTO omics_clinical.egress_policy (
   'enforce',
   ARRAY[
     'claim', 'result', 'fail_task', 'heartbeat', 'enrollment',
-    'session_open', 'wake_wait', 'storage_audit', 'workflow_create',
-    'rollout_report', 'deploy_report', 'log_shipping'
+    'session_open', 'wake_wait', 'storage_audit', 'storage_credentials', 'storage_data_key',
+    'workflow_create', 'rollout_report', 'deploy_report', 'log_shipping'
   ]::text[],
   '{
     "claim": ["worker_id", "max_lease_seconds", "capability"],
@@ -123,7 +140,9 @@ INSERT INTO omics_clinical.egress_policy (
     "enrollment": ["cluster_key", "external_worker_key", "capabilities", "arc_resource_id"],
     "session_open": [],
     "wake_wait": ["worker_id", "timeout_seconds", "program_id"],
-    "storage_audit": ["worker_id", "provider", "bucket_or_container", "object_key", "operation", "occurred_at_utc", "bytes_transferred", "node_execution_id"],
+    "storage_audit": ["worker_id", "storage_endpoint_name", "provider", "bucket_or_container", "object_key", "operation", "occurred_at_utc", "bytes_transferred", "node_execution_id", "workflow_instance_id", "object_version_id", "content_sha256", "outcome", "error_code", "correlation_id"],
+    "storage_credentials": ["worker_id", "storage_endpoint_name", "node_execution_id"],
+    "storage_data_key": ["worker_id", "storage_endpoint_name", "object_key", "node_execution_id", "subject_ref", "data_key_id"],
     "workflow_create": ["workflow_version_id", "context_json", "start"],
     "rollout_report": ["worker_id", "rollout_id", "release_tag", "release_version", "target", "status", "occurred_at_utc", "recorded_at_utc", "artifact_path", "code_path", "metrics"],
     "deploy_report": ["worker_id", "deploy_id", "release_tag", "release_version", "environment", "target", "status", "occurred_at_utc", "recorded_at_utc", "commit_sha", "code_path"],
@@ -134,6 +153,7 @@ INSERT INTO omics_clinical.egress_policy (
   true
 )
 ON CONFLICT (policy_name) DO UPDATE SET
+  allowed_message_kinds = EXCLUDED.allowed_message_kinds,
   allowed_fields_by_kind = EXCLUDED.allowed_fields_by_kind,
   updated_at_utc = now();
 
