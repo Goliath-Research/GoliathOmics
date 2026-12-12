@@ -6,7 +6,7 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr
+from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr, CodedSampleId
 from .sample_prep_models import GuardrailsOutput
 
 
@@ -14,7 +14,7 @@ class DiannTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "ProteomicsDiann"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = None
@@ -26,7 +26,7 @@ class SageTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "ProteomicsSage"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = None
@@ -38,7 +38,7 @@ class IngestPanelTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "ProteomicsIngestPanel"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = None
@@ -52,7 +52,7 @@ class RegisterAbundanceTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "ProteomicsRegisterAbundance"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = None
@@ -65,7 +65,7 @@ class ProteomicsQcTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "ProteomicsQc"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = None
@@ -77,7 +77,7 @@ class DlRescoreTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "ProteomicsProsit"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = None
@@ -89,7 +89,7 @@ class CasanovoTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "ProteomicsCasanovo"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = None
@@ -141,7 +141,7 @@ class CasanovoTaskOutput(ActionOutputBase):
 
 
 class ProteomicsQcTaskOutput(ActionOutputBase):
-    sampleId: str = Field(max_length=128)
+    sampleId: CodedSampleId
     qcPath: str = Field(max_length=1024)
     guardrails: GuardrailsOutput
     proteomicsQcPass: Optional[bool] = None

@@ -28,6 +28,9 @@ DOMAIN_SCHEMA_SCRIPTS=(
   20_omics_clinical_record_history.sql
   21_omics_utc_timestamps.sql
   22_omics_run_alignment_objects.sql
+  23_omics_field_sensitivity_and_audit.sql
+  24_omics_identifier_code_policy.sql
+  25_omics_consent_and_dua.sql
 )
 
 # Legacy sql_pg names (same order); used by release bundles and apply_schema.sh SCRIPTS=.
@@ -54,6 +57,9 @@ DOMAIN_SCHEMA_LEGACY_NAMES=(
   omics_clinical_record_history.sql
   omics_utc_timestamps.sql
   omics_run_alignment_objects.sql
+  omics_field_sensitivity_and_audit.sql
+  omics_identifier_code_policy.sql
+  omics_consent_and_dua.sql
 )
 
 if ((${#DOMAIN_SCHEMA_SCRIPTS[@]} != ${#DOMAIN_SCHEMA_LEGACY_NAMES[@]})); then

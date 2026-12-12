@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
+from methyl_domain.coded_ids import validate_sample_code
 from methyl_worker.work_share import _copy_readable, share_work_path, share_work_tree
 
 import numpy as np
@@ -1449,7 +1450,8 @@ def ensure_qc_bam_read_group(
             for field in ln.split("\t")[1:]:
                 if field.startswith("LB:") and len(field) > 3:
                     return False  # non-empty LB already present (linear pbrun style)
-        rg_id = f"{sample_id}_rg"
+        sample_code = validate_sample_code(sample_id)
+        rg_id = f"{sample_code}_rg"
         tmp = bam_path.with_suffix(bam_path.suffix + ".rg.tmp")
         if tmp.is_file():
             # Stale concurrent attempt — drop before rewrite.
@@ -1460,13 +1462,13 @@ def ensure_qc_bam_read_group(
             "-r",
             f"ID:{rg_id}",
             "-r",
-            f"SM:{sample_id}",
+            f"SM:{sample_code}",
             "-r",
             "LB:library",
             "-r",
             "PL:ILLUMINA",
             "-r",
-            f"PU:{sample_id}",
+            f"PU:{sample_code}",
             "-o",
             str(tmp),
             str(bam_path),

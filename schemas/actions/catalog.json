@@ -79,7 +79,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "3bb42d2eba90cb8c4c5331ee0caadd540d02bb096dedabd6230a1dabf6a19fee",
+          "content_hash": "6329af905a3362fc01ecc5a1615bf537b6c455333bbda3a4cdb3bc03ffdf93ab",
           "schema_id": "goliath.actions/omics/context.resolve_project/output/1",
           "schema_json": {
             "$defs": {
@@ -866,7 +866,7 @@
                     "type": "string"
                   },
                   "sampleId": {
-                    "maxLength": 256,
+                    "maxLength": 64,
                     "title": "Sampleid",
                     "type": "string"
                   }
@@ -22491,7 +22491,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "c689684c590a376a6cbabd70e829a52968c0246654bcfe8545bfa757b14bdd2e",
+          "content_hash": "9fcfaa7e08bc71378b5f8d22842370d1c6054c5291348c87c8d2566df44da512",
           "schema_id": "goliath.actions/omics/sample.archive_sample/input/1",
           "schema_json": {
             "$defs": {
@@ -23436,6 +23436,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -23468,7 +23469,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "f955817dddf563343207cf1071eeb8065580447ba0c80acf93a007b812fbea67",
+          "content_hash": "aa61a0b748210bb4464599f041064d2f79c10195aa3518890e54bca37df50cbf",
           "schema_id": "goliath.actions/omics/sample.archive_sample/output/1",
           "schema_json": {
             "$defs": {
@@ -24231,7 +24232,7 @@
                 "type": "boolean"
               },
               "sampleId": {
-                "maxLength": 128,
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -24340,7 +24341,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "a0d95eee3f9f230fdbb0d2ba0acc9c4c5982fac04be3c6247b5661f22c962145",
+          "content_hash": "77c9a6222d6437ef7fc741710071614a128d1abad80ec476bc5deaeffc274bc0",
           "schema_id": "goliath.actions/omics/sample.casanovo/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -24399,6 +24400,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -25206,7 +25208,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "dda4ec01d44edc01f132a2abc4c78872bc4db79f077ba508bbfd93e797e13b65",
+          "content_hash": "1ead57d3287b714285adda35444df3c6bd1c01b63e62857f57ef11a4a8f35eb3",
           "schema_id": "goliath.actions/omics/sample.delete_bam/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -25242,6 +25244,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -26041,7 +26044,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "8f15b4c171684b30de5841eaecd8bee8a6b7ebfb59254aeca706c946a6523ac5",
+          "content_hash": "2f9ec2da44821198f58377bb94575074a497b8f2d22c7a2e5c8cd3673bbf7e36",
           "schema_id": "goliath.actions/omics/sample.delete_fastqs/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -26077,6 +26080,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -26889,7 +26893,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "66cfa4ba5a90f484563738ab412b1ad57b7e49ebe9fed820c99b5649a2df8f36",
+          "content_hash": "ece9fecb4ebb6a8da872e8faa19399b13eaade879f5986442908e0aa55599862",
           "schema_id": "goliath.actions/omics/sample.delete_nanopore_reads/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -26906,6 +26910,7 @@
               "sampleId": {
                 "anyOf": [
                   {
+                    "maxLength": 64,
                     "type": "string"
                   },
                   {
@@ -27722,7 +27727,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "c5f792bb18f4f0f90f613405fde8586ba0812f8b6ae59e9a7d4aba019aca7b7b",
+          "content_hash": "7dac8db19a6dfda26c4f38d845b6618553bde04eaabc7c4bace0554b35daa296",
           "schema_id": "goliath.actions/omics/sample.demultiplex/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -27795,6 +27800,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -28652,7 +28658,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "33180275b919c551af6c73aeb97a93aba5e993e90fa26a1a338baccd75e4e4cd",
+          "content_hash": "377259deb1d10632a81c6418e85fa5660335bc1831de9d2fa489d0d518307294",
           "schema_id": "goliath.actions/omics/sample.diann/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -28711,6 +28717,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -29513,7 +29520,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "9e5352c61409763d872b3c016934c6695c678a2afd88b0d1de3eb096eb9088f6",
+          "content_hash": "810a765c29c7e9f09a3c1f4d5e8caaeb48b62671f50ba9f3ad21ec7de653a84f",
           "schema_id": "goliath.actions/omics/sample.dl_rescore/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -29572,6 +29579,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -30398,7 +30406,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "be821e2bb36f295916c6fd267978bcce1e571b647f3fc08025e4e74e682ec9c1",
+          "content_hash": "0c0c9d377d94c9e4899602b5af867d49734b0b902684166e890d2b49e56ec8f2",
           "schema_id": "goliath.actions/omics/sample.docker_align/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -30495,6 +30503,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -31349,7 +31358,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "56a31acfb51933015409a61a41061cb67ecfb1facacb5bab79cd7dbfe188a9b2",
+          "content_hash": "13ad84737b455c8ea354c2ec0a8791560d799bb9b02bf84691a3476b5bb15e23",
           "schema_id": "goliath.actions/omics/sample.download_fastq/input/1",
           "schema_json": {
             "$defs": {
@@ -32206,6 +32215,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -33022,7 +33032,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "56a31acfb51933015409a61a41061cb67ecfb1facacb5bab79cd7dbfe188a9b2",
+          "content_hash": "13ad84737b455c8ea354c2ec0a8791560d799bb9b02bf84691a3476b5bb15e23",
           "schema_id": "goliath.actions/omics/sample.download_msdata/input/1",
           "schema_json": {
             "$defs": {
@@ -33879,6 +33889,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -34695,7 +34706,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "bc8b3337c048ebc1a955ed6cd7a2a1149dc7806347414363b597093aaeaec9f5",
+          "content_hash": "acefa8c7608737aae713780944e285eb10375b0cd5a9442de34b82ec518a507f",
           "schema_id": "goliath.actions/omics/sample.download_nanopore_reads/input/1",
           "schema_json": {
             "$defs": {
@@ -35587,6 +35598,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -36426,7 +36438,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "f891f78eb2d4675b75c619d1a5f27f21899412d37c8354a38bdfe58f5e402fc9",
+          "content_hash": "694b3827a702725f08b82fab452d89c0a7fa401620afa27e81c0fcaff4b4684f",
           "schema_id": "goliath.actions/omics/sample.extraction_qc/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -36501,6 +36513,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -36520,7 +36533,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "2f0cd47caadddec2269fc05a54a355b1227a146a0df1a520cac6b85da834d661",
+          "content_hash": "69c2d5b6be2ede1d4b05a7ee00165411c2adc71e81c80fff368f9f9ce19f5d41",
           "schema_id": "goliath.actions/omics/sample.extraction_qc/output/1",
           "schema_json": {
             "$defs": {
@@ -37310,7 +37323,7 @@
                 "type": "integer"
               },
               "sampleId": {
-                "maxLength": 128,
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -37382,7 +37395,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "414fb928973820498b51f0cf8aeacdc2e91d2fc0018c1cb4eeecffa4f1ee6f89",
+          "content_hash": "54dfdd98c015b2f45590640f9aaa6d8a988dfca22f279db9bd069879ddf6a293",
           "schema_id": "goliath.actions/omics/sample.fragmentomics/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -37442,6 +37455,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -37461,7 +37475,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "5d90b3598baeccda750a35db848ba1127c1094c3d9cd679f120df54f321e09b0",
+          "content_hash": "7f7aca6bac4fcbff8ad317e430e51fd771f28d2b5b486daf63c6cdcc42780e9e",
           "schema_id": "goliath.actions/omics/sample.fragmentomics/output/1",
           "schema_json": {
             "$defs": {
@@ -38173,7 +38187,7 @@
                 "type": "integer"
               },
               "sampleId": {
-                "maxLength": 128,
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -38257,7 +38271,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "6967759198f4b3c60da342a4af41ff2b0f46c266de9139ca7485e0f5eb32f6ed",
+          "content_hash": "f6a1f98e406f811f2e1835705d6f03b5c3fe2967b0032a46c70fed0252f3a6bc",
           "schema_id": "goliath.actions/omics/sample.goliath_longread_align/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -38328,6 +38342,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -39256,7 +39271,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "2c281e8200827cc1c1ebb64316efb491dcc56caa2067edeccc8037f259503f01",
+          "content_hash": "0375acdba19abc8af576eae1bd46c34120a2b2cca5d1b42fdb65786e310f1df6",
           "schema_id": "goliath.actions/omics/sample.goliath_mod_extract/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -39327,6 +39342,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -40179,7 +40195,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "28255f14423c275928eb239aaf20eaff7c76ff57be6c844e387a339312f9d221",
+          "content_hash": "f26df7778120d130ee02543cd841cbd8c8d47a625e296b484c515341b7ef709a",
           "schema_id": "goliath.actions/omics/sample.goliath_motif_profile/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -40250,6 +40266,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -41117,7 +41134,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "9f323bc26f9ded87e285eec598987a23c2ae75f13b4c6e986ce9fcd2dad1108f",
+          "content_hash": "9a637a4e188b5527c96e14aedd23f109805821911e9869b80a9ca7f178d808d9",
           "schema_id": "goliath.actions/omics/sample.ingest_panel/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -41193,6 +41210,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -42013,7 +42031,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "fd4a4aa3976ab93b4deafa79d94bbcf5dfeba721c1223d7584640af3c19e8181",
+          "content_hash": "80aeef3916a6f203cd963ff7639f4ff2b32514bc6c85243b2dd70b9a80e1c1f2",
           "schema_id": "goliath.actions/omics/sample.kallisto/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -42074,6 +42092,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -42915,7 +42934,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "5513a72a29cc810711594062d0323a922335d1f2c67b60ad38906b8ab1889258",
+          "content_hash": "d53854b09fffcaa690c811d8180e06396034ec7772fa07ed57ec351591a6001d",
           "schema_id": "goliath.actions/omics/sample.methyl_extract/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -42968,6 +42987,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -43771,7 +43791,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "555a028f709cae19b2e11e428f24242d8261b4dbc61572a4280b666eaf1b7e79",
+          "content_hash": "5705cdcdfd6a834eb9c441976cec95d3c978b4d300268da4b4fa03725052fbc6",
           "schema_id": "goliath.actions/omics/sample.methyl_qc/input/1",
           "schema_json": {
             "$defs": {
@@ -44008,6 +44028,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -44039,7 +44060,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "3da4073e665b6cb9499303d34b5307a24452c1c3814786e7d8f3e6e5b96599bb",
+          "content_hash": "c44614fc04f4d865f3a2d9fc0700b14ab8355582b9b0bdf1a6e819b3a3ffab1e",
           "schema_id": "goliath.actions/omics/sample.methyl_qc/output/1",
           "schema_json": {
             "$defs": {
@@ -44878,7 +44899,7 @@
                 "type": "integer"
               },
               "sampleId": {
-                "maxLength": 128,
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -44954,7 +44975,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "30cedcce57b13ee9f1a9c7d9d70c5c111a902015fbd2f21617932c37c9dd7483",
+          "content_hash": "e5ddab0bae743cd392884f7c7cc57a8db545b47b7445705969cf60380c2883f6",
           "schema_id": "goliath.actions/omics/sample.methylgrapher_wgbs_align/input/1",
           "schema_json": {
             "$defs": {
@@ -45611,6 +45632,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -46504,7 +46526,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "3620acb4af6ed3d2791ff83720fee45df15f3df954cb72ba6fcaad690dd2c096",
+          "content_hash": "7a018c7f120e3c45170810b98e2b25bd61e4ad09eb17385b2055fb2379bf80ba",
           "schema_id": "goliath.actions/omics/sample.methylgrapher_wgbs_extract/input/1",
           "schema_json": {
             "$defs": {
@@ -47129,6 +47151,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -47946,7 +47969,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "6ff9be96e94eb996e186cfde53de4011071866cd6cdabfcb968f216d1487242a",
+          "content_hash": "2ef800f5bdc74a2913e05840ea542e1db13b4a9cbcd7e285ff566b24f426bc64",
           "schema_id": "goliath.actions/omics/sample.nanopore_align_qc/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -48018,6 +48041,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -48964,7 +48988,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "89f690acbb0e890752a2f9ac46e17addc17bcb890789ba6eae52b5e83ae6e050",
+          "content_hash": "cfc20b300c9a66ac998cf66f6bd97c4f140595e3955415cdca2623a5366134e3",
           "schema_id": "goliath.actions/omics/sample.nanopore_basecall/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -49023,6 +49047,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -49874,7 +49899,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "5e15b8fd1619d818a76fd85bc75e111835b228453b282d5206c6c4a3592f5310",
+          "content_hash": "a9a0ba30a8a0fac385c6c551a08217c0f6c9adc625b2158592209aa8a87d8af7",
           "schema_id": "goliath.actions/omics/sample.parabricks_fq2bam/input/1",
           "schema_json": {
             "$defs": {
@@ -50109,6 +50134,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -50963,7 +50989,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "d90d61d54a4ccab03db90c43dee5c66d2ac5d8c733e53f98f2f7cc28bcb80b42",
+          "content_hash": "f440844c2ce9bb3b4f354c8c85b5423f5a18529a04cdd3dfcfe41f0abd83ab09",
           "schema_id": "goliath.actions/omics/sample.parabricks_giraffe/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -51062,6 +51088,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -51916,7 +51943,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "ad64f35fb7e1b38ab93f5317699c6e1223278d7e3379499998ba698334906bc1",
+          "content_hash": "7063fcdeaec310ce0261e8e42e98cd3641391670b434dcc78621ed9bba347093",
           "schema_id": "goliath.actions/omics/sample.parabricks_rna_fq2bam/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -51977,6 +52004,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -52818,7 +52846,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "0242b39394b96b60ba4acfe11b3b25f8f09ac02c9cdb0f2ba4e1ca87a71ed914",
+          "content_hash": "cc7ff9da19c4c8bb03f9478b9d5f1191418eb0138293a337cf42152284a9662c",
           "schema_id": "goliath.actions/omics/sample.proteomics_qc/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -52877,6 +52905,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -52896,7 +52925,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "ec8593b46cb92c5ec7bbc95dc93a287d692acab6edc4ff2a3a2034cf020164bf",
+          "content_hash": "a4d8bbf9da1af91c4175bf0b03d55cc9540b47ef6082492b9fbafbcc0d0cd10e",
           "schema_id": "goliath.actions/omics/sample.proteomics_qc/output/1",
           "schema_json": {
             "$defs": {
@@ -53686,7 +53715,7 @@
                 "type": "integer"
               },
               "sampleId": {
-                "maxLength": 128,
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -53758,7 +53787,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "d3d8e58ee3d8016c1e34a3fdaf0c92ccda4abff460fbab3d23b7d82a23f5b371",
+          "content_hash": "13dd209708f456fbc09d3c7be794d8f0be2cabb03fd3cc1b85e0b1cef2dedca6",
           "schema_id": "goliath.actions/omics/sample.qc_failed/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -53806,6 +53835,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -54610,7 +54640,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "845420d775f8457317c882f42ca4247ed90ad454663a175b903af7f9cac7f2e3",
+          "content_hash": "e8cc773ab579f2c9b29d9abb4515029a9075d97819783731d2ef25629158d08b",
           "schema_id": "goliath.actions/omics/sample.register_abundance/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -54669,6 +54699,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -55494,7 +55525,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "ee997b8df6dd462f01044c3a077ee63f0591dd4fae2609a1c0b67d71ad9195e9",
+          "content_hash": "87669d3bda030da0ef8dca4700c1d0acc41db50a741ef96ac03529a5a35ad917",
           "schema_id": "goliath.actions/omics/sample.register_expression/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -55555,6 +55586,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -56375,7 +56407,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "c6ce58d5f2a82234971090a43baabacab5f1bac9bb7ce28a2eb8b84c49ee6d74",
+          "content_hash": "14ccc94b345a6de22088b0e444b5193f4c66a44a277757afd9dd205036feafe1",
           "schema_id": "goliath.actions/omics/sample.rna_qc/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -56436,6 +56468,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -56455,7 +56488,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "438a5d1e4440660613d060436191fc83e25bfd25f42ea472b70cf03198e72c52",
+          "content_hash": "83a158182500aa18afb888c845d3f7cd22ad30c4b22f2f3154d46fc8deb51012",
           "schema_id": "goliath.actions/omics/sample.rna_qc/output/1",
           "schema_json": {
             "$defs": {
@@ -57245,7 +57278,7 @@
                 "title": "Rnaqcpass"
               },
               "sampleId": {
-                "maxLength": 128,
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -57317,7 +57350,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "25d8f6f499173a6e50a47880ab7a0f8848531bbd69221a283d83f6e2477cd35d",
+          "content_hash": "d39fe0640ccd20bfb4a6fd49ce3b32fcc3bbc92384aa05c3277025ae08669e48",
           "schema_id": "goliath.actions/omics/sample.sage/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -57376,6 +57409,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -58191,7 +58225,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "4e3caf3284d4799d4719a5598d14f6ef2322bf2a06465863d38fc49831248ec8",
+          "content_hash": "e0852e218309ea44d2af5dda86b7be558cca46b6f84be9670e64b888a7dbd4db",
           "schema_id": "goliath.actions/omics/sample.trim_fastq/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -58239,6 +58273,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -58306,7 +58341,7 @@
           "schema_version": "1"
         },
         "output": {
-          "content_hash": "03b4ae26fd3584c662e896e876dec14b9397783e91084785015976af94e911e4",
+          "content_hash": "9de6f90b83a3b810e2c98ac4295d93abcb3950fb89e8470306e6f02f6a8b49d5",
           "schema_id": "goliath.actions/omics/sample.trim_fastq/output/1",
           "schema_json": {
             "$defs": {
@@ -59007,7 +59042,7 @@
                 "type": "integer"
               },
               "sampleId": {
-                "maxLength": 128,
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },
@@ -59113,7 +59148,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "111dbef61be932ad1e30748ff1e7ac47e4e6e0bbd8f4b616dde8a670cef3c70e",
+          "content_hash": "0b71301bfe285b92e509de0486633073b21092f9f87a885493c7bceb6df4345a",
           "schema_id": "goliath.actions/omics/sample.validate_mod_bam/input/1",
           "schema_json": {
             "additionalProperties": false,
@@ -59172,6 +59207,7 @@
                 "type": "string"
               },
               "sampleId": {
+                "maxLength": 64,
                 "title": "Sampleid",
                 "type": "string"
               },

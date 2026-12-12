@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
+from methyl_domain.coded_ids import validate_sample_code
 from methyl_domain.fastq_storage import (
     FastqSourceLocation,
     FastqStorageDefaults,
@@ -314,6 +315,7 @@ def _merge_explicit_samples(
                 sample_id = _sample_id_from_resolved_path(str(raw_path))
         if not sample_id:
             raise ValueError("each explicit sample requires sampleId or sampleDir")
+        validate_sample_code(sample_id)
         if item.get("fastqSourceUri") or item.get("fastqUri"):
             raise ValueError(
                 f"legacy fastqSourceUri/fastqUri on sample {sample_id!r} is not supported; "

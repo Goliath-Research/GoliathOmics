@@ -6,12 +6,14 @@ from datetime import datetime
 from typing import Annotated, Literal, Optional
 
 from methyl_domain.action_result import ArtifactRef
+from methyl_domain.coded_ids import validate_sample_code
 from methyl_domain.types import MethylSampleRef
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 
 # Bounded string types for output schemas (W17 / G5 closed output policy).
 BoundedCode = Annotated[str, Field(max_length=64)]
+CodedSampleId = Annotated[str, Field(max_length=64), AfterValidator(validate_sample_code)]
 BoundedStr = Annotated[str, Field(max_length=256)]
 BoundedPath = Annotated[str, Field(max_length=4096)]
 

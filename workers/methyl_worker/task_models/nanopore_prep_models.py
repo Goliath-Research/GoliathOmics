@@ -12,7 +12,7 @@ from typing import Annotated, Dict, List, Literal, Optional
 from methyl_domain.fastq_storage import FastqSourceLocation
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr
+from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr, CodedSampleId
 
 
 
@@ -20,7 +20,7 @@ class DownloadNanoporeReadsTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "SampleDownloadNanoporeReads"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     sampleRoot: Optional[str] = None
     nanoporeSource: Optional[FastqSourceLocation] = None
@@ -48,7 +48,7 @@ class NanoporeBasecallTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "SampleNanoporeBasecall"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     sampleRoot: Optional[str] = None
     projectPath: Optional[str] = None
@@ -69,7 +69,7 @@ class GoliathLongReadAlignTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "GoliathLongReadAlign"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     sampleRoot: Optional[str] = None
     projectPath: Optional[str] = None
@@ -97,7 +97,7 @@ class ValidateModBamTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "SampleValidateModBam"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     sampleRoot: Optional[str] = None
     projectPath: Optional[str] = None
@@ -138,7 +138,7 @@ class NanoporeAlignQcTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "NanoporeAlignQc"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = None
@@ -160,7 +160,7 @@ class GoliathModExtractTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "GoliathModExtract"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = None
@@ -183,7 +183,7 @@ class GoliathMotifProfileTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "MojoMotifProfile"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = None
@@ -207,7 +207,7 @@ class DeleteNanoporeReadsTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "SampleDeleteNanoporeReads"
-    sampleId: Optional[str] = None
+    sampleId: Optional[CodedSampleId] = None
     sampleDir: str
     sampleRoot: Optional[str] = None
     keepPod5: bool = False

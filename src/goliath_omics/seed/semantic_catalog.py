@@ -15,6 +15,12 @@ from goliath_omics.semantic.export import request_row_type
 OMICS_NAMESPACE = "omics"
 OMICS_OWNER_APP = "goliath_omics"
 
+# HIPAA O13 / GoliathApp G4: result row key carrying the audited object id per entity.
+AUDIT_OBJECT_ID_KEYS: dict[str, str] = {
+    "patient": "patient_id",
+    "sample": "sample_id",
+}
+
 
 def _connect():
     import psycopg
@@ -169,6 +175,29 @@ def seed(conn) -> int:
             count += 1
         ensure_request_permissions(cur)
         grant_entity_class_read(cur)
+        # O13 / G4: bind audit_object_id_key so portal.access_audit.object_ids records returned IDs.
+        cur.execute(
+            """
+            SELECT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'portal'
+                AND table_name = 'semantic_entity'
+                AND column_name = 'audit_object_id_key'
+            )
+            """
+        )
+        if bool(cur.fetchone()[0]):
+            for entity_code, id_key in AUDIT_OBJECT_ID_KEYS.items():
+                cur.execute(
+                    """
+                    UPDATE portal.semantic_entity
+                    SET audit_object_id_key = %s
+                    WHERE namespace = %s
+                      AND code = %s
+                      AND audit_object_id_key IS DISTINCT FROM %s
+                    """,
+                    (id_key, OMICS_NAMESPACE, entity_code, id_key),
+                )
     conn.commit()
     return count
 

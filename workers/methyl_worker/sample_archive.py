@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import shutil
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -11,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, List, Mapping, Optional, Sequence, Tuple
 
+from methyl_domain.coded_ids import validate_sample_code, validate_storage_object_key
 from methyl_domain.sample_storage import (
     AzureSampleDestination,
     FileSampleDestination,
@@ -153,6 +155,11 @@ def _upload_one(
     """Upload file; return (uploaded?, md5_hex)."""
     _assert_exportable_file(local, relative_path)
     key = _remote_key(target.prefix, relative_path)
+    if target.scheme in {"s3", "az"} and (
+        os.environ.get("GOLIATH_REQUIRE_UUID_OBJECT_KEYS", "").strip() == "1"
+        or os.environ.get("GOLIATH_REAL_DATA_TARGET", "").strip() == "1"
+    ):
+        validate_storage_object_key(key)
     md5 = local_md5 if local_md5 is not None else _file_md5(local)
     if target.scheme == "file":
         root = target.local_root
@@ -355,6 +362,7 @@ def archive_sample(
 ) -> dict[str, Any]:
     if mode not in {"full", "qc_only"}:
         raise RuntimeError(f"archive mode must be 'full' or 'qc_only', got {mode!r}")
+    sample_id = validate_sample_code(sample_id)
     if mode == "qc_only" and not reject_reason:
         reject_reason = "qc_failed"
     reject_reason = validate_reject_reason(reject_reason)

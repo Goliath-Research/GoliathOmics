@@ -8,14 +8,14 @@ from methyl_domain.fastq_storage import FastqSourceLocation
 from methyl_domain.sample_storage import SampleDestinationLocation
 from pydantic import BaseModel, ConfigDict, Field
 
-from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr
+from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr, CodedSampleId
 
 
 class DownloadFastqTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "SampleDownloadFastq"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     sampleRoot: Optional[str] = Field(
         default=None,
@@ -107,7 +107,7 @@ class ParabricksFq2bamTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "ParabricksFq2Bam"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = Field(
         default=None,
@@ -143,7 +143,7 @@ class ParabricksGiraffeTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "ParabricksGiraffe"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = Field(
         default=None,
@@ -412,7 +412,7 @@ class MethylGrapherWgbsAlignTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "MethylGrapherWgbsAlign"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = Field(
@@ -442,7 +442,7 @@ class MethylGrapherWgbsExtractTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "MethylGrapherWgbsExtract"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: str
     project: Optional[str] = Field(
@@ -468,7 +468,7 @@ class DemultiplexTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "SampleDemultiplex"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = Field(
@@ -488,7 +488,7 @@ class DockerAlignTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "SampleDockerAlign"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = Field(
@@ -518,7 +518,7 @@ class TrimFastqTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "SampleTrimFastq"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = Field(
         default=None,
@@ -561,7 +561,7 @@ class MethylQcTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "MethylAlignmentQc"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = Field(
@@ -606,7 +606,7 @@ class FragmentomicsTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "MethylFragmentomics"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = Field(
@@ -621,7 +621,7 @@ class MethylExtractTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "MethylExtract"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: str
     project: Optional[str] = Field(
@@ -639,7 +639,7 @@ class ExtractionQcTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "MethylExtractionQc"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = None
     project: Optional[str] = Field(
@@ -667,7 +667,7 @@ class DeleteFastqsTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "SampleDeleteFastqs"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     sampleRoot: Optional[str] = Field(
         default=None,
@@ -690,7 +690,7 @@ class DeleteBamTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "SampleDeleteBam"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = Field(
         default=None,
@@ -706,7 +706,7 @@ class QcFailedTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "SampleMarkFailed"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     projectPath: Optional[str] = Field(
         default=None,
@@ -734,7 +734,7 @@ class ArchiveSampleTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tool: str = "SampleArchive"
-    sampleId: str
+    sampleId: CodedSampleId
     sampleDir: str
     sampleRoot: Optional[str] = Field(
         default=None,
@@ -818,7 +818,7 @@ class DemultiplexTaskOutput(ActionOutputBase):
 
 
 class TrimFastqTaskOutput(ActionOutputBase):
-    sampleId: str = Field(max_length=128)
+    sampleId: CodedSampleId
     trimFront1: str = Field(default="0", pattern=r"^[0-9]{1,8}$")
     trimTail1: str = Field(default="0", pattern=r"^[0-9]{1,8}$")
     trimFront2: str = Field(default="0", pattern=r"^[0-9]{1,8}$")
@@ -832,7 +832,7 @@ class MethylQcTaskOutput(ActionOutputBase):
     """sample.methyl_qc worker output. ``qcPath`` points at the slim V2.1
     guardrail summary; this model is not ExportedSampleQCV2Payload."""
 
-    sampleId: str = Field(max_length=128)
+    sampleId: CodedSampleId
     qcPath: str = Field(max_length=1024)
     guardrails: GuardrailsOutput
     screening: ScreeningOutput
@@ -842,7 +842,7 @@ class MethylQcTaskOutput(ActionOutputBase):
 
 
 class FragmentomicsTaskOutput(ActionOutputBase):
-    sampleId: str = Field(max_length=128)
+    sampleId: CodedSampleId
     outputDir: str = Field(max_length=1024)
     n_fragments: Optional[int] = None
     summary_path: Optional[BoundedPath] = None
@@ -862,14 +862,14 @@ class DeleteTaskOutput(ActionOutputBase):
 
 
 class ExtractionQcTaskOutput(ActionOutputBase):
-    sampleId: str = Field(max_length=128)
+    sampleId: CodedSampleId
     qcPath: str = Field(max_length=1024)
     guardrails: GuardrailsOutput
     extraction_pass: Optional[bool] = None
 
 
 class ArchiveSampleTaskOutput(ActionOutputBase):
-    sampleId: str = Field(max_length=128)
+    sampleId: CodedSampleId
     archiveMode: Literal["full", "qc_only", "none"] = "full"
     rejectReason: Optional[SampleRejectReason] = None
     uploadedFiles: List[BoundedPath] = Field(default_factory=list)
