@@ -188,3 +188,11 @@ Independent provider-side access logging and explicit handling of unlogged store
   - `ciphertext_only` (compensating control for RunPod `/work` or unverified myQNAPcloud): requires S4 client-side encryption (`ciphertext_sha256` and `data_key_id` mandatory on every `omics/StoredObject`; plaintext rejected).
   - `container_disk_ephemeral` (RunPod container scratch): short-lived single-pod scratch governed by O6 boot cleanup; persistent `omics/StoredObject` registration is rejected.
   - Every `omics/StorageReconciliation.Run` snapshot records `logged_location_count`, `unlogged_location_count`, and per-location policy status in `omics_clinical.storage_reconciliation_location`.
+
+## Identity Vault deployment boundary & BAA infrastructure (HIPAA O18, Option 3 only)
+
+Option 3 (Goliath-held identity vault + de-identified external storage) uses a **dedicated, separate PostgreSQL Identity Vault database** (`database/vault_schema/`, applied via `scripts/apply_identity_vault_schema.sh`) registered independently with the platform host:
+
+- **BAA-covered hosting and backups only:** The Identity Vault database, its automated backups, PITR snapshots, and any disposable restore-drill branches **must** live exclusively on BAA-covered infrastructure (e.g. Neon Scale with a signed BAA or PostgreSQL on a BAA-covered host). External object storage (Backblaze B2, myQNAPcloud) and RunPod workers remain strictly Tier 2 (coded, de-identified, encrypted) and never connect to the Identity Vault database.
+- **Separate encryption keys & OpenBao mount (G8):** Provision a dedicated OpenBao Transit mount and KEK for the Identity Vault database, separate from the results-tier KEK and policy (`goliath-gateway.hcl`), so compromise or rotation of Tier-2 keys cannot unwrap Tier-1 vault DEKs.
+- **Hard separation from results-tier & legacy databases:** Never apply `database/vault_schema/` to the results-tier database (`GoliathOmics_v2`) or the legacy read-only `GoliathOmics` database. Both `scripts/apply_identity_vault_schema.sh` and `01_omics_identity_vault.sql` refuse databases containing `omics_clinical` or protected database names. Never touch live production databases without explicit owner approval and a Neon backup branch.

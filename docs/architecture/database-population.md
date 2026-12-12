@@ -298,6 +298,31 @@ GoliathOmics follows GoliathApp's `docs/security/backup-and-restore-runbook.md` 
 
 ---
 
+## Separate Identity Vault Database (HIPAA O18, Option 3 only)
+
+When a partner selects **Option 3** (Goliath-held identity vault + de-identified external storage), subject identities and original-filename mappings live in a **dedicated, separate PostgreSQL Identity Vault database** — **never** co-located in the results-tier database (`GoliathOmics_v2`) and **never** applied to production or the legacy read-only `GoliathOmics` database without explicit approval and a Neon backup branch.
+
+- **Strict schema separation:** `database/vault_schema/` is intentionally excluded from `scripts/domain_schema_order.sh` and `workflow_engine/sql_pg/apply_schema.sh`. Both `scripts/apply_identity_vault_schema.sh` and `database/vault_schema/01_omics_identity_vault.sql` fail closed if the target database contains `omics_clinical` or targets a protected/results-tier database name.
+- **BAA-covered infrastructure & backups (OD4/OD5):** Both the Identity Vault PostgreSQL database and all of its backups, PITR snapshots, and Neon restore branches **must** remain exclusively on BAA-covered infrastructure (for example Neon Scale with a signed BAA or PostgreSQL on a BAA-covered host). Never export or copy vault backups to non-BAA storage.
+- **Separate encryption keys / OpenBao Transit mount (G1/G8):** Configure a dedicated OpenBao Transit mount and KEK for the Identity Vault database, isolated from the results-tier KEK. All direct-identifier fields on `omics/VaultSubject` (`full_name`, `date_of_birth`, `mrn`, `email`, `phone`, `external_identifier`) and `omics/FileNameLink.original_filename` are marked `"Meta"."Fields"."Sensitivity" = 'restricted'` so `"Meta"."ObjValues"` and `"Meta"."ObjValuesHistory"` store AES-256-GCM ciphertext envelopes only.
+
+### Official Identity Vault apply and restore order
+
+1. **Apply GoliathApp platform schema** (same pinned SHA as the release) to the dedicated vault database over verified TLS (`PGSSLMODE=verify-full`, `PGSSLROOTCERT`):
+   ```bash
+   export PGHOST=... PGPORT=5432 PGDATABASE=goliath_omics_vault PGUSER=... PGPASSWORD=...
+   export PGSSLMODE=verify-full
+   bash scripts/apply_goliathapp_schema.sh --release-dir /path/to/unpacked/release
+   ```
+2. **Apply Omics Identity Vault schema** (never `apply_domain_schema.sh` / `apply_omics_schema.sh`):
+   ```bash
+   bash scripts/apply_identity_vault_schema.sh
+   ```
+3. **Configure least-privilege runtime roles** (`scripts/apply_gateway_db_roles.sh`) and register the vault database as a separate product database on the platform host.
+4. **Restore & shred replay:** After any vault backup restore onto a **disposable BAA-covered branch/scratch database** (never over live production or `GoliathOmics`), run `SELECT portal.sp_replay_shred_ledger();` and verify `SELECT * FROM portal.fn_ledger_verify_all();` returns **0 rows** (covering `omics_vault.reidentification_audit_ledger`, `portal.shred_ledger`, and `"Meta"."ObjValuesHistory"`).
+
+---
+
 ## Cross-links
 
 - **GoliathApp (platform) docs (published):** [GoliathApp documentation](https://goliath-research.github.io/GoliathApp/) — use for platform adoption and portal shell; detailed “populate platform database” guidance may live in GoliathApp’s repo/docs separately from Omics.
