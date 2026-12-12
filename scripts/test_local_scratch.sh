@@ -159,4 +159,25 @@ mkdir -p "$sweep/bam/old-3" && touch -d '5 days ago' "$sweep/bam/old-3/S3.bam" "
 run_check nosweep METHYL_LOCAL_TMP="$sweep" METHYL_LOCAL_TMP_MIN_GB=0 METHYL_LOCAL_STALE_HOURS=0 GOLIATH_WORK_MOUNT="$work/work"
 [[ -f "$sweep/bam/old-3/S3.bam" ]] || fail "METHYL_LOCAL_STALE_HOURS=0 disables the sweep"
 
+# O6: real-data targets refuse disabling the stale sweep and clean up fresh BAMs on boot.
+run_check real_nosweep \
+  METHYL_LOCAL_TMP="$sweep" \
+  METHYL_LOCAL_TMP_MIN_GB=0 \
+  METHYL_LOCAL_STALE_HOURS=0 \
+  GOLIATH_REAL_DATA_TARGET=1 \
+  GOLIATH_WORK_MOUNT="$work/work"
+[[ "$(cat "$work/real_nosweep.rc")" != 0 ]] || fail "real-data target must refuse METHYL_LOCAL_STALE_HOURS=0"
+grep -q 'refused on real-data targets' "$work/real_nosweep.err" || { cat "$work/real_nosweep.err"; fail "real-data nosweep error message"; }
+
+mkdir -p "$sweep/bam/crashed-1" "$sweep/extract/crashed-2"
+touch "$sweep/bam/crashed-1/S4.bam" "$sweep/extract/crashed-2/1-CG.h5"
+run_check boot_cleanup \
+  METHYL_LOCAL_TMP="$sweep" \
+  METHYL_LOCAL_TMP_MIN_GB=0 \
+  GOLIATH_REAL_DATA_TARGET=1 \
+  GOLIATH_WORK_MOUNT="$work/work"
+[[ "$(cat "$work/boot_cleanup.rc")" == 0 ]] || { cat "$work/boot_cleanup.err"; fail "real-data boot cleanup should pass"; }
+[[ ! -e "$sweep/bam/crashed-1" && ! -e "$sweep/extract/crashed-2" ]] || fail "simulated crash BAM/extract dirs must be cleaned up on next boot regardless of age"
+grep -q 'boot cleanup removed' "$work/boot_cleanup.err" || fail "boot cleanup should log removals"
+
 echo "PASS: local scratch preflight"

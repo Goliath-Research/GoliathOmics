@@ -18,6 +18,7 @@ from methyl_domain.sample_storage import (
     S3SampleDestination,
     resolve_file_local_root,
 )
+from methyl_utils.local_align import is_non_exportable_alignment_path
 from methyl_worker.cloud_transfer import (
     TransferSettings,
     azure_upload_blob,
@@ -122,6 +123,25 @@ def _target_from_model(dest: SampleDestinationLocation) -> UploadTarget:
     raise RuntimeError(f"Unsupported sample destination: {type(dest)!r}")
 
 
+def _assert_exportable_file(local: Path, relative_path: str) -> None:
+    if is_non_exportable_alignment_path(local) or is_non_exportable_alignment_path(relative_path):
+        raise ValueError(
+            f"Refusing to archive/upload non-exportable alignment file: {local.name} "
+            "(BAM/BAI/CRAM/CRAI/SAM must never leave worker-local scratch)"
+        )
+
+
+def _assert_no_alignment_files_in_dir(directory: Path) -> None:
+    if not directory.is_dir():
+        return
+    for item in sorted(directory.iterdir()):
+        if item.is_file() and is_non_exportable_alignment_path(item):
+            raise ValueError(
+                f"Refusing to archive directory {directory} containing non-exportable "
+                f"alignment file {item.name} (BAM/BAI/CRAM/CRAI/SAM must stay on worker-local scratch)"
+            )
+
+
 def _upload_one(
     local: Path,
     relative_path: str,
@@ -131,6 +151,7 @@ def _upload_one(
     local_md5: str | None = None,
 ) -> Tuple[bool, str]:
     """Upload file; return (uploaded?, md5_hex)."""
+    _assert_exportable_file(local, relative_path)
     key = _remote_key(target.prefix, relative_path)
     md5 = local_md5 if local_md5 is not None else _file_md5(local)
     if target.scheme == "file":
@@ -341,7 +362,10 @@ def archive_sample(
     sample_path = Path(sample_dir)
     if not sample_path.is_dir():
         raise RuntimeError(f"sampleDir not found: {sample_path}")
+    _assert_no_alignment_files_in_dir(sample_path)
     root_path = Path(sample_root) if sample_root else None
+    if root_path is not None:
+        _assert_no_alignment_files_in_dir(root_path)
 
     settings = _settings_from_resolved(resolved_config)
     target = _target_from_model(sample_destination)
@@ -486,6 +510,8 @@ def archive_from_task_input(input_json: Mapping[str, Any]) -> dict[str, Any]:
 def _local_h5_files(sample_dir: Path, h5_files: Sequence[str] | None) -> List[Path]:
     if h5_files:
         paths = [sample_dir / name for name in h5_files]
+        for path in paths:
+            _assert_exportable_file(path, path.name)
     else:
         paths = sorted(sample_dir.glob(f"*{H5_SUFFIX}"))
     missing = [p for p in paths if not p.is_file()]

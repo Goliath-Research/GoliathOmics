@@ -21,17 +21,70 @@ from pathlib import Path
 from typing import Optional
 
 DEFAULT_LOCAL_TMP_ROOT = Path("/tmp/methyl-pb")
+NON_EXPORTABLE_ALIGNMENT_SUFFIXES: frozenset[str] = frozenset(
+    {".bam", ".bai", ".cram", ".crai", ".sam"}
+)
+
+
+def is_non_exportable_alignment_path(path: Path | str) -> bool:
+    """True when ``path`` is a BAM/BAI/CRAM/CRAI/SAM alignment file that must never leave worker scratch."""
+    name = Path(path).name.lower()
+    return any(name.endswith(suffix) for suffix in NON_EXPORTABLE_ALIGNMENT_SUFFIXES)
+
+
+def _shared_work_mount() -> Path:
+    raw = (
+        os.environ.get("GOLIATH_WORK_MOUNT", "").strip()
+        or os.environ.get("GOLIATH_WORK_ROOT", "").strip()
+        or "/work"
+    )
+    return Path(raw).expanduser()
+
+
+def _assert_not_on_work_mount(candidate: Path) -> Path:
+    work_mount = _shared_work_mount()
+    work_real = work_mount.resolve()
+    cand_real = candidate.resolve()
+    if cand_real == work_real or cand_real.is_relative_to(work_real):
+        raise ValueError(
+            f"Local scratch root {candidate} resolves onto shared work mount {work_mount}; "
+            "BAMs and local scratch must stay on worker-local disk"
+        )
+    return candidate
 
 
 def local_tmp_root() -> Path:
     """Worker-local scratch root (never the shared work mount)."""
     explicit = os.environ.get("METHYL_LOCAL_TMP", "").strip()
     if explicit:
-        return Path(explicit).expanduser()
+        return _assert_not_on_work_mount(Path(explicit).expanduser())
     tmpdir = os.environ.get("TMPDIR", "").strip()
     if tmpdir:
-        return Path(tmpdir).expanduser() / "methyl-pb"
-    return DEFAULT_LOCAL_TMP_ROOT
+        return _assert_not_on_work_mount(Path(tmpdir).expanduser() / "methyl-pb")
+    return _assert_not_on_work_mount(DEFAULT_LOCAL_TMP_ROOT)
+
+
+def sweep_boot_local_align(root: Optional[Path] = None) -> int:
+    """Delete all leftover worker-local BAM/extract dirs on worker boot regardless of age.
+
+    When a worker crashes or restarts, any pinned task cannot resume on the old
+    scratch state and restarts from Align; sweeping on boot ensures no orphaned
+    BAMs remain on local disk.
+    """
+    base = _assert_not_on_work_mount(root) if root is not None else local_tmp_root()
+    removed = 0
+    for sub in ("bam", "extract"):
+        sub_dir = base / sub
+        if not sub_dir.is_dir():
+            continue
+        for child in list(sub_dir.iterdir()):
+            if child.is_dir():
+                removed += sum(1 for p in child.rglob("*") if p.is_file())
+                shutil.rmtree(child, ignore_errors=True)
+            elif child.is_file():
+                child.unlink(missing_ok=True)
+                removed += 1
+    return removed
 
 
 def sample_scratch_name(sample_id: str, sample_dir: Path | str) -> str:
