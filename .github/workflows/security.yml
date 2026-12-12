@@ -26,14 +26,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Read GoliathApp portal baseline ref
         id: portal_baseline
         run: echo "ref=$(tr -d '[:space:]' < .goliath/goliathapp_portal_baseline.ref)" >> "$GITHUB_OUTPUT"
 
       - name: Check out pinned GoliathApp workflow_engine
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: Goliath-Research/GoliathApp
           ref: ${{ steps.portal_baseline.outputs.ref }}
@@ -78,7 +78,7 @@ jobs:
       security-events: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3

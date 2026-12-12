@@ -12,7 +12,7 @@ jobs:
   product-summary:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v6
         with:
@@ -27,7 +27,7 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v6
         with:
@@ -55,7 +55,7 @@ jobs:
           - postgres: "19"
             experimental: true
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Install shellcheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck python3-setuptools python3-wheel python3-venv python3-pip curl ca-certificates
@@ -72,7 +72,7 @@ jobs:
         run: echo "ref=$(tr -d '[:space:]' < .goliath/goliathapp_portal_baseline.ref)" >> "$GITHUB_OUTPUT"
 
       - name: Check out GoliathApp portal baseline
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: Goliath-Research/GoliathApp
           ref: ${{ steps.portal_baseline.outputs.ref }}
@@ -216,7 +216,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Read GoliathApp portal baseline ref
         id: portal_baseline
@@ -227,7 +227,7 @@ jobs:
           python-version: "3.14"
 
       - name: Check out GoliathApp sql_pg
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: Goliath-Research/GoliathApp
           ref: ${{ steps.portal_baseline.outputs.ref }}
@@ -235,7 +235,7 @@ jobs:
           sparse-checkout: workflow_engine/sql_pg
 
       - name: Check out GoliathApp portal baseline (pinned)
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: Goliath-Research/GoliathApp
           ref: ${{ steps.portal_baseline.outputs.ref }}
@@ -275,7 +275,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y samtools
 
       - name: Check out GoliathApp domain compiler
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: Goliath-Research/GoliathApp
           ref: ${{ steps.portal_baseline.outputs.ref }}
@@ -283,7 +283,7 @@ jobs:
 
       # goliath-gateway distribution name (D10); older pins still expose methyl-gateway only.
       - name: Check out GoliathApp workflow_engine (goliath-gateway)
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: Goliath-Research/GoliathApp
           ref: ${{ steps.portal_baseline.outputs.ref }}
