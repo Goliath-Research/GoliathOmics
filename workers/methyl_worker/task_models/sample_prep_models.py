@@ -8,7 +8,7 @@ from methyl_domain.fastq_storage import FastqSourceLocation
 from methyl_domain.sample_storage import SampleDestinationLocation
 from pydantic import BaseModel, ConfigDict, Field
 
-from .base import ActionOutputBase, BoundedPath, BoundedStr
+from .base import ActionOutputBase, BoundedCode, BoundedPath, BoundedStr
 
 
 class DownloadFastqTaskInput(BaseModel):
@@ -719,6 +719,17 @@ class QcFailedTaskInput(BaseModel):
     reason: Optional[str] = None
 
 
+SampleRejectReason = Literal[
+    "qc_failed",
+    "alignment_qc_failed",
+    "alignment_qc_failed_after_retry",
+    "extraction_qc_failed",
+    "nanopore_align_qc_failed",
+    "proteomics_qc_failed",
+    "rna_qc_failed",
+]
+
+
 class ArchiveSampleTaskInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -732,7 +743,7 @@ class ArchiveSampleTaskInput(BaseModel):
     sampleDestination: SampleDestinationLocation | None = None
     h5Destination: SampleDestinationLocation | None = None
     mode: str = "full"
-    rejectReason: Optional[str] = None
+    rejectReason: Optional[SampleRejectReason] = None
     alignmentQcPath: Optional[str] = None
     qcPath: Optional[str] = None
     projectPath: Optional[str] = None
@@ -747,20 +758,20 @@ class QcHistoryEntry(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     attempt: int = 1
-    reason: str = ""
+    reason: BoundedStr = ""
     overall_pass: Optional[bool] = None
-    disposition: Optional[str] = None
+    disposition: Optional[BoundedCode] = None
 
 
 class ScreeningOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    disposition: Optional[str] = None
+    disposition: Optional[BoundedCode] = None
     trim_front1: int = 0
     trim_tail1: int = 0
     trim_front2: int = 0
     trim_tail2: int = 0
-    message: Optional[str] = None
+    message: Optional[BoundedStr] = None
 
 
 class GuardrailsOutput(BaseModel):
@@ -771,38 +782,38 @@ class GuardrailsOutput(BaseModel):
 
 
 class SampleIdOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
 
 
 class DownloadFastqTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
     fastqFiles: List[BoundedPath] = Field(default_factory=list)
     n_files: int = 0
 
 
 class ParabricksTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
-    bamPath: Optional[str] = None
-    metricsJson: Optional[str] = None
-    qcMetricsTar: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
+    bamPath: Optional[BoundedPath] = None
+    metricsJson: Optional[BoundedPath] = None
+    qcMetricsTar: Optional[BoundedPath] = None
 
 
 class MethylGrapherWgbsAlignTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
-    bamPath: Optional[str] = None
-    gafPath: Optional[str] = None
-    metricsJson: Optional[str] = None
-    qcMetricsTar: Optional[str] = None
-    dedupMetricsPath: Optional[str] = None
-    conversionReportPath: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
+    bamPath: Optional[BoundedPath] = None
+    gafPath: Optional[BoundedPath] = None
+    metricsJson: Optional[BoundedPath] = None
+    qcMetricsTar: Optional[BoundedPath] = None
+    dedupMetricsPath: Optional[BoundedPath] = None
+    conversionReportPath: Optional[BoundedPath] = None
 
 
 class DemultiplexTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
-    fastqR1: Optional[str] = None
-    fastqR2: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
+    fastqR1: Optional[BoundedPath] = None
+    fastqR2: Optional[BoundedPath] = None
     n_reads_kept: Optional[int] = None
-    barcode: Optional[str] = None
+    barcode: Optional[BoundedCode] = None
     skipped: bool = False
 
 
@@ -834,18 +845,18 @@ class FragmentomicsTaskOutput(ActionOutputBase):
     sampleId: str = Field(max_length=128)
     outputDir: str = Field(max_length=1024)
     n_fragments: Optional[int] = None
-    summary_path: Optional[str] = None
+    summary_path: Optional[BoundedPath] = None
 
 
 class MarkFailedTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
-    sampleDir: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
+    sampleDir: Optional[BoundedPath] = None
     status: Literal["QC_FAILED"] = Field(default="QC_FAILED", pattern=r"^QC_FAILED$")
     reason: str = Field(default="alignment_qc_failed", max_length=256)
 
 
 class DeleteTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
     deleted: bool = True
     n_files_removed: int = 0
 
@@ -860,7 +871,7 @@ class ExtractionQcTaskOutput(ActionOutputBase):
 class ArchiveSampleTaskOutput(ActionOutputBase):
     sampleId: str = Field(max_length=128)
     archiveMode: Literal["full", "qc_only", "none"] = "full"
-    rejectReason: Optional[str] = None
+    rejectReason: Optional[SampleRejectReason] = None
     uploadedFiles: List[BoundedPath] = Field(default_factory=list)
     skippedFiles: List[BoundedPath] = Field(default_factory=list)
     remotePrefix: str = Field(default="", max_length=1024)
@@ -868,12 +879,12 @@ class ArchiveSampleTaskOutput(ActionOutputBase):
     skippedCount: int = 0
     sampleArchived: bool = False
     archiveSkipped: bool = False
-    skipReason: Optional[str] = None
+    skipReason: Optional[BoundedCode] = None
     missingConfiguration: List[BoundedStr] = Field(default_factory=list)
-    archiveManifestPath: Optional[str] = None
+    archiveManifestPath: Optional[BoundedPath] = None
 
 
 class MethylExtractTaskOutput(ActionOutputBase):
-    sampleId: Optional[str] = None
+    sampleId: Optional[BoundedStr] = None
     h5Files: List[BoundedPath] = Field(default_factory=list)
     n_h5_files: int = 0

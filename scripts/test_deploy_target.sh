@@ -311,7 +311,7 @@ grep -q 'secret:NEON_TEST_PASSWORD' "$out" || fail "dry-run should list the neon
 grep -q 'linuxuser@45.63.16.235' "$out" || fail "dry-run should show the gateway host"
 grep -q 'public_base_url=https://gateway.goliathresearch.com/v1' "$out" || fail "dry-run should show the gateway URL"
 grep -q 'tls=external' "$out" || fail "dry-run should show external TLS (Caddy on the platform host)"
-grep -q 'db_login=owner' "$out" || fail "dry-run should show the owner gateway login"
+grep -q 'db_login=gateway_role' "$out" || fail "dry-run should show the gateway_role gateway login"
 grep -q 'ep-wandering-pine-a5l8s690-pooler.us-east-2.aws.neon.tech' "$out" || fail "dry-run should show the pooled host"
 grep -q 'schema_host=ep-wandering-pine-a5l8s690.us-east-2.aws.neon.tech' "$out" || fail "dry-run should show schema_host"
 grep -q 'channel_binding=require' "$out" || fail "dry-run should show channel_binding"
@@ -406,7 +406,7 @@ cat >"$all_fixture" <<'EOF'
     "dbname": "neondb",
     "user": "neondb_owner",
     "password": "secret:NEON_TEST_PASSWORD",
-    "sslmode": "require",
+    "sslmode": "verify-full",
     "channel_binding": "require"
   },
   "schema": {"apply": "none"},
@@ -489,7 +489,7 @@ cat >"$ssh_fixture" <<'EOF'
     "dbname": "neondb",
     "user": "neondb_owner",
     "password": "secret:NEON_TEST_PASSWORD",
-    "sslmode": "require",
+    "sslmode": "verify-full",
     "channel_binding": "require"
   },
   "schema": {"apply": "none"},
@@ -609,8 +609,8 @@ if grep -qE "setup_gateway_nginx\.sh.*--tls '(self-signed|letsencrypt)'" "$ssh_l
 fi
 grep -q "install_gateway_systemd.sh --root '/opt/goliath-gateway'" "$ssh_log" \
   || fail "goliath-test gateway deploy should still install the gateway service"
-grep -q 'gateway db_login=owner user=neondb_owner' "$out" \
-  || fail "goliath-test gateway should log in as the owner even when a gateway role password is set"
+grep -q 'gateway db_login=gateway_role user=goliath_gateway' "$out" \
+  || fail "goliath-test gateway should log in as goliath_gateway when gateway_role password is set"
 if grep -qE 'neon-secret-value|gateway-role-secret|portal-role-secret' "$out" "$err" "$ssh_log"; then
   fail "goliath-test gateway deploy printed a database password"
 fi

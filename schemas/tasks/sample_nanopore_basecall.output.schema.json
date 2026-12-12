@@ -1,5 +1,43 @@
 {
   "$defs": {
+    "AlignmentQcRef": {
+      "additionalProperties": false,
+      "description": "Alignment QC JSON artifact and pass/fail gate.",
+      "properties": {
+        "$type": {
+          "const": "AlignmentQcRef",
+          "default": "AlignmentQcRef",
+          "title": "$Type",
+          "type": "string"
+        },
+        "guardrails": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QcGuardrailsSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "overallPass": {
+          "title": "Overallpass",
+          "type": "boolean"
+        },
+        "qcPath": {
+          "maxLength": 4096,
+          "title": "Qcpath",
+          "type": "string"
+        }
+      },
+      "required": [
+        "qcPath",
+        "overallPass"
+      ],
+      "title": "AlignmentQcRef",
+      "type": "object"
+    },
     "ArtifactRef": {
       "additionalProperties": false,
       "description": "Reference to a file or object written under shared storage (/work).",
@@ -18,16 +56,19 @@
         },
         "kind": {
           "default": "file",
+          "maxLength": 64,
           "title": "Kind",
           "type": "string"
         },
         "path": {
+          "maxLength": 4096,
           "title": "Path",
           "type": "string"
         },
         "sha256": {
           "anyOf": [
             {
+              "maxLength": 128,
               "type": "string"
             },
             {
@@ -43,6 +84,516 @@
       ],
       "title": "ArtifactRef",
       "type": "object"
+    },
+    "ExtractionQcRef": {
+      "additionalProperties": false,
+      "description": "Post-extraction QC JSON artifact and pass/fail gate.",
+      "properties": {
+        "$type": {
+          "const": "ExtractionQcRef",
+          "default": "ExtractionQcRef",
+          "title": "$Type",
+          "type": "string"
+        },
+        "guardrails": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QcGuardrailsSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "overallPass": {
+          "title": "Overallpass",
+          "type": "boolean"
+        },
+        "qcPath": {
+          "maxLength": 4096,
+          "title": "Qcpath",
+          "type": "string"
+        }
+      },
+      "required": [
+        "qcPath",
+        "overallPass"
+      ],
+      "title": "ExtractionQcRef",
+      "type": "object"
+    },
+    "FragmentomicsRef": {
+      "additionalProperties": false,
+      "description": "cfDNA fragmentomics run artifacts.",
+      "properties": {
+        "$type": {
+          "const": "FragmentomicsRef",
+          "default": "FragmentomicsRef",
+          "title": "$Type",
+          "type": "string"
+        },
+        "outputDir": {
+          "maxLength": 4096,
+          "title": "Outputdir",
+          "type": "string"
+        },
+        "summaryPath": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summarypath"
+        }
+      },
+      "required": [
+        "outputDir"
+      ],
+      "title": "FragmentomicsRef",
+      "type": "object"
+    },
+    "MethylSampleRef": {
+      "additionalProperties": false,
+      "description": "Sample lifecycle handle; fields accumulate through sample prep.",
+      "properties": {
+        "$type": {
+          "const": "MethylSampleRef",
+          "default": "MethylSampleRef",
+          "title": "$Type",
+          "type": "string"
+        },
+        "alignmentQc": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AlignmentQcRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "bamPath": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bampath"
+        },
+        "extractionQc": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExtractionQcRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fastqFiles": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fastqfiles"
+        },
+        "fragmentomics": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FragmentomicsRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "h5Archive": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SampleArchiveSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "methylation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MethylationMatrixRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "metricsJson": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Metricsjson"
+        },
+        "sampleDir": {
+          "maxLength": 4096,
+          "title": "Sampledir",
+          "type": "string"
+        },
+        "sampleId": {
+          "maxLength": 256,
+          "title": "Sampleid",
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        }
+      },
+      "required": [
+        "sampleId",
+        "sampleDir"
+      ],
+      "title": "MethylSampleRef",
+      "type": "object"
+    },
+    "MethylationMatrixRef": {
+      "additionalProperties": false,
+      "description": "Post-extract per-chromosome HDF5 methylation matrices on disk.",
+      "properties": {
+        "$type": {
+          "const": "MethylationMatrixRef",
+          "default": "MethylationMatrixRef",
+          "title": "$Type",
+          "type": "string"
+        },
+        "chromosomes": {
+          "items": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "title": "Chromosomes",
+          "type": "array"
+        },
+        "contexts": {
+          "items": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "title": "Contexts",
+          "type": "array"
+        },
+        "h5Files": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "H5Files"
+        },
+        "h5Pattern": {
+          "default": "{chr}-{ctx}.h5",
+          "maxLength": 256,
+          "title": "H5Pattern",
+          "type": "string"
+        },
+        "sampleDir": {
+          "maxLength": 4096,
+          "title": "Sampledir",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sampleDir"
+      ],
+      "title": "MethylationMatrixRef",
+      "type": "object"
+    },
+    "QcGuardrailsSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "overall_pass": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Overall Pass"
+        },
+        "qc_history": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/QcHistorySummary"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qc History"
+        },
+        "screening": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QcScreeningSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "QcGuardrailsSummary",
+      "type": "object"
+    },
+    "QcHistorySummary": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt": {
+          "default": 1,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "disposition": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Disposition"
+        },
+        "overall_pass": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Overall Pass"
+        },
+        "reason": {
+          "default": "",
+          "maxLength": 256,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "title": "QcHistorySummary",
+      "type": "object"
+    },
+    "QcScreeningSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "disposition": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Disposition"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        },
+        "trim_front1": {
+          "default": 0,
+          "title": "Trim Front1",
+          "type": "integer"
+        },
+        "trim_front2": {
+          "default": 0,
+          "title": "Trim Front2",
+          "type": "integer"
+        },
+        "trim_tail1": {
+          "default": 0,
+          "title": "Trim Tail1",
+          "type": "integer"
+        },
+        "trim_tail2": {
+          "default": 0,
+          "title": "Trim Tail2",
+          "type": "integer"
+        }
+      },
+      "title": "QcScreeningSummary",
+      "type": "object"
+    },
+    "SampleArchiveSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "archiveMode": {
+          "anyOf": [
+            {
+              "enum": [
+                "full",
+                "qc_only",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Archivemode"
+        },
+        "archiveSkipped": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Archiveskipped"
+        },
+        "missingConfiguration": {
+          "items": {
+            "maxLength": 256,
+            "type": "string"
+          },
+          "title": "Missingconfiguration",
+          "type": "array"
+        },
+        "remotePrefix": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remoteprefix"
+        },
+        "sampleArchived": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Samplearchived"
+        },
+        "skipReason": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Skipreason"
+        },
+        "skippedFiles": {
+          "items": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "title": "Skippedfiles",
+          "type": "array"
+        },
+        "uploadedFiles": {
+          "items": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "title": "Uploadedfiles",
+          "type": "array"
+        }
+      },
+      "title": "SampleArchiveSummary",
+      "type": "object"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -51,6 +602,7 @@
     "action_name": {
       "anyOf": [
         {
+          "maxLength": 256,
           "type": "string"
         },
         {
@@ -70,6 +622,7 @@
     "capability": {
       "anyOf": [
         {
+          "maxLength": 256,
           "type": "string"
         },
         {
@@ -81,13 +634,14 @@
     },
     "domainSample": {
       "anyOf": [
-        {},
+        {
+          "$ref": "#/$defs/MethylSampleRef"
+        },
         {
           "type": "null"
         }
       ],
-      "default": null,
-      "title": "Domainsample"
+      "default": null
     },
     "duration_ms": {
       "anyOf": [
@@ -135,6 +689,7 @@
     "manifest_path": {
       "anyOf": [
         {
+          "maxLength": 4096,
           "type": "string"
         },
         {
@@ -203,21 +758,10 @@
       "title": "Status",
       "type": "string"
     },
-    "stdout_tail": {
-      "anyOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Stdout Tail"
-    },
     "tool": {
       "anyOf": [
         {
+          "maxLength": 256,
           "type": "string"
         },
         {

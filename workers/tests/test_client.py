@@ -18,26 +18,26 @@ from methyl_worker.client import WorkflowRestClient, materialize_gateway_ca_file
 def test_request_task_sends_arc_header(tmp_path) -> None:
     arc_env = tmp_path / "arc.env"
     arc_env.write_text('ARC_RESOURCE_ID="/subscriptions/sub/resourceGroups/rg/providers/Microsoft.HybridCompute/machines/vm1"\n')
-    client = WorkflowRestClient("http://test/v1", arc_resource_id=None)
+    client = WorkflowRestClient("https://test/v1", arc_resource_id=None)
     client.arc_resource_id = None
     with patch.dict("os.environ", {"METHYL_ARC_ENV": str(arc_env)}, clear=False):
-        client2 = WorkflowRestClient("http://test/v1")
+        client2 = WorkflowRestClient("https://test/v1")
         assert client2.arc_resource_id is not None
         assert "machines/vm1" in client2.arc_resource_id
 
     with patch.object(WorkflowRestClient, "_post_json", return_value={"has_task": False}) as mock_post:
-        client3 = WorkflowRestClient("http://test/v1", arc_resource_id="arc-123")
+        client3 = WorkflowRestClient("https://test/v1", arc_resource_id="arc-123")
         client3._session_token = "sess"
         client3._identity_token = "tok"
         client3._worker_id = 1
         client3.request_task(1, "tok")
     # Header is applied in _request_json via urlopen patch - test via _default_headers
-    client4 = WorkflowRestClient("http://test/v1", arc_resource_id="arc-123")
+    client4 = WorkflowRestClient("https://test/v1", arc_resource_id="arc-123")
     assert client4._default_headers() == {"X-Arc-Resource-Id": "arc-123"}
 
 
 def test_request_task_empty() -> None:
-    client = WorkflowRestClient("http://test/v1")
+    client = WorkflowRestClient("https://test/v1")
     client._session_token = "sess"
     client._identity_token = "tok"
     client._worker_id = 1
@@ -53,7 +53,7 @@ def test_request_task_empty() -> None:
 
 
 def test_request_task_claim() -> None:
-    client = WorkflowRestClient("http://test/v1")
+    client = WorkflowRestClient("https://test/v1")
     body = {
         "has_task": True,
         "node_execution_id": 42,
@@ -77,7 +77,7 @@ def test_request_task_claim() -> None:
 
 
 def test_heartbeat_ack() -> None:
-    client = WorkflowRestClient("http://test/v1")
+    client = WorkflowRestClient("https://test/v1")
     client._session_token = "sess"
     client._identity_token = "tok"
     with patch.object(
@@ -91,7 +91,7 @@ def test_heartbeat_ack() -> None:
 
 
 def test_submit_result() -> None:
-    client = WorkflowRestClient("http://test/v1")
+    client = WorkflowRestClient("https://test/v1")
     client._session_token = "sess"
     client._identity_token = "tok"
     with patch.object(
@@ -113,7 +113,7 @@ def test_submit_result() -> None:
 
 
 def test_post_json_http_error() -> None:
-    client = WorkflowRestClient("http://test/v1")
+    client = WorkflowRestClient("https://test/v1")
     err = MagicMock()
     err.code = 401
     err.read.return_value = b"unauthorized"
@@ -233,3 +233,17 @@ def test_https_client_trusts_pinned_gateway_cert(tmp_path: Path, monkeypatch: py
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_client_refuses_http_endpoints(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GOLIATH_ALLOW_INSECURE_LOOPBACK_API", raising=False)
+    with pytest.raises(ValueError, match="Refusing non-HTTPS"):
+        WorkflowRestClient("http://gateway.example.com/v1")
+    with pytest.raises(ValueError, match="GOLIATH_ALLOW_INSECURE_LOOPBACK_API=1"):
+        WorkflowRestClient("http://localhost:8080/v1")
+
+    monkeypatch.setenv("GOLIATH_ALLOW_INSECURE_LOOPBACK_API", "1")
+    local_client = WorkflowRestClient("http://localhost:8080/v1")
+    assert local_client.base_url == "http://localhost:8080/v1"
+    with pytest.raises(ValueError, match="Refusing non-HTTPS"):
+        WorkflowRestClient("http://gateway.example.com/v1")

@@ -111,7 +111,7 @@ flowchart TB
 
 ### Environment variables (names only)
 
-Scripts use **libpq** conventions: `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGSSLMODE` (never log values). Gateway-oriented tools may use `GOLIATH_DATABASE_URL` / `WF_DATABASE_URL` ([GoliathApp extension](../goliathapp-extension.md)).
+Scripts use **libpq** conventions: `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGSSLMODE`, `PGSSLROOTCERT` (never log values). All Omics database scripts default `PGSSLMODE` to `verify-full`, accept `verify-ca`, and refuse weak modes (`disable`, `allow`, `prefer`, `require`). When `PGSSLROOTCERT` is unset, scripts pass `/etc/ssl/certs/ca-certificates.crt` when present. Gateway-oriented tools may use `GOLIATH_DATABASE_URL` / `WF_DATABASE_URL` ([GoliathApp extension](../goliathapp-extension.md)).
 
 ---
 

@@ -29,11 +29,16 @@ WORK_MOUNT="${GOLIATH_WORK_MOUNT:-/work}"
 SCRATCH="${METHYL_LOCAL_TMP:-/tmp/methyl-pb}"
 MIN_GB="${METHYL_LOCAL_TMP_MIN_GB:-60}"
 STALE_HOURS="${METHYL_LOCAL_STALE_HOURS:-72}"
+REAL_DATA_TARGET="${GOLIATH_REAL_DATA_TARGET:-0}"
+BOOT_CLEANUP="${METHYL_LOCAL_BOOT_CLEANUP:-$REAL_DATA_TARGET}"
 
 die() { printf '[local-scratch] ERROR: %s\n' "$*" >&2; exit 1; }
 
 [[ "$MIN_GB" =~ ^[0-9]+$ ]] || die "METHYL_LOCAL_TMP_MIN_GB must be a non-negative integer (got '$MIN_GB')"
 [[ "$STALE_HOURS" =~ ^[0-9]+$ ]] || die "METHYL_LOCAL_STALE_HOURS must be a non-negative integer (got '$STALE_HOURS')"
+if [[ "$REAL_DATA_TARGET" == "1" && "$STALE_HOURS" -eq 0 ]]; then
+  die "METHYL_LOCAL_STALE_HOURS=0 is refused on real-data targets (GOLIATH_REAL_DATA_TARGET=1)"
+fi
 [[ "$SCRATCH" == /* ]] || die "METHYL_LOCAL_TMP must be an absolute path (got '$SCRATCH')"
 [[ "$WORK_MOUNT" == /* ]] || die "GOLIATH_WORK_MOUNT must be an absolute path (got '$WORK_MOUNT')"
 
@@ -56,9 +61,19 @@ if [[ "$scratch_real" == "$work_real" || "$scratch_real" == "$work_real"/* ]]; t
   die "METHYL_LOCAL_TMP=${SCRATCH} is on the shared work mount ${WORK_MOUNT}. Local scratch must be container-local disk (default /tmp/methyl-pb). ${WORK_MOUNT} is shared storage and must not be used for scratch."
 fi
 
-# Boot sweep of stale worker-local BAMs / extract outputs before measuring.
+# Boot sweep of stale (or all, on crash/boot cleanup) worker-local BAMs / extract outputs before measuring.
 sweep_stale() {
   local sub dir
+  if [[ "$BOOT_CLEANUP" == "1" ]]; then
+    for sub in bam extract; do
+      [[ -d "$scratch_real/$sub" ]] || continue
+      for dir in "$scratch_real/$sub"/*/; do
+        [[ -d "$dir" ]] || continue
+        rm -rf -- "$dir" && printf '[local-scratch] boot cleanup removed %s\n' "${dir%/}" >&2
+      done
+    done
+    return 0
+  fi
   (( STALE_HOURS > 0 )) || return 0
   for sub in bam extract; do
     [[ -d "$scratch_real/$sub" ]] || continue

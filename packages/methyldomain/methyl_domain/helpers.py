@@ -397,7 +397,9 @@ def enrich_sample_prep_output(
             "skipReason": output_json.get("skipReason"),
             "missingConfiguration": output_json.get("missingConfiguration") or [],
         }
-        return sample.model_copy(update={"h5Archive": archive, "sampleArchive": archive})
+        from .types import SampleArchiveSummary
+
+        return sample.model_copy(update={"h5Archive": SampleArchiveSummary.model_validate(archive)})
     if action_name == "sample.qc_failed":
         return sample.model_copy(update={"status": "QC_FAILED"})
     return sample

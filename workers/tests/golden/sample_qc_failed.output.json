@@ -14,6 +14,5 @@
   "schema_version": "1.0",
   "started_at_utc": null,
   "status": "QC_FAILED",
-  "stdout_tail": null,
   "tool": null
 }

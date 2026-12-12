@@ -255,3 +255,37 @@ def test_credential_ref_raises_clear_no_issuer_error() -> None:
                 "credentialName": "b2",
             }
         )
+
+
+def test_storage_endpoints_enforce_tls_only(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from methyl_domain.platform_storage import normalize_s3_endpoint_url
+    from methyl_worker.cloud_transfer import (
+        _resolve_storage_verify,
+        _validate_azure_connection_string_tls,
+    )
+
+    monkeypatch.delenv("GOLIATH_ALLOW_INSECURE_LOOPBACK_API", raising=False)
+    assert normalize_s3_endpoint_url("s3.us-east-005.backblazeb2.com") == "https://s3.us-east-005.backblazeb2.com"
+    assert normalize_s3_endpoint_url("https://s3.example.com") == "https://s3.example.com"
+
+    with pytest.raises(ValueError, match="Refusing non-HTTPS"):
+        normalize_s3_endpoint_url("http://s3.example.com")
+
+    with pytest.raises(ValueError, match="GOLIATH_ALLOW_INSECURE_LOOPBACK_API=1"):
+        normalize_s3_endpoint_url("http://127.0.0.1:9000")
+
+    monkeypatch.setenv("GOLIATH_ALLOW_INSECURE_LOOPBACK_API", "1")
+    assert normalize_s3_endpoint_url("http://127.0.0.1:9000") == "http://127.0.0.1:9000"
+    with pytest.raises(ValueError, match="Refusing non-HTTPS"):
+        normalize_s3_endpoint_url("http://s3.example.com")
+
+    with pytest.raises(ValueError, match="Refusing non-HTTPS Azure"):
+        _validate_azure_connection_string_tls("DefaultEndpointsProtocol=http;AccountName=a;AccountKey=k")
+    _validate_azure_connection_string_tls("DefaultEndpointsProtocol=https;AccountName=a;AccountKey=k")
+
+    assert _resolve_storage_verify(None) is True
+    ca = tmp_path / "ca.pem"
+    ca.write_text("-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n", encoding="utf-8")
+    assert _resolve_storage_verify(ca) == str(ca)
+    with pytest.raises(ValueError, match="Storage CA bundle file not found"):
+        _resolve_storage_verify(tmp_path / "missing.pem")

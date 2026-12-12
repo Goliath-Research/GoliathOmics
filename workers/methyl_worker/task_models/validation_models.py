@@ -10,11 +10,11 @@ from methyl_validation.planner_models import (
 )
 from pydantic import BaseModel, ConfigDict, Field
 
-from .base import ActionOutputBase, BoundedPath
+from .base import ActionOutputBase, BoundedCode, BoundedPath
 
 
 class ValidationPlanTaskOutput(ActionOutputBase):
-    projectPath: Optional[str] = None
+    projectPath: Optional[BoundedPath] = None
     n_iterations: int = 0
     centroidSeedGroups: List[CentroidSeedGroup] = Field(default_factory=list)
     iterations: List[ValidationPlannedIteration] = Field(default_factory=list)
@@ -172,7 +172,7 @@ class StabilitySummary(BaseModel):
     n_stable_genes: Optional[int] = None
     dmp_min_frequency: Optional[float] = None
     gene_min_frequency: Optional[float] = None
-    summary_json_path: Optional[str] = None
+    summary_json_path: Optional[BoundedPath] = None
 
 
 class ValidationStabilityOutput(ActionOutputBase):
@@ -181,65 +181,65 @@ class ValidationStabilityOutput(ActionOutputBase):
 
 
 class ValidationPrepareFreezeOutput(ActionOutputBase):
-    productionOutputDir: Optional[str] = None
-    sourceRunDir: Optional[str] = None
-    targetRunDir: Optional[str] = None
-    projectPath: Optional[str] = None
-    fixedDmpPanel: Optional[str] = None
+    productionOutputDir: Optional[BoundedPath] = None
+    sourceRunDir: Optional[BoundedPath] = None
+    targetRunDir: Optional[BoundedPath] = None
+    projectPath: Optional[BoundedPath] = None
+    fixedDmpPanel: Optional[BoundedPath] = None
     # Bound into workflow scope so freeze detector/mapper use production centroids,
     # not study-root paths left from initial context enrichment.
-    centroid1Dir: Optional[str] = None
-    centroid2Dir: Optional[str] = None
-    detectOutDir: Optional[str] = None
+    centroid1Dir: Optional[BoundedPath] = None
+    centroid2Dir: Optional[BoundedPath] = None
+    detectOutDir: Optional[BoundedPath] = None
 
 
 class ValidationFinalizeFreezeModelBundleOutput(ActionOutputBase):
-    projectPath: Optional[str] = None
-    modelBundleDir: Optional[str] = None
+    projectPath: Optional[BoundedPath] = None
+    modelBundleDir: Optional[BoundedPath] = None
     n_mapper_rows: int = 0
     n_genes: int = 0
 
 
 class ValidationFreezeReadinessOutput(ActionOutputBase):
     ready: bool = False
-    outputDir: Optional[str] = None
+    outputDir: Optional[BoundedPath] = None
     missing_artifacts: List[BoundedPath] = Field(default_factory=list)
 
 
 class ValidationLinkArtifactsOutput(ActionOutputBase):
-    bundleDir: Optional[str] = None
+    bundleDir: Optional[BoundedPath] = None
     linked_files: List[BoundedPath] = Field(default_factory=list)
 
 
 class ValidationModelBundleOutput(ActionOutputBase):
-    bundleDir: Optional[str] = None
-    bundleH5: Optional[str] = None
+    bundleDir: Optional[BoundedPath] = None
+    bundleH5: Optional[BoundedPath] = None
 
 
 class ValidationModelTrainOutput(ActionOutputBase):
-    model_path: Optional[str] = None
-    backend: Optional[str] = None
+    model_path: Optional[BoundedPath] = None
+    backend: Optional[BoundedCode] = None
 
 
 class ValidationModelPredictOutput(ActionOutputBase):
-    predictions_path: Optional[str] = None
+    predictions_path: Optional[BoundedPath] = None
     n_samples: Optional[int] = None
 
 
 class ValidationModelMcOutput(ActionOutputBase):
-    modelMcRoot: Optional[str] = None
+    modelMcRoot: Optional[BoundedPath] = None
     n_iterations: Optional[int] = None
 
 
 class ValidationSelectBestModelOutput(ActionOutputBase):
-    selectedBackend: Optional[str] = None
-    selectionMetric: Optional[str] = None
+    selectedBackend: Optional[BoundedCode] = None
+    selectionMetric: Optional[BoundedCode] = None
     selectionStat: Optional[float] = None
 
 
 class ValidationPostModelValidationOutput(ActionOutputBase):
-    outputDir: Optional[str] = None
-    report_path: Optional[str] = None
+    outputDir: Optional[BoundedPath] = None
+    report_path: Optional[BoundedPath] = None
     passed: Optional[bool] = None
 
 

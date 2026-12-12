@@ -83,7 +83,7 @@ class ManifestFirstCollector(ArtifactCollector):
                 return manifest
         if self.legacy_collect is not None:
             return self.legacy_collect.collect(input_json, action_name=action_name, stdout=stdout)
-        return {"status": "ok", "stdout_tail": stdout[-500:] if stdout else None}
+        return {"status": "ok"}
 
 
 class DmpSelectLegacyCollector(ArtifactCollector):
@@ -97,7 +97,7 @@ class DmpSelectLegacyCollector(ArtifactCollector):
         from .actions.detector import resolve_detector_group
 
         chrom = str(input_json.get("chromosome") or "")
-        payload: Dict[str, Any] = {"status": "ok", "chromosome": chrom or None, "stdout_tail": stdout[-500:]}
+        payload: Dict[str, Any] = {"status": "ok", "chromosome": chrom or None}
         if not chrom:
             return payload
         project = input_json.get("projectPath") or input_json.get("project")
@@ -389,7 +389,6 @@ class EnricherLegacyCollector(ArtifactCollector):
         payload: Dict[str, Any] = {
             "status": "ok",
             "comparison": str(comparison) if comparison else None,
-            "stdout_tail": stdout[-500:] if stdout else None,
         }
         project = input_json.get("projectPath") or input_json.get("project")
         if not project:
@@ -438,4 +437,4 @@ class GenericPipelineCollector(ArtifactCollector):
         action_name: str,
         stdout: str = "",
     ) -> Dict[str, Any]:
-        return {"status": "ok", "stdout_tail": stdout[-500:] if stdout else None}
+        return {"status": "ok"}

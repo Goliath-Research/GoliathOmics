@@ -7,6 +7,8 @@ import os
 import warnings
 from pathlib import Path
 
+from methyl_domain.platform_storage import validate_tls_endpoint_url
+
 logger = logging.getLogger(__name__)
 
 _WARNED: set[str] = set()
@@ -57,13 +59,13 @@ def resolve_work_root() -> Path:
     return Path(str(raw))
 
 
-def resolve_api_base(default: str = "http://localhost:8080/v1") -> str:
+def resolve_api_base(default: str = "https://localhost:8080/v1") -> str:
     explicit = (
         os.environ.get("WORKER_API_BASE", "").strip()
         or env_first(("GOLIATH_API_BASE", _L_API), default=default)
         or default
     )
-    return explicit.rstrip("/")
+    return validate_tls_endpoint_url(explicit, label="gateway API base").rstrip("/")
 
 
 def resolve_arc_env_path(default: str = "/etc/goliath/arc.env") -> Path:

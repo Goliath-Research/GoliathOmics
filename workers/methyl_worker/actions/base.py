@@ -230,7 +230,6 @@ class CliAction:
             stdout=proc.stdout or "",
         )
         collected.setdefault("tool", self.cli_tool)
-        collected.setdefault("stdout_tail", (proc.stdout or "")[-500:])
         manifest_path = collected.get("manifest_path")
         output = finalize_output(
             self.entry,

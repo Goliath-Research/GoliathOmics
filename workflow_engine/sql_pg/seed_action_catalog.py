@@ -20,16 +20,45 @@ if str(WF_ENGINE) not in sys.path:
 
 from goliath_app.actions.registry import load_action_catalog
 from goliath_app.actions.schema_export import export_action_schemas
+ALLOWED_PG_SSLMODES = frozenset({"verify-full", "verify-ca"})
+DEFAULT_CA_BUNDLE = Path("/etc/ssl/certs/ca-certificates.crt")
+
+
+def resolve_pg_sslmode(raw: str | None = None) -> str:
+    mode = (os.environ.get("PGSSLMODE", "") if raw is None else raw).strip().lower() or "verify-full"
+    if mode not in ALLOWED_PG_SSLMODES:
+        raise ValueError(
+            f"Refusing weak or unsupported PGSSLMODE={mode!r}; must be 'verify-full' or 'verify-ca'"
+        )
+    return mode
+
+
+def resolve_pg_sslrootcert(raw: str | None = None) -> str | None:
+    cert = (os.environ.get("PGSSLROOTCERT", "") if raw is None else raw).strip()
+    if cert:
+        return cert
+    if DEFAULT_CA_BUNDLE.is_file():
+        return str(DEFAULT_CA_BUNDLE)
+    return None
+
+
 def _connect():
     import psycopg
 
+    try:
+        sslmode = resolve_pg_sslmode()
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
     kwargs = dict(
         host=os.environ["PGHOST"],
         port=os.environ.get("PGPORT", "5432"),
         dbname=os.environ["PGDATABASE"],
         user=os.environ["PGUSER"],
-        sslmode=os.environ.get("PGSSLMODE", "prefer"),
+        sslmode=sslmode,
     )
+    sslrootcert = resolve_pg_sslrootcert()
+    if sslrootcert:
+        kwargs["sslrootcert"] = sslrootcert
     password = os.environ.get("PGPASSWORD")
     if password:
         kwargs["password"] = password

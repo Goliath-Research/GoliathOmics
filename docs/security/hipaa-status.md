@@ -1,19 +1,15 @@
 # HIPAA implementation status
 
-This page tracks the [HIPAA compliance plan](hipaa-compliance-plan.md) against the code. It was checked
-against GoliathOmics `main` at `3470a80` (2026-12-11 UTC), pinning GoliathApp `9d57a03`, and GoliathApp `main` at `0a38c04` (2026-12-11 UTC). Update it in the same pull request that lands an item.
+This page tracks the [HIPAA compliance plan](hipaa-compliance-plan.md) against the code. It was updated
+for Phase A completion (2026-12-12 UTC) on top of GoliathOmics `main` (`f7cf7fb`), pinning GoliathApp `9d57a03` (upstream GoliathApp `main` at `88d788a` now includes G1–G8). Update it in the same pull request that lands an item.
 
 **Done** means the item's goal is met in code on `main`. **Partial** means part of it is in place; the gap is
 named. **Missing** means no implementation was found.
 
 !!! warning "Summary"
-    Phase 0 (V1, V2, O0) and GoliathApp pin `9d57a03` (`cc0f9e0`, contract `1.1.0`) are active in GoliathOmics.
-    Upstream on GoliathApp `main` (`0a38c04`), the `G2` scoping, `G5` `anyOf`/`$defs`, `G6` quiet-window reconciliation,
-    and fresh-DB `G4` gaps are closed, alongside the OpenBao dynamic DB login cutover on the platform host and the
-    Nov 23 org-scoping/RBAC security PRs (all upstream on GoliathApp `main` and awaiting the next Omics pin bump).
-    Every Omics-specific phase (A–G), GoliathApp `G1`/`G3`, and formal testing/organizational sign-off remain incomplete
-    or in draft. GoliathOmics is **not** ready for identifiable patient data. Use de-identified, synthetic (`TST-*`), or
-    non-human bacterial data only.
+    Phase 0 (V1, V2, O0) and **Phase A (O2, O4, S2, O1, O3, O6)** are implemented in GoliathOmics (pinning GoliathApp `9d57a03`, contract `1.1.0`).
+    Upstream on GoliathApp `main` (`88d788a`), all foundation prerequisites (`G1`–`G8`) are merged and await the next Omics pin bump.
+    Omics-specific Phases B–G and formal testing/organizational sign-off remain incomplete or in draft. GoliathOmics is **not** ready for identifiable patient data. Use de-identified, synthetic (`TST-*`), or non-human bacterial data only.
 
 ## Phase 0 — verify and pin
 
@@ -27,12 +23,12 @@ named. **Missing** means no implementation was found.
 
 | Item | Status | Evidence and gap |
 | --- | --- | --- |
-| O2 Verified database TLS everywhere | Partial | Deploy path defaults to `verify-full` (O0). `scripts/apply_domain_schema.sh` and `scripts/import_ena_public_samples.py` still default to `prefer`, `scripts/sync_cfg_profiles_and_action_catalog.py` to `require`; no script refuses weak modes. |
-| O4 Worker output allow-list and code-only errors | Partial | The runner's catch-all now fails with a code and no detail text (O0). `stdout_tail` and `domainSample: Any` remain in `workers/methyl_worker/task_models/base.py`; `reject_reason` in `sample_archive.py` is still free text. |
-| S2 TLS-only storage and gateway endpoints | Missing | `workers/methyl_worker/platform_env.py` defaults to `http://localhost:8080/v1`; `normalize_s3_endpoint_url` accepts `http://`. |
-| O1 Gateway runs as `goliath_gateway` | Missing | `deploy/targets/goliath-test.json` has `gateway.db_login = "owner"`. |
-| O3 CI security scanning | Missing | No `security.yml`, Dependabot config, CodeQL or SBOM in `.github/`. |
-| O6 BAM locality as a tested control | Partial | BAMs are written to worker-local scratch and deleted after use; consumers are pinned with `require_previous_worker` (`packages/methylutils/methyl_utils/local_align.py`, `workers/tests/test_local_bam_pinning.py`). Missing: Python refusal of a scratch root on `/work`, archive refusal of BAM files, crash clean-up test; scratch directory names still include the sample ID. |
+| O2 Verified database TLS everywhere | Done | All DB scripts (`scripts/apply_domain_schema.sh`, `scripts/import_ena_public_samples.py`, `scripts/sync_cfg_profiles_and_action_catalog.py`, `scripts/deploy_target.sh`, `scripts/deploy_process_pack_catalog.sh`, `workflow_engine/sql_pg/deploy_test_bed.sh`, `workflow_engine/sql_pg/seed_action_catalog.py`) default to `PGSSLMODE=verify-full`, refuse `disable`/`allow`/`prefer`/`require`, and pass `PGSSLROOTCERT`. `deploy/targets/target.schema.json` restricts `database.sslmode` to `verify-full`/`verify-ca`. Covered by `tests/test_db_tls_policy.py` and `scripts/test_deploy_target.sh`. |
+| O4 Worker output allow-list and code-only errors | Done | Removed `stdout_tail` from `ActionOutputBase` and all golden fixtures; replaced `domainSample: Any` with closed `MethylSampleRef` (`extra="forbid"`); bounded all string fields in `workers/methyl_worker/task_models/`; converted `reject_reason` to closed `SampleRejectReason` Literal enum; regenerated `schemas/actions/catalog.json` and `schemas/tasks/*.schema.json`. Covered by recursive closure check in `workers/tests/test_output_closure.py`. |
+| S2 TLS-only storage and gateway endpoints | Done | Added `validate_tls_endpoint_url()` in `packages/methyldomain/methyl_domain/platform_storage.py` (refuses `http://` except loopback when `GOLIATH_ALLOW_INSECURE_LOOPBACK_API=1`); `workers/methyl_worker/platform_env.py` defaults to `https://localhost:8080/v1`; `workers/methyl_worker/client.py` enforces hostname + cert verification; `workers/methyl_worker/cloud_transfer.py` enforces verified TLS on S3 and Azure Blob clients. Covered by `workers/tests/test_platform_env.py`, `test_client.py`, `test_cloud_transfer.py`. |
+| O1 Gateway runs as `goliath_gateway` | Done | `deploy/targets/goliath-test.json` and `goliath-test.example.json` use `gateway.db_login = "gateway_role"`; `deploy/targets/target.schema.json` adds `real_data`; `scripts/deploy_target.sh` validates `gateway.db_login` and refuses `owner` or silent fallback when `real_data=true`. Verified zero runtime DDL in gateway/ops code. Covered by `tests/test_gateway_db_login_policy.py` and `scripts/test_deploy_target.sh`. |
+| O3 CI security scanning | Done | Added `.github/workflows/security.yml` (`pip-audit` via `scripts/ci/security_audit.py` + CodeQL), `.github/dependabot.yml`, `.github/security-exceptions.json`, and CycloneDX SBOM generation in `release.yml`, `release-assemble.yml`, and `goliath-worker-image.yml`. Covered by `tests/test_security_audit.py`. *Non-code repo setting:* enable GitHub Secret Scanning Push Protection in GitHub repository settings. |
+| O6 BAM locality as a tested control | Done | `packages/methylutils/methyl_utils/local_align.py` refuses scratch roots (and symlinks) resolving onto the shared `/work` mount and adds `sweep_boot_local_align()` for crash clean-up; `scripts/check_local_scratch.sh` refuses `METHYL_LOCAL_STALE_HOURS=0` on `GOLIATH_REAL_DATA_TARGET=1` and sweeps fresh orphaned BAMs on boot; `workers/methyl_worker/sample_archive.py` refuses to archive/upload `.bam`/`.bai`/`.cram`/`.crai`/`.sam` files. Covered by `workers/tests/test_bam_locality.py`, `workers/tests/test_local_bam_pinning.py`, and `scripts/test_local_scratch.sh`. *(Scratch directory code-only naming follows O5.)* |
 
 ## Phase B — codes, classification, read audit, consent
 
@@ -99,7 +95,6 @@ Full HIPAA compliance requires organizational and legal controls alongside softw
 
 ## Already true without new work
 
-- **BAMs stay on the align worker's local disk** and are deleted after use (see O6 for the missing
-  enforcement).
+- **BAMs stay on the align worker's local disk**, are refused on `/work` and in archive/upload paths, and are cleaned up on boot after crashes (O6).
 - **Platform controls that apply automatically** after O0 are listed in
   [GoliathApp inheritance](goliathapp-inheritance.md#which-security-controls-a-child-inherits).

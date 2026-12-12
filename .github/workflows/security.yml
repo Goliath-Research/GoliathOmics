@@ -1,0 +1,89 @@
+name: Security Audit
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "pyproject.toml"
+      - "requirements*.txt"
+      - "packages/*/pyproject.toml"
+      - "workers/pyproject.toml"
+      - "domain/pyproject.toml"
+      - ".goliath/goliathapp_portal_baseline.ref"
+      - ".github/security-exceptions.json"
+      - ".github/dependabot.yml"
+      - "scripts/ci/security_audit.py"
+      - ".github/workflows/security.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    name: Dependency Vulnerability Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Read GoliathApp portal baseline ref
+        id: portal_baseline
+        run: echo "ref=$(tr -d '[:space:]' < .goliath/goliathapp_portal_baseline.ref)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out pinned GoliathApp workflow_engine
+        uses: actions/checkout@v6
+        with:
+          repository: Goliath-Research/GoliathApp
+          ref: ${{ steps.portal_baseline.outputs.ref }}
+          path: _goliathapp
+          sparse-checkout: |
+            workflow_engine
+            goliath_app
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Validate security exceptions
+        run: python scripts/ci/security_audit.py --check-exceptions
+
+      - name: Install Python packages and pip-audit
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          python -m pip install -e "${GITHUB_WORKSPACE}/_goliathapp/workflow_engine"
+          bash scripts/install_packages.sh --with-deps
+          python -m pip install -e domain
+          python -m pip install -e workers
+
+      - name: Run pip-audit
+        run: |
+          pip-audit --format json --output pip-audit.json || true
+          test -s pip-audit.json
+
+      - name: Enforce dependency vulnerability policy
+        run: |
+          python scripts/ci/security_audit.py \
+            --check-exceptions \
+            --pip-audit-json pip-audit.json
+
+  codeql:
+    name: CodeQL (Python)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: python
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3

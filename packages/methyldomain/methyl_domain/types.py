@@ -6,11 +6,15 @@ Every model includes a literal ``$type`` field for discrimination.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Literal, Optional, Union
+from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .fastq_storage import FastqSourceLocation
+
+BoundedCode = Annotated[str, Field(max_length=64)]
+BoundedStr = Annotated[str, Field(max_length=256)]
+BoundedPath = Annotated[str, Field(max_length=4096)]
 
 DomainTypeName = Literal[
     "MethylIngestRef",
@@ -55,106 +59,158 @@ class DomainTaggedModel(BaseModel):
     model_config = ConfigDict(extra="ignore", populate_by_name=True)
 
 
+class ClosedDomainTaggedModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+
+class QcScreeningSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    disposition: Optional[BoundedCode] = None
+    trim_front1: int = 0
+    trim_tail1: int = 0
+    trim_front2: int = 0
+    trim_tail2: int = 0
+    message: Optional[BoundedStr] = None
+
+
+class QcHistorySummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    attempt: int = 1
+    reason: BoundedStr = ""
+    overall_pass: Optional[bool] = None
+    disposition: Optional[BoundedCode] = None
+
+
+class QcGuardrailsSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    overall_pass: Optional[bool] = None
+    screening: Optional[QcScreeningSummary] = None
+    qc_history: Optional[List[QcHistorySummary]] = None
+
+
+class SampleArchiveSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    remotePrefix: Optional[BoundedPath] = None
+    uploadedFiles: List[BoundedPath] = Field(default_factory=list)
+    skippedFiles: List[BoundedPath] = Field(default_factory=list)
+    archiveMode: Optional[Literal["full", "qc_only", "none"]] = None
+    sampleArchived: Optional[bool] = None
+    archiveSkipped: Optional[bool] = None
+    skipReason: Optional[BoundedCode] = None
+    missingConfiguration: List[BoundedStr] = Field(default_factory=list)
+
+
+class CentroidOverrideEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: BoundedStr
+    centroidDir: BoundedPath
+
+
 class MethylIngestRef(DomainTaggedModel):
     """Pre-download sample ingest descriptor (structured source known, files not yet local)."""
 
     type: Literal["MethylIngestRef"] = Field(alias="$type", default="MethylIngestRef")
-    sampleId: str
-    sampleDir: Optional[str] = None
+    sampleId: BoundedStr
+    sampleDir: Optional[BoundedPath] = None
     fastqSource: Optional[FastqSourceLocation] = None
-    fastqUris: Optional[List[str]] = None
+    fastqUris: Optional[List[BoundedPath]] = None
     fileCount: Optional[int] = None
 
 
-class AlignmentQcRef(DomainTaggedModel):
+class AlignmentQcRef(ClosedDomainTaggedModel):
     """Alignment QC JSON artifact and pass/fail gate."""
 
     type: Literal["AlignmentQcRef"] = Field(alias="$type", default="AlignmentQcRef")
-    qcPath: str
+    qcPath: BoundedPath
     overallPass: bool
-    guardrails: Optional[Dict[str, Any]] = None
+    guardrails: Optional[QcGuardrailsSummary] = None
 
 
-class ExtractionQcRef(DomainTaggedModel):
+class ExtractionQcRef(ClosedDomainTaggedModel):
     """Post-extraction QC JSON artifact and pass/fail gate."""
 
     type: Literal["ExtractionQcRef"] = Field(alias="$type", default="ExtractionQcRef")
-    qcPath: str
+    qcPath: BoundedPath
     overallPass: bool
-    guardrails: Optional[Dict[str, Any]] = None
+    guardrails: Optional[QcGuardrailsSummary] = None
 
 
-class FragmentomicsRef(DomainTaggedModel):
+class FragmentomicsRef(ClosedDomainTaggedModel):
     """cfDNA fragmentomics run artifacts."""
 
     type: Literal["FragmentomicsRef"] = Field(alias="$type", default="FragmentomicsRef")
-    outputDir: str
-    summaryPath: Optional[str] = None
+    outputDir: BoundedPath
+    summaryPath: Optional[BoundedPath] = None
 
 
-class MethylationMatrixRef(DomainTaggedModel):
+class MethylationMatrixRef(ClosedDomainTaggedModel):
     """Post-extract per-chromosome HDF5 methylation matrices on disk."""
 
     type: Literal["MethylationMatrixRef"] = Field(
         alias="$type", default="MethylationMatrixRef"
     )
-    sampleDir: str
-    chromosomes: List[str] = Field(default_factory=list)
-    contexts: List[str] = Field(default_factory=lambda: ["CG"])
-    h5Pattern: str = "{chr}-{ctx}.h5"
-    h5Files: Optional[List[str]] = None
+    sampleDir: BoundedPath
+    chromosomes: List[BoundedCode] = Field(default_factory=list)
+    contexts: List[BoundedCode] = Field(default_factory=lambda: ["CG"])
+    h5Pattern: BoundedStr = "{chr}-{ctx}.h5"
+    h5Files: Optional[List[BoundedPath]] = None
 
 
-class MethylSampleRef(DomainTaggedModel):
+class MethylSampleRef(ClosedDomainTaggedModel):
     """Sample lifecycle handle; fields accumulate through sample prep."""
 
     type: Literal["MethylSampleRef"] = Field(alias="$type", default="MethylSampleRef")
-    sampleId: str
-    sampleDir: str
-    fastqFiles: Optional[List[str]] = None
-    bamPath: Optional[str] = None
-    metricsJson: Optional[str] = None
+    sampleId: BoundedStr
+    sampleDir: BoundedPath
+    fastqFiles: Optional[List[BoundedPath]] = None
+    bamPath: Optional[BoundedPath] = None
+    metricsJson: Optional[BoundedPath] = None
     alignmentQc: Optional[AlignmentQcRef] = None
     extractionQc: Optional[ExtractionQcRef] = None
     fragmentomics: Optional[FragmentomicsRef] = None
     methylation: Optional[MethylationMatrixRef] = None
-    h5Archive: Optional[Dict[str, Any]] = None
-    status: Optional[str] = None
+    h5Archive: Optional[SampleArchiveSummary] = None
+    status: Optional[BoundedCode] = None
 
 
-class MethylGroup(DomainTaggedModel):
+class MethylGroup(ClosedDomainTaggedModel):
     """Cohort of samples (static project group or MC train/val draw)."""
 
     type: Literal["MethylGroup"] = Field(alias="$type", default="MethylGroup")
-    label: str
+    label: BoundedStr
     role: Optional[Literal["control", "disease", "stage", "other"]] = None
     sampleRefs: Optional[List[MethylSampleRef]] = None
-    sampleCsv: Optional[str] = None
-    trainCsv: Optional[str] = None
-    testCsv: Optional[str] = None
-    valCsv: Optional[str] = None
+    sampleCsv: Optional[BoundedPath] = None
+    trainCsv: Optional[BoundedPath] = None
+    testCsv: Optional[BoundedPath] = None
+    valCsv: Optional[BoundedPath] = None
     count: Optional[int] = None
-    projectPath: Optional[str] = None
+    projectPath: Optional[BoundedPath] = None
 
 
 class MethylCentroidRef(DomainTaggedModel):
     """Centroid HDF5 artifact for one group × chromosome × context."""
 
     type: Literal["MethylCentroidRef"] = Field(alias="$type", default="MethylCentroidRef")
-    groupLabel: str
-    outputDir: str
-    chromosome: str
-    context: str = "CG"
-    h5Path: Optional[str] = None
+    groupLabel: BoundedStr
+    outputDir: BoundedPath
+    chromosome: BoundedCode
+    context: BoundedCode = "CG"
+    h5Path: Optional[BoundedPath] = None
 
 
-class ComparisonSpecRef(DomainTaggedModel):
+class ComparisonSpecRef(ClosedDomainTaggedModel):
     """Pairwise control vs disease comparison."""
 
     type: Literal["ComparisonSpec"] = Field(alias="$type", default="ComparisonSpec")
-    controlGroup: str
-    diseaseGroup: str
-    comparisonLabel: Optional[str] = None
+    controlGroup: BoundedStr
+    diseaseGroup: BoundedStr
+    comparisonLabel: Optional[BoundedStr] = None
 
 
 class McIterationTaskConfig(BaseModel):
@@ -162,25 +218,39 @@ class McIterationTaskConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    runId: str
-    phase: str
+    runId: BoundedStr
+    phase: BoundedCode
     iteration: int = Field(..., ge=0)
-    layout: str
+    layout: BoundedCode
     trainFraction: float = Field(..., gt=0.0, lt=1.0)
     seed: Optional[int] = None
-    projectJson: str
-    runDir: str
-    monteCarloRunsRoot: str
-    detectorStepOverride: Optional[str] = None
-    testControlCsv: Optional[str] = None
-    testDiseaseCsv: Optional[str] = None
-    testGroupsJson: Optional[str] = None
-    valControlCsv: Optional[str] = None
-    valDiseaseCsv: Optional[str] = None
-    valGroupsJson: Optional[str] = None
-    centroidGroup1Override: Optional[str] = None
-    centroidGroup2Override: Optional[str] = None
-    centroidOverridesByLabel: Optional[Dict[str, str]] = None
+    projectJson: BoundedPath
+    runDir: BoundedPath
+    monteCarloRunsRoot: BoundedPath
+    detectorStepOverride: Optional[BoundedPath] = None
+    testControlCsv: Optional[BoundedPath] = None
+    testDiseaseCsv: Optional[BoundedPath] = None
+    testGroupsJson: Optional[BoundedPath] = None
+    valControlCsv: Optional[BoundedPath] = None
+    valDiseaseCsv: Optional[BoundedPath] = None
+    valGroupsJson: Optional[BoundedPath] = None
+    centroidGroup1Override: Optional[BoundedPath] = None
+    centroidGroup2Override: Optional[BoundedPath] = None
+    centroidOverridesByLabel: Optional[List[CentroidOverrideEntry]] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_centroid_overrides(cls, data: Any) -> Any:
+        if isinstance(data, dict) and isinstance(data.get("centroidOverridesByLabel"), dict):
+            raw_map = data["centroidOverridesByLabel"]
+            data = {
+                **data,
+                "centroidOverridesByLabel": [
+                    {"label": str(k), "centroidDir": str(v)}
+                    for k, v in raw_map.items()
+                ],
+            }
+        return data
 
 
 class CentroidGroupScope(BaseModel):
@@ -188,21 +258,21 @@ class CentroidGroupScope(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    label: str
-    addSamples: List[str] = Field(default_factory=list)
-    removeSamples: List[str] = Field(default_factory=list)
-    centroidDir: str
-    centroidSeedDir: Optional[str] = None
+    label: BoundedStr
+    addSamples: List[BoundedPath] = Field(default_factory=list)
+    removeSamples: List[BoundedPath] = Field(default_factory=list)
+    centroidDir: BoundedPath
+    centroidSeedDir: Optional[BoundedPath] = None
 
 
-class CentroidSeedGroup(DomainTaggedModel):
+class CentroidSeedGroup(ClosedDomainTaggedModel):
     """Shared per-cohort centroid seed built before parallel MC iterations."""
 
     type: Literal["CentroidSeedGroup"] = Field(alias="$type", default="CentroidSeedGroup")
-    label: str
-    addSamples: List[str] = Field(default_factory=list)
-    removeSamples: List[str] = Field(default_factory=list)
-    centroidDir: str
+    label: BoundedStr
+    addSamples: List[BoundedPath] = Field(default_factory=list)
+    removeSamples: List[BoundedPath] = Field(default_factory=list)
+    centroidDir: BoundedPath
 
 
 class MethylDetectionRef(DomainTaggedModel):

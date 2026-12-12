@@ -59,7 +59,6 @@ class CentroidCliAction(CliAction):
             stdout=proc.stdout or "",
         )
         collected.setdefault("tool", self.cli_tool)
-        collected.setdefault("stdout_tail", (proc.stdout or "")[-500:])
         self._require_centroid_hdf5(argv_payload, output_dir, collected, proc.stdout or "")
         manifest_path = collected.get("manifest_path")
         output = finalize_output(

@@ -316,7 +316,7 @@ cat >"$fixture_profile" <<EOF
     "dbname": "schema_ci",
     "user": "app_owner",
     "password": "secret:NEON_TEST_PASSWORD",
-    "sslmode": "disable"
+    "sslmode": "verify-full"
   },
   "schema": {"goliathapp": "per-release", "apply": "none"},
   "workers": [

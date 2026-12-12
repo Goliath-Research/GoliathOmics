@@ -19,10 +19,10 @@ class ArtifactRef(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    path: str
-    kind: str = "file"
+    path: str = Field(max_length=4096)
+    kind: str = Field(default="file", max_length=64)
     bytes: Optional[int] = None
-    sha256: Optional[str] = None
+    sha256: Optional[str] = Field(default=None, max_length=128)
 
 
 class ActionTelemetry(BaseModel):

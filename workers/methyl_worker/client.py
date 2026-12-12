@@ -14,6 +14,8 @@ from typing import Any, Dict, Optional
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from methyl_domain.platform_storage import validate_tls_endpoint_url
+
 from .platform_env import resolve_api_base, resolve_arc_env_path
 
 logger = logging.getLogger(__name__)
@@ -112,6 +114,8 @@ def materialize_gateway_ca_file() -> Optional[str]:
 def gateway_ssl_context() -> ssl.SSLContext:
     """Default trust store plus the pinned gateway certificate, when one is set."""
     ctx = ssl.create_default_context()
+    ctx.check_hostname = True
+    ctx.verify_mode = ssl.CERT_REQUIRED
     extras: list[str] = []
     pinned = materialize_gateway_ca_file()
     if pinned:
@@ -174,7 +178,10 @@ class WorkflowRestClient:
         timeout_seconds: float = 120.0,
         arc_resource_id: Optional[str] = None,
     ) -> None:
-        self.base_url = resolve_api_base() if base_url is None else base_url.rstrip("/")
+        resolved = resolve_api_base() if base_url is None else validate_tls_endpoint_url(
+            base_url, label="gateway API base"
+        ).rstrip("/")
+        self.base_url = resolved
         self.timeout_seconds = timeout_seconds
         self.arc_resource_id = arc_resource_id if arc_resource_id is not None else _load_arc_resource_id()
         self._worker_id: Optional[int] = None

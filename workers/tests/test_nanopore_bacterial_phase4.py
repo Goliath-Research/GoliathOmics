@@ -148,22 +148,8 @@ def test_phase4_catalog_linkage_schemas_and_w17_policy() -> None:
     assert check_task_schema_drift() == []
 
     catalog_doc = json.loads((REPO_ROOT / "schemas/actions/catalog.json").read_text(encoding="utf-8"))
-    inherited_base = (
-        ".action_name",
-        ".capability",
-        ".manifest_path",
-        ".schema_version",
-        ".stdout_tail",
-        ".tool",
-        ".domainSample",
-        ".artifacts",
-    )
     sub_doc = {"actions": {k: catalog_doc["actions"][k] for k in new_actions}}
-    violations = [
-        v for v in validate_output_schema_policy(sub_doc)
-        if not any(suffix in v for suffix in inherited_base)
-    ]
-    assert violations == []
+    assert validate_output_schema_policy(sub_doc) == []
 
 
 def test_nanopore_capabilities_detection(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

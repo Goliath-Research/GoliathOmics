@@ -69,24 +69,34 @@ jobs:
           jq -e '.goliathapp_sql.commit | length > 0' "${{ runner.temp }}/release/manifest.json" >/dev/null
           echo "GoliathApp $(jq -r .commit "$SQL/source.json"): $(wc -l <"$SQL/manifest.sha256") sql_pg scripts"
 
+      - name: Generate CycloneDX SBOM for release bundle
+        uses: anchore/sbom-action@v0
+        with:
+          path: ${{ runner.temp }}/release
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/methyl-pipeline-release-${{ steps.build.outputs.version }}.cdx.json
+
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: methyl-pipeline-release-${{ steps.build.outputs.version }}
-          path: ${{ runner.temp }}/release
+          path: |
+            ${{ runner.temp }}/release
+            ${{ runner.temp }}/methyl-pipeline-release-${{ steps.build.outputs.version }}.cdx.json
 
-      - name: Publish GitHub Release tarball
+      - name: Publish GitHub Release tarball and SBOM
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           VERSION="${{ steps.build.outputs.version }}"
           TARBALL="${{ runner.temp }}/methyl-pipeline-release-${VERSION}.tar.gz"
+          SBOM="${{ runner.temp }}/methyl-pipeline-release-${VERSION}.cdx.json"
           if gh release view "v${VERSION}" >/dev/null 2>&1; then
-            gh release upload "v${VERSION}" "$TARBALL" --clobber
+            gh release upload "v${VERSION}" "$TARBALL" "$SBOM" --clobber
           else
             gh release create "v${VERSION}" \
               --title "MethylPipeline ${VERSION}" \
               --generate-notes \
-              "$TARBALL"
+              "$TARBALL" "$SBOM"
           fi
