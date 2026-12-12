@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: goliath-test
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         continue-on-error: true
 
       - name: Ensure deploy tools
