@@ -21,6 +21,10 @@ dev = ["pytest>=7.0.0"]
 
 [project.scripts]
 methyl-export-domain-schemas = "methyl_domain.schema_export:main"
+goliath-deid-export = "methyl_domain.deid_export:main"
+
+[tool.setuptools.package-data]
+methyl_domain = ["reference_assets/common_snp_cpgs/*.json"]
 
 [tool.setuptools.packages.find]
 where = ["."]

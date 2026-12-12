@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "genome_build": "GRCh38",
+  "reference_version": "GRCh38-synthetic-common-snps-v1",
+  "source": "synthetic_test_reference",
+  "maf_threshold": 0.01,
+  "loci": [
+    {"chrom": "chr1", "pos": 10497},
+    {"chrom": "chr1", "pos": 10525},
+    {"chrom": "chr1", "pos": 20100},
+    {"chrom": "chr2", "pos": 15042},
+    {"chrom": "chr21", "pos": 9411200}
+  ]
+}

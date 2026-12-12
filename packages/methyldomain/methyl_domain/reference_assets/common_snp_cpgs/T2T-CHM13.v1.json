@@ -1,0 +1,12 @@
+{
+  "synthetic": true,
+  "genome_build": "T2T-CHM13",
+  "reference_version": "T2T-CHM13-synthetic-common-snps-v1",
+  "source": "synthetic_test_reference",
+  "maf_threshold": 0.01,
+  "loci": [
+    {"chrom": "chr1", "pos": 11000},
+    {"chrom": "chr1", "pos": 11250},
+    {"chrom": "chr21", "pos": 9500100}
+  ]
+}
