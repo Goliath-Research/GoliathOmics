@@ -53,6 +53,7 @@ SCRIPTS=(
   omics_history_cleanup.sql
   omics_remote_admin_session.sql
   omics_storage_inventory_and_integrity.sql
+  omics_storage_monitoring_and_retention.sql
 )
 
 exec bash "$REPO_ROOT/scripts/apply_domain_schema.sh"
