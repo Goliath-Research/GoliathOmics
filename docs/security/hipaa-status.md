@@ -1,15 +1,15 @@
 # HIPAA implementation status
 
 This page tracks the [HIPAA compliance plan](hipaa-compliance-plan.md) against the code. It was updated
-for Phase A completion (2026-12-12 UTC) on top of GoliathOmics `main` (`f7cf7fb`), pinning GoliathApp `9d57a03` (upstream GoliathApp `main` at `88d788a` now includes G1–G8). Update it in the same pull request that lands an item.
+for Phase B completion (2026-12-12 UTC) on top of GoliathOmics `main` (`99ca45f`), pinning GoliathApp `9d57a03` (upstream GoliathApp `main` at `88d788a` now includes G1–G8). Update it in the same pull request that lands an item.
 
 **Done** means the item's goal is met in code on `main`. **Partial** means part of it is in place; the gap is
 named. **Missing** means no implementation was found.
 
 !!! warning "Summary"
-    Phase 0 (V1, V2, O0) and **Phase A (O2, O4, S2, O1, O3, O6)** are implemented in GoliathOmics (pinning GoliathApp `9d57a03`, contract `1.1.0`).
+    Phase 0 (V1, V2, O0), **Phase A (O2, O4, S2, O1, O3, O6)**, and **Phase B (O21, O22, O5, O24, O13, O12, O23)** are implemented in GoliathOmics (pinning GoliathApp `9d57a03`, contract `1.1.0`).
     Upstream on GoliathApp `main` (`88d788a`), all foundation prerequisites (`G1`–`G8`) are merged and await the next Omics pin bump.
-    Omics-specific Phases B–G and formal testing/organizational sign-off remain incomplete or in draft. GoliathOmics is **not** ready for identifiable patient data. Use de-identified, synthetic (`TST-*`), or non-human bacterial data only.
+    Omics-specific Phases C–G and formal testing/organizational sign-off remain incomplete or in draft. GoliathOmics is **not** ready for identifiable patient data. Use de-identified, synthetic (`TST-*`), or non-human bacterial data only.
 
 ## Phase 0 — verify and pin
 
@@ -34,13 +34,13 @@ named. **Missing** means no implementation was found.
 
 | Item | Status | Evidence and gap |
 | --- | --- | --- |
-| O21 Relabel `Patients.Name` as "Patient Code" | Missing | No "Patient Code" label in the schema or Meta seeds. |
-| O22 Validation of the patient code and `ExternalID` | Missing | — |
-| O5 Coded IDs only | Missing | — |
-| O24 Classify Omics fields and enable read audit | Missing | No Omics class sets `AuditReads` and no Omics field sets `Sensitivity`; reads of Omics data are not audited. |
-| O13 Read audit with object IDs | Missing | Waits for O24 and GoliathApp G4. |
-| O12 Consent and DUA tracking | Missing | No consent or DUA tables. |
-| O23 Institution code attestation | Missing | — |
+| O21 Relabel `Patients.Name` as "Patient Code" | Done | Relabeled `omics/Patient.name` in `src/goliath_omics/seed/meta_classes.py`, `src/goliath_omics/semantic/models.py` (`PatientRow`, `PatientWritePayload`, `PatientUpdatePayload`), `src/goliath_omics/semantic/catalog.py`, `schemas/semantic/catalog.json`, `database/schema/23_omics_field_sensitivity_and_audit.sql`, and `docs/operators/ena-public-samples.md`. Stored column/key stays `Name`/`name` for backward compatibility. Covered by `tests/test_omics_consent_dua.py`. |
+| O22 Validation of the patient code and `ExternalID` | Done | Added `omics/IdentifierCodePolicy` (method `Validate` -> `omics_clinical.fn_validate_identifier_code`), typed `omics/Institution` fields (`patient_code_pattern`, `patient_code_min_length`, `patient_code_max_length`, `external_id_purpose`), rejection log `omics_clinical.identifier_code_rejection_log` (records `rule_hit` only, never raw value), and `omics_clinical.fn_audit_existing_patient_codes()` in `database/schema/24_omics_identifier_code_policy.sql`; wired into `fn_semantic_patient_create`, `fn_semantic_patient_update`, `sp_meta_mirror_patient` (`Label` set from validated code only), and `scripts/import_ena_public_samples.py`. Covered by `tests/test_coded_ids.py` and `tests/test_omics_consent_dua.py`. |
+| O5 Coded IDs only | Done | Added `packages/methyldomain/methyl_domain/coded_ids.py` (`validate_sample_code`, `validate_storage_object_key`, `generate_coded_id`); wired into `sample_prep_planner.py`, `local_align.py` (closing Phase A O6 scratch-naming follow-up), `giraffe_runner.py`, `methylgrapher_wgbs_runner.py`, `sample_archive.py`, `WorkflowRestClient.report_storage_access_audit()` (`POST /v1/workers/storage/audit`), and all task models taking `sampleId` (`CodedSampleId` in `workers/methyl_worker/task_models/`). Regenerated `schemas/actions/catalog.json`. Covered by `tests/test_coded_ids.py`. |
+| O24 Classify Omics fields and enable read audit | Done | Added `database/schema/23_omics_field_sensitivity_and_audit.sql` and `CLINICAL_FIELD_SENSITIVITY` / `READ_AUDITED_CLASSES` in `src/goliath_omics/seed/meta_classes.py`: sets `"Meta"."Fields"."Sensitivity" = 'sensitive'` (never `'restricted'`, Guardrail 10) on `omics/Patient` (`name`, `external_id`, `year_born`, `sex`, `race`, `ethnicity`) and `omics/Sample` (`sample_name`, `age`, `bmi`, `stage`), and `"Meta"."Classes"."AuditReads" = true` on `omics/Patient` and `omics/Sample`. Covered by `tests/test_omics_consent_dua.py`. |
+| O13 Read audit with object IDs | Done | Bound `portal.semantic_entity.audit_object_id_key` (`patient_id` for `omics.patient`, `sample_id` for `omics.sample`) in `database/schema/23_omics_field_sensitivity_and_audit.sql` and `src/goliath_omics/seed/semantic_catalog.py` so GoliathApp G4 (`portal.sp_run_semantic_request`) populates `portal.access_audit.object_ids` on every clinical semantic read. Covered by `tests/test_omics_consent_dua.py`. |
+| O12 Consent and DUA tracking | Done | Added `database/schema/25_omics_consent_and_dua.sql` registering `omics/DataUseAgreement` (`Create`, `Expire`), `omics/ConsentAttestation` (`Record`, `Withdraw` -> opens O19 `erasure_request`), and `omics/Study.CheckAuthorization` (`fn_study_check_authorization` / `sp_study_assert_authorized`); wired `assert_study_authorized` into `workflow_engine/ops/study_start_queue.py` and documented in `docs/operators/start-sample-prep.md`. Covered by `tests/test_omics_consent_dua.py`. *Non-code step:* schedule `sp_dua_expire_due()` and execute partner DUAs (Section 8). |
+| O23 Institution code attestation | Done | Added `omics/InstitutionCodeAttestation` (`Attest`, `Withdraw` -> opens review, `ExpireDue`) and `fn_institution_has_active_code_attestation` in `database/schema/24_omics_identifier_code_policy.sql`; `fn_semantic_patient_create` and `fn_semantic_patient_update` refuse unattested institutions with distinct error `institution_code_attestation_required`. Covered by `tests/test_omics_consent_dua.py`. *Non-code step:* collect signed partner attestations and schedule `sp_institution_code_attestation_expire_due()`. |
 
 ## Phase C — de-identification and results tier
 

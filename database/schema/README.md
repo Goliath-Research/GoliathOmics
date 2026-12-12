@@ -47,3 +47,9 @@ For rows that existed before the trigger, run the official backfill. It only der
 ./scripts/omics_run_alignment_backfill.sh            # dry run: what would be created
 ./scripts/omics_run_alignment_backfill.sh --apply
 ```
+
+## HIPAA Phase B — classification, coded IDs, consent, and DUA (23–25)
+
+- **`23_omics_field_sensitivity_and_audit.sql` (O21, O24, O13):** Relabels `omics/Patient.name` as "Patient Code", marks Omics clinical fields `'sensitive'` (never `'restricted'`), enables `"Meta"."Classes"."AuditReads"` on `omics/Patient` and `omics/Sample`, and binds `portal.semantic_entity.audit_object_id_key` (`patient_id`, `sample_id`) for GoliathApp G4 read-audit object IDs.
+- **`24_omics_identifier_code_policy.sql` (O22, O23):** Registers `omics/IdentifierCodePolicy` (`Validate`) and `omics/InstitutionCodeAttestation` (`Attest`, `Withdraw`, `ExpireDue`), adds typed `omics/Institution` code-policy fields, records rejected attempts by rule hit only (`omics_clinical.identifier_code_rejection_log`), and enforces code validation and active institution attestation on patient creation/update and Meta mirroring.
+- **`25_omics_consent_and_dua.sql` (O12):** Registers `omics/DataUseAgreement` (`Create`, `Expire`), `omics/ConsentAttestation` (`Record`, `Withdraw` -> opens `omics_clinical.erasure_request`), and `omics/Study.CheckAuthorization` (`fn_study_check_authorization` / `sp_study_assert_authorized`).
