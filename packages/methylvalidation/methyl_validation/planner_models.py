@@ -18,8 +18,9 @@ from methyl_domain.types import (
     ComparisonSpecRef,
     McIterationTaskConfig,
     MethylGroup,
+    PlannedMethylGroup,
 )
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ValidationPlanRequest(BaseModel):
@@ -54,7 +55,7 @@ class ValidationPlannedIteration(BaseModel):
     projectPath: BoundedPath
     seed: Optional[int] = None
     trainFraction: Optional[float] = None
-    groups: List[MethylGroup] = Field(default_factory=list)
+    groups: List[PlannedMethylGroup] = Field(default_factory=list)
     comparisons: List[ComparisonSpecRef] = Field(default_factory=list)
     taskConfig: Optional[McIterationTaskConfig] = None
     run_id: Optional[BoundedStr] = None
@@ -64,6 +65,18 @@ class ValidationPlannedIteration(BaseModel):
     centroid2Dir: Optional[BoundedPath] = None
     detectOutDir: Optional[BoundedPath] = None
     previousRunDir: Optional[BoundedPath] = None
+
+    @field_validator("groups", mode="before")
+    @classmethod
+    def _coerce_methyl_groups(cls, value: object) -> object:
+        if isinstance(value, list):
+            return [
+                PlannedMethylGroup.from_methyl_group(item)
+                if isinstance(item, MethylGroup)
+                else item
+                for item in value
+            ]
+        return value
 
 
 class ValidationPlanSummary(BaseModel):
