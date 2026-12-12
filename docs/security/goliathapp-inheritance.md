@@ -6,15 +6,15 @@ enterprise security controls (GoliathApp items W1–W19). GoliathApp knows nothi
 GoliathOmics inherits the platform at a pinned commit and adds the genomics domain on top.
 
 This page explains **how** that inheritance works and **which security controls a child gets** from it.
-Status is as of GoliathOmics `main` at `cc0f9e0` (2026-12-09 UTC), pinning GoliathApp `9d57a03`, alongside GoliathApp `main` at `0ca444d`.
+Status is as of GoliathOmics HIPAA Phase E-1 (2026-12-12 UTC), pinning GoliathApp `88d788ab0d7472d82026ed993eb24d20e216d3c0` (all platform HIPAA prerequisites G1–G8 active).
 
 ## How GoliathOmics inherits GoliathApp
 
 | Mechanism | Where | What it does |
 | --- | --- | --- |
-| **Pinned GoliathApp SHA** | [`.goliath/goliathapp_portal_baseline.ref`](https://github.com/Goliath-Research/GoliathOmics/blob/main/.goliath/goliathapp_portal_baseline.ref) | One full SHA, today `9d57a03290212e4241c462f9f151d712bf044f96` (GP-33; was `b76ee22`, set by O0, `4107b6a`). Platform changes reach Omics only when this pin moves. |
+| **Pinned GoliathApp SHA** | [`.goliath/goliathapp_portal_baseline.ref`](https://github.com/Goliath-Research/GoliathOmics/blob/main/.goliath/goliathapp_portal_baseline.ref) | One full SHA, today `88d788ab0d7472d82026ed993eb24d20e216d3c0` (Phase E-1 pin bump; previously `9d57a03` GP-33 and `b76ee22` O0). Platform changes reach Omics only when this pin moves. |
 | **CI checkouts at the pin** | [`.github/workflows/pr.yml`](https://github.com/Goliath-Research/GoliathOmics/blob/main/.github/workflows/pr.yml) | Reads the pin, sparse-checks out GoliathApp `workflow_engine/sql_pg` (plus the compiler, gateway and `schemas/actions/output_schema_exemptions.json` where needed) and runs the Omics tests against that exact platform. |
-| **Schema apply order** | GoliathApp `workflow_engine/sql_pg/apply_schema.sh`, then [`scripts/apply_domain_schema.sh`](https://github.com/Goliath-Research/GoliathOmics/blob/main/scripts/apply_domain_schema.sh) with [`scripts/domain_schema_order.sh`](https://github.com/Goliath-Research/GoliathOmics/blob/main/scripts/domain_schema_order.sh) | The platform DDL, including every security module, is applied **first**. Omics `database/schema/01_*`–`22_*` is applied after it. See [Database population](../architecture/database-population.md). |
+| **Schema apply order** | GoliathApp `workflow_engine/sql_pg/apply_schema.sh`, then [`scripts/apply_domain_schema.sh`](https://github.com/Goliath-Research/GoliathOmics/blob/main/scripts/apply_domain_schema.sh) with [`scripts/domain_schema_order.sh`](https://github.com/Goliath-Research/GoliathOmics/blob/main/scripts/domain_schema_order.sh) | The platform DDL, including every security module, is applied **first**. Omics `database/schema/01_*`–`31_*` is applied after it. See [Database population](../architecture/database-population.md). |
 | **Release bundle** | [Release, deploy, and enrollment](../operators/release.md) | Each release ships `goliathapp-sql/` (the pinned GoliathApp `sql_pg` scripts with `manifest.sha256`) next to the Omics schema, and records both SHAs in `wf.schema_release` and `wf.omics_schema_release`. |
 | **Gateway wheel** | [`scripts/build_gateway_wheel.sh`](https://github.com/Goliath-Research/GoliathOmics/blob/main/scripts/build_gateway_wheel.sh) (`GOLIATH_APP_REF` defaults to the pin) | Builds the `goliath-gateway` wheel from the pinned GoliathApp checkout and overlays Omics `workflow_engine/ops` and `admin`. The gateway that serves Omics workers is GoliathApp's gateway. |
 | **Meta subclassing** | [`database/schema/15_omics_meta_domain_classes.sql`](https://github.com/Goliath-Research/GoliathOmics/blob/main/database/schema/15_omics_meta_domain_classes.sql) | Omics classes are subclasses of platform classes, for example `omics/Patient` → `platform/Person`, `omics/Sample` → `platform/Material`, `omics/Lab` → `platform/Organization`. Class-level settings that GoliathApp resolves through the Meta class closure (such as `AuditReads`) apply to subclasses. |
@@ -50,18 +50,14 @@ GoliathOmics does not use GoliathApp device adapters.
 | Restore drills (`platform/RestoreDrill`) | Automatic | Yes (Omics drill O20 not built) |
 | CI security scanning (W1) | **Not inherited.** It runs in GoliathApp CI only | No (O3) |
 
-## GoliathApp commits included at `9d57a03` and after the pin (`0ca444d`)
+## GoliathApp commits included at `88d788a`
 
-GoliathOmics bumped `.goliath/goliathapp_portal_baseline.ref` to `9d57a03` in `cc0f9e0` (`GP-33`, closing all 10 legacy nested `G5` output violations across Omics action models and asserting security contract `1.1.0` on schema apply). Milestones included at `9d57a03`:
+GoliathOmics bumped `.goliath/goliathapp_portal_baseline.ref` to `88d788ab0d7472d82026ed993eb24d20e216d3c0` in Phase E-1 (bringing in all GoliathApp HIPAA prerequisites **G1–G8**). Milestones active at `88d788a`:
 
 - **`6087658`, `3c61d4f` (GP-32 A — Security Contract 1.0.0):** `G4` semantic read object IDs, `G5` nested `properties`/`items` validation, platform-neutrality registries, and `CODEOWNERS`.
 - **`edf1129` (GP-32 B — Security Contract 1.1.0):** `G8` OpenBao Transit key provider & local-in-production ban, `G2`/`G6` `POST /v1/workers/storage/credentials` + `portal.fn_storage_credential_reconciliation`, `G7` create-only (`cas=0`) KV v2 ledger anchors, and `IssuedDatabaseLogins`.
-- **`9d57a03` (PR #156):** OpenBao 2.7 systemd/HCL template fix (removed `disable_mlock`, documented swap-off).
-
-GoliathApp `main` has since advanced to **`0ca444d`** (`2026-12-09 UTC`, inherited on the next pin bump):
-
-- **`8581806` (PR #157, GP-33):** Updated `deploy/openbao/policies/goliath-gateway.hcl` for imported per-app and `myQNAPcloud One` storage secrets.
-- **`6808bec` + `d82c604` -> `0ca444d`:** Hardened `G2` (`wf.sp_worker_storage_credential_issue` now enforces endpoint binding to leased `node_execution`, `workflow_instance`, or linked study/site assets), closed `G5` `anyOf`/`oneOf`/`allOf`/`$defs`/`$ref` traversal in `output_schema_policy.py` and `wf.fn_validate_output_node`, fixed the `G6` quiet-window blind spot in `portal.fn_storage_credential_reconciliation`, and synced `platform/semantic/Entity` `"Meta"."Fields"` after `G4` `audit_object_id_key` on single-pass fresh DB applies. *(Note for the next pin bump to `>= 0ca444d`: `G5` `anyOf` traversal flags unbounded `Optional[str]` fields across existing Omics action outputs including `ActionOutputBase`, tying `O4` completion to the `0ca444d` pin bump.)*
+- **`9d57a03` – `0ca444d`:** OpenBao 2.7 template fix, `G2` endpoint scope binding (`wf.fn_jsonb_references_storage_endpoint`), `G5` `anyOf`/`oneOf`/`allOf`/`$defs`/`$ref` + max-depth-16 schema traversal (satisfied by `PlannedMethylGroup` on `validation.plan_iterations`), `G6` quiet-window reconciliation fix, and fresh-DB `G4` sync.
+- **`88d788a` (G1 + G3):** Live Meta `restricted` field encryption/decryption (`G1`) and `storage_object` data keys with lease-bound release (`G3`: `wf.sp_worker_storage_data_key_authorize`, `wf.sp_worker_storage_data_key_issue`, `wf.sp_worker_storage_data_key_release`, and crypto-shredding via `portal.sp_session_shred_subject`).
 
 ## What a child app must do itself
 
