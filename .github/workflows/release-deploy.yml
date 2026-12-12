@@ -188,7 +188,7 @@ jobs:
 
       - name: Upload workflow_versions.json
         if: inputs.target != '' && always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: workflow-versions-${{ inputs.releaseVersion }}-${{ inputs.target }}
           path: ${{ runner.temp }}/goliath-env/workflow_versions.json

@@ -59,7 +59,7 @@ jobs:
           docker image inspect "$METHYL_METHYLGRAPHER_IMAGE" >/dev/null
 
       - name: Upload docker-save tarball
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: methylgrapher-image-arm64
           path: ${{ runner.temp }}/methylgrapher-*-arm64.tar.gz
