@@ -104,6 +104,8 @@ def test_reference_fields_are_relations_and_views_keep_integer_columns(folded_en
         "omics/DataUseAgreement.study_id=omics/ref/study:cfg_study_row_id",
         "omics/DeidentificationDetermination.study_id=omics/ref/study:cfg_study_row_id",
         "omics/Disease.parent_id=omics/ref/disease:disease_id",
+        # Phase F erasure request relation (33_*).
+        "omics/ErasureRequest.study_id=omics/ref/study:cfg_study_row_id",
         "omics/ExportBatch.determination_id=omics/ref/deid_determination:id",
         "omics/ExportBatch.study_id=omics/ref/study:cfg_study_row_id",
         "omics/GateRecord.study_id=omics/ref/study:cfg_study_row_id",

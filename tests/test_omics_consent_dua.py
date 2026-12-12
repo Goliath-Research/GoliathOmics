@@ -66,9 +66,10 @@ def test_o21_patient_code_labels_in_meta_models_and_catalog() -> None:
     assert row_name_prop["title"] == "Patient Code"
 
 
-def test_o24_clinical_field_sensitivity_is_sensitive_never_restricted() -> None:
+def test_o24_clinical_field_sensitivity_classification() -> None:
     expected_patient_fields = {"name", "external_id", "year_born", "sex", "race", "ethnicity"}
     expected_sample_fields = {"sample_name", "age", "bmi", "stage"}
+    expected_restricted = {("omics/Patient", "external_id"), ("omics/Patient", "year_born")}
 
     patient_fields = {f for (c, f) in CLINICAL_FIELD_SENSITIVITY if c == "omics/Patient"}
     sample_fields = {f for (c, f) in CLINICAL_FIELD_SENSITIVITY if c == "omics/Sample"}
@@ -77,8 +78,10 @@ def test_o24_clinical_field_sensitivity_is_sensitive_never_restricted() -> None:
 
     for (cls_name, field_name), level in CLINICAL_FIELD_SENSITIVITY.items():
         assert cls_name.startswith("omics/"), f"must not classify platform class {cls_name}"
-        assert level == "sensitive", f"{cls_name}.{field_name} must be 'sensitive', never 'restricted'"
-        assert level != "restricted"
+        if (cls_name, field_name) in expected_restricted:
+            assert level == "restricted", f"{cls_name}.{field_name} must be 'restricted' (O11 G1)"
+        else:
+            assert level == "sensitive", f"{cls_name}.{field_name} must be 'sensitive'"
 
     assert set(READ_AUDITED_CLASSES) >= {"omics/Patient", "omics/Sample"}
     assert all(c.startswith("omics/") for c in READ_AUDITED_CLASSES)
@@ -190,16 +193,16 @@ def _psql(sql: str, env: dict[str, str]) -> str:
 
 def test_pg_o24_o13_sensitivity_audit_reads_and_object_id_key(pg_phase_b_env: dict[str, str]) -> None:
     env = pg_phase_b_env
-    restricted_count = _psql(
+    restricted_fields = _psql(
         """
-        SELECT count(*)
+        SELECT string_agg(c."Name" || '.' || f."Name", ',' ORDER BY c."Name", f."Name")
         FROM "Meta"."Fields" f
         JOIN "Meta"."Classes" c ON c."ID" = f."ClassID"
         WHERE c."Name" LIKE 'omics/%' AND f."Sensitivity" = 'restricted'
         """,
         env,
     )
-    assert int(restricted_count) == 0
+    assert restricted_fields == "omics/Patient.external_id,omics/Patient.year_born"
 
     sensitive_count = _psql(
         """
@@ -211,7 +214,7 @@ def test_pg_o24_o13_sensitivity_audit_reads_and_object_id_key(pg_phase_b_env: di
         """,
         env,
     )
-    assert int(sensitive_count) >= 10
+    assert int(sensitive_count) >= 8
 
     audit_classes = _psql(
         """

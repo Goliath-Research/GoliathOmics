@@ -43,7 +43,7 @@ BEGIN
         (c."Name" = 'omics/Patient' AND f."Name" IN ('name', 'external_id', 'year_born', 'sex', 'race', 'ethnicity'))
         OR (c."Name" = 'omics/Sample' AND f."Name" IN ('sample_name', 'age', 'bmi', 'stage'))
       )
-      AND f."Sensitivity" IS DISTINCT FROM 'sensitive';
+      AND COALESCE(f."Sensitivity", 'none') NOT IN ('sensitive', 'restricted');
   ELSE
     RAISE NOTICE 'Meta.Fields.Sensitivity column not present; skipping O24 field classification';
   END IF;
