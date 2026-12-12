@@ -4,8 +4,7 @@
 `9d57a03290212e4241c462f9f151d712bf044f96` (GP-33, security contract `1.1.0`). GoliathApp `main` has since moved to `0a38c04`—adding `G2` scope binding, `G5` `anyOf`/`$defs` traversal, `G6` quiet-window reconciliation, `8581806` gateway secret policy, the OpenBao dynamic DB login cutover on the platform host, and the Nov 23 org-scoping/RBAC security PRs merged upstream (not yet active in GoliathOmics until the next pin bump; see [GoliathApp inheritance](goliathapp-inheritance.md#goliathapp-commits-after-the-pin)).
 
 !!! warning "GoliathOmics is not yet ready for identifiable patient data"
-    GoliathOmics inherits GoliathApp's enterprise security controls (security contract `1.1.0` pinned at `9d57a03`). The Omics-specific HIPAA work (coded IDs, field classification and read audit,
-    de-identification, least-privilege gateway login, output closure `O4`, external-storage controls `S1–S10`) and organizational sign-off remain incomplete or in draft. Until those items land, run only de-identified, synthetic (`TST-*`), or non-human bacterial data. See
+    GoliathOmics inherits GoliathApp's enterprise security controls (security contract `1.1.0` pinned at `9d57a03`) and completes Phase A hygiene controls (`O2`, `O4`, `S2`, `O1`, `O3`, `O6`). The remaining Omics-specific HIPAA phases (Phases B–G: coded IDs, field classification and read audit, de-identification, external-storage controls `S1`–`S10`) and organizational sign-off remain incomplete or in draft. Until those items land, run only de-identified, synthetic (`TST-*`), or non-human bacterial data. See
     [HIPAA implementation status](hipaa-status.md).
 
 ## Pages in this section
