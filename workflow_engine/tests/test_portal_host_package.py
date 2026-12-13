@@ -138,25 +138,32 @@ def test_group_and_lab_classes_subclass_platform_parents(
 def test_omics_nav_registered(portal_host_env: dict[str, str]) -> None:
     count = int(
         _psql(
+            """SELECT COUNT(*) FROM portal."NavTree" WHERE "NodePath" LIKE '/app/entities/omics/%'""",
+            portal_host_env,
+        )
+    )
+    assert count >= 12
+    legacy_count = int(
+        _psql(
             """SELECT COUNT(*) FROM portal."NavTree" WHERE "NodePath" LIKE '/app/omics%'""",
             portal_host_env,
         )
     )
-    assert count >= 5
+    assert legacy_count == 0
 
 
-def test_omics_customers_nav_uses_meta_object_frame(portal_host_env: dict[str, str]) -> None:
+def test_omics_customers_nav_uses_semantic_entity_frame(portal_host_env: dict[str, str]) -> None:
     row = _psql(
         """
         SELECT ni."FrameKey", ni."Name"
         FROM portal."NavTree" n
         INNER JOIN portal."NodeInfos" ni ON ni."Id" = n."InfoID"
-        WHERE n."NodePath" = '/app/omics/customers'
+        WHERE n."NodePath" = '/app/entities/omics/customer'
         LIMIT 1
         """,
         portal_host_env,
     )
-    assert row == "meta_object|platform.nav.meta_object:omics/Customer"
+    assert row == "semantic_entity|platform.nav.semantic_entity:omics.customer"
 
 
 def test_god_architect_nav_and_permissions_superset(portal_host_env: dict[str, str]) -> None:
@@ -204,7 +211,7 @@ def test_god_architect_nav_and_permissions_superset(portal_host_env: dict[str, s
             FROM portal."Role2Node" r2n
             INNER JOIN portal."NavTree" n ON n."ID" = r2n."NodeId"
             WHERE r2n."RoleId" = {god_id}
-              AND n."NodePath" LIKE '/app/omics%'
+              AND n."NodePath" LIKE '/app/entities/omics/%'
             """,
             portal_host_env,
         )
@@ -216,9 +223,9 @@ def test_god_architect_nav_and_permissions_superset(portal_host_env: dict[str, s
             FROM portal."Role2Node" r2n
             INNER JOIN portal."NavTree" n ON n."ID" = r2n."NodeId"
             WHERE r2n."RoleId" = {admin_id}
-              AND n."NodePath" LIKE '/app/omics%'
+              AND n."NodePath" LIKE '/app/entities/omics/%'
             """,
             portal_host_env,
         )
     )
-    assert omics_god_nav >= omics_admin_nav >= 5
+    assert omics_god_nav >= omics_admin_nav >= 12

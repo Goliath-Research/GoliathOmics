@@ -58,12 +58,12 @@ def test_requests_reference_known_entities() -> None:
 def test_export_document_matches_committed_catalog() -> None:
     live = export_catalog_document()
     committed_keys = set(live.keys()) - {"row_types_sql"}
-    assert committed_keys == {"entities", "requests"}
+    assert committed_keys == {"entities", "relations", "requests"}
     assert len(live["entities"]) == len(SEMANTIC_CATALOG)
     assert len(live["requests"]) == len(SEMANTIC_REQUESTS)
     assert COMMITTED_CATALOG.is_file()
     committed = json.loads(COMMITTED_CATALOG.read_text(encoding="utf-8"))
-    assert set(committed.keys()) == {"entities", "requests"}
+    assert set(committed.keys()) == {"entities", "relations", "requests"}
 
 
 @pytest.fixture(scope="module")
