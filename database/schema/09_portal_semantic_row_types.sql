@@ -6,8 +6,8 @@
 DO $$
 DECLARE
   v_typname constant text := 'omics_disease_row';
-  v_desired text[] := ARRAY['disease_id', 'name', 'parent_id'];
-  v_desired_types text[] := ARRAY['integer', 'text', 'integer'];
+  v_desired text[] := ARRAY['disease_id', 'name', 'parent_id', 'meta_object_id'];
+  v_desired_types text[] := ARRAY['integer', 'text', 'integer', 'integer'];
   v_existing text[];
   v_i int;
 BEGIN
@@ -23,7 +23,8 @@ BEGIN
     CREATE TYPE portal.omics_disease_row AS (
   disease_id integer,
   name text,
-  parent_id integer
+  parent_id integer,
+  meta_object_id integer
     );
   ELSIF v_existing = v_desired THEN
     NULL;
@@ -44,15 +45,16 @@ BEGIN
     CREATE TYPE portal.omics_disease_row AS (
   disease_id integer,
   name text,
-  parent_id integer
+  parent_id integer,
+  meta_object_id integer
     );
   END IF;
 END $$;
 DO $$
 DECLARE
   v_typname constant text := 'omics_customer_row';
-  v_desired text[] := ARRAY['customer_id', 'name', 'organization_id'];
-  v_desired_types text[] := ARRAY['integer', 'text', 'integer'];
+  v_desired text[] := ARRAY['customer_id', 'name', 'organization_id', 'meta_object_id'];
+  v_desired_types text[] := ARRAY['integer', 'text', 'integer', 'integer'];
   v_existing text[];
   v_i int;
 BEGIN
@@ -68,7 +70,8 @@ BEGIN
     CREATE TYPE portal.omics_customer_row AS (
   customer_id integer,
   name text,
-  organization_id integer
+  organization_id integer,
+  meta_object_id integer
     );
   ELSIF v_existing = v_desired THEN
     NULL;
@@ -89,15 +92,16 @@ BEGIN
     CREATE TYPE portal.omics_customer_row AS (
   customer_id integer,
   name text,
-  organization_id integer
+  organization_id integer,
+  meta_object_id integer
     );
   END IF;
 END $$;
 DO $$
 DECLARE
   v_typname constant text := 'omics_patient_row';
-  v_desired text[] := ARRAY['patient_id', 'name', 'institution_id', 'sex', 'year_born', 'race', 'ethnicity', 'external_id'];
-  v_desired_types text[] := ARRAY['integer', 'text', 'integer', 'text', 'integer', 'text', 'text', 'text'];
+  v_desired text[] := ARRAY['patient_id', 'name', 'institution_id', 'sex', 'year_born', 'race', 'ethnicity', 'external_id', 'meta_object_id'];
+  v_desired_types text[] := ARRAY['integer', 'text', 'integer', 'text', 'integer', 'text', 'text', 'text', 'integer'];
   v_existing text[];
   v_i int;
 BEGIN
@@ -118,7 +122,8 @@ BEGIN
   year_born integer,
   race text,
   ethnicity text,
-  external_id text
+  external_id text,
+  meta_object_id integer
     );
   ELSIF v_existing = v_desired THEN
     NULL;
@@ -144,15 +149,16 @@ BEGIN
   year_born integer,
   race text,
   ethnicity text,
-  external_id text
+  external_id text,
+  meta_object_id integer
     );
   END IF;
 END $$;
 DO $$
 DECLARE
   v_typname constant text := 'omics_sample_row';
-  v_desired text[] := ARRAY['sample_id', 'patient_id', 'customer_id', 'disease_id', 'sample_name', 'age', 'bmi', 'stage'];
-  v_desired_types text[] := ARRAY['integer', 'integer', 'integer', 'integer', 'text', 'numeric', 'double precision', 'text'];
+  v_desired text[] := ARRAY['sample_id', 'patient_id', 'customer_id', 'disease_id', 'sample_name', 'age', 'bmi', 'stage', 'meta_object_id'];
+  v_desired_types text[] := ARRAY['integer', 'integer', 'integer', 'integer', 'text', 'numeric', 'double precision', 'text', 'integer'];
   v_existing text[];
   v_i int;
 BEGIN
@@ -173,7 +179,8 @@ BEGIN
   sample_name text,
   age numeric,
   bmi double precision,
-  stage text
+  stage text,
+  meta_object_id integer
     );
   ELSIF v_existing = v_desired THEN
     NULL;
@@ -199,15 +206,16 @@ BEGIN
   sample_name text,
   age numeric,
   bmi double precision,
-  stage text
+  stage text,
+  meta_object_id integer
     );
   END IF;
 END $$;
 DO $$
 DECLARE
   v_typname constant text := 'omics_lab_batch_row';
-  v_desired text[] := ARRAY['lab_batch_id', 'name', 'lab_id'];
-  v_desired_types text[] := ARRAY['integer', 'text', 'integer'];
+  v_desired text[] := ARRAY['lab_batch_id', 'name', 'lab_id', 'meta_object_id'];
+  v_desired_types text[] := ARRAY['integer', 'text', 'integer', 'integer'];
   v_existing text[];
   v_i int;
 BEGIN
@@ -223,7 +231,8 @@ BEGIN
     CREATE TYPE portal.omics_lab_batch_row AS (
   lab_batch_id integer,
   name text,
-  lab_id integer
+  lab_id integer,
+  meta_object_id integer
     );
   ELSIF v_existing = v_desired THEN
     NULL;
@@ -244,7 +253,8 @@ BEGIN
     CREATE TYPE portal.omics_lab_batch_row AS (
   lab_batch_id integer,
   name text,
-  lab_id integer
+  lab_id integer,
+  meta_object_id integer
     );
   END IF;
 END $$;
@@ -526,8 +536,8 @@ END $$;
 DO $$
 DECLARE
   v_typname constant text := 'omics_institution_row';
-  v_desired text[] := ARRAY['institution_id', 'name'];
-  v_desired_types text[] := ARRAY['integer', 'text'];
+  v_desired text[] := ARRAY['institution_id', 'name', 'meta_object_id'];
+  v_desired_types text[] := ARRAY['integer', 'text', 'integer'];
   v_existing text[];
   v_i int;
 BEGIN
@@ -542,7 +552,8 @@ BEGIN
   IF v_existing IS NULL THEN
     CREATE TYPE portal.omics_institution_row AS (
   institution_id integer,
-  name text
+  name text,
+  meta_object_id integer
     );
   ELSIF v_existing = v_desired THEN
     NULL;
@@ -562,7 +573,8 @@ BEGIN
     DROP TYPE IF EXISTS portal.omics_institution_row CASCADE;
     CREATE TYPE portal.omics_institution_row AS (
   institution_id integer,
-  name text
+  name text,
+  meta_object_id integer
     );
   END IF;
 END $$;

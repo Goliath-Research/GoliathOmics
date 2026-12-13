@@ -20,12 +20,14 @@ class DiseaseRow(BaseModel):
     disease_id: int
     name: str
     parent_id: Optional[int] = None
+    meta_object_id: Optional[int] = None
 
 
 class DiseaseListParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     parent_id: Optional[int] = None
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
 class CustomerRow(BaseModel):
@@ -34,12 +36,14 @@ class CustomerRow(BaseModel):
     customer_id: int
     name: str
     organization_id: int
+    meta_object_id: Optional[int] = None
 
 
 class CustomerListParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     organization_id: Optional[int] = None
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
 class PatientRow(BaseModel):
@@ -53,12 +57,14 @@ class PatientRow(BaseModel):
     race: Optional[str] = None
     ethnicity: Optional[str] = None
     external_id: Optional[str] = Field(default=None, description=EXTERNAL_ID_DESCRIPTION)
+    meta_object_id: Optional[int] = None
 
 
 class PatientListParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     institution_id: Optional[int] = None
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
 class PatientWritePayload(BaseModel):
@@ -95,6 +101,7 @@ class LabBatchRow(BaseModel):
     lab_batch_id: int
     name: Optional[str] = None
     lab_id: Optional[int] = None
+    meta_object_id: Optional[int] = None
 
 
 class StudyRow(BaseModel):
@@ -117,6 +124,7 @@ class StudyListParams(BaseModel):
 
     customer_id: Optional[int] = None
     status: Optional[str] = None
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
 class StudyStartRequestParams(BaseModel):
@@ -166,6 +174,7 @@ class SequencingRunListParams(BaseModel):
     study_id: Optional[int] = None
     sample_id: Optional[int] = None
     lab_batch_id: Optional[int] = None
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
 class AlignmentResultRow(BaseModel):
@@ -193,12 +202,14 @@ class AlignmentResultListParams(BaseModel):
     sample_id: Optional[int] = None
     sequencing_run_id: Optional[int] = None
     align_engine: Optional[str] = None
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
 class LabBatchListParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     lab_id: Optional[int] = None
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
 class GroupRow(BaseModel):
@@ -216,12 +227,14 @@ class GroupListParams(BaseModel):
 
     customer_id: Optional[int] = None
     disease_id: Optional[int] = None
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
 class GroupEnrollmentListParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     customer_id: Optional[int] = None
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
 class SampleRow(BaseModel):
@@ -235,6 +248,7 @@ class SampleRow(BaseModel):
     age: Optional[float] = None
     bmi: Optional[float] = None
     stage: Optional[str] = None
+    meta_object_id: Optional[int] = None
 
 
 class SampleListParams(BaseModel):
@@ -243,6 +257,7 @@ class SampleListParams(BaseModel):
     customer_id: Optional[int] = None
     disease_id: Optional[int] = None
     group_id: Optional[int] = None
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
 class LabRow(BaseModel):
@@ -255,16 +270,21 @@ class LabRow(BaseModel):
 class LabListParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
+
 
 class InstitutionRow(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     institution_id: int
     name: str
+    meta_object_id: Optional[int] = None
 
 
 class InstitutionListParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
 class InstitutionWritePayload(BaseModel):
@@ -342,6 +362,7 @@ class LabReagentListParams(BaseModel):
     organization_id: int
     lab_id: Optional[int] = None
     item_id: Optional[int] = None
+    limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
 class LabReagentReceivePayload(BaseModel):
