@@ -227,9 +227,9 @@ After GoliathApp and Omics SQL apply, **`scripts/apply_gateway_db_roles.sh`** se
 
 Workers **do not** receive database connection strings; they talk to the gateway over HTTPS only.
 
-## Semantic UI Phase 4: Child-App Adoption (GoliathApp `072fb6f2`)
+## Semantic UI Phase 4: Child-App Adoption (GoliathApp `9db13b3e`)
 
-GoliathOmics adopts GoliathApp Semantic UI Phases 1–3 and the generic entity UI resilience fixes (`072fb6f2b31051ee741d80e4361499edf7af4e3b`) purely through PostgreSQL metadata, Python specs, and generated Exograph files — with zero omics-specific code in GoliathApp:
+GoliathOmics adopts GoliathApp Semantic UI Phases 1–3 and the generic entity UI resilience fixes (`9db13b3e96e980c810f1a99ef91fc7a3d6559f81`) purely through PostgreSQL metadata, Python specs, and generated Exograph files — with zero omics-specific code in GoliathApp:
 
 1. **Entities, attributes & HIPAA G1 sensitivity (`src/goliath_omics/semantic/catalog.py`):**
    Registers all 12 `omics.*` entities — including `omics.study`, `omics.lab_batch`, `omics.sequencing_run`, and `omics.alignment_result` — along with list and typed write requests (`omics.study.list`, `omics.study.request_start`, `omics.lab_batch.list`, `omics.sequencing_run.list`, `omics.alignment_result.list`). All 13 `*ListParams` models declare `limit: Optional[int]` (`1..500`) alongside GoliathApp's reserved `limit` validation. PHI/identifier attributes carry explicit `sensitivity`: `omics.patient.external_id` and `omics.patient.year_born` are `'restricted'` (HIPAA O10/O11 G1); `patient.{name,sex,race,ethnicity}`, `sample.{sample_name,age,bmi,stage}`, `sequencing_run.sample_name`, and `alignment_result.sample_name` are `'sensitive'` (O24); `alignment_result.{bam_path,output_dir,qc_metrics_path}` are `'internal'`.
