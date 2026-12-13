@@ -1,5 +1,299 @@
 {
   "entities": {
+    "omics.alignment_result": {
+      "attributes": [
+        {
+          "code": "alignment_result_id",
+          "column_name": "ID",
+          "filterable_ops": [],
+          "json_type": "integer",
+          "role": "key",
+          "sensitivity": "none"
+        },
+        {
+          "code": "source_node_execution_id",
+          "column_name": "source_node_execution_id",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "integer",
+          "role": "filter",
+          "sensitivity": "none"
+        },
+        {
+          "code": "workflow_instance_id",
+          "column_name": "workflow_instance_id",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "integer",
+          "role": "filter",
+          "sensitivity": "none"
+        },
+        {
+          "code": "sample_name",
+          "column_name": "sample_name",
+          "filterable_ops": [
+            "ilike"
+          ],
+          "json_type": "string",
+          "role": "list",
+          "sensitivity": "sensitive"
+        },
+        {
+          "code": "sample_id",
+          "column_name": "sample_id",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "integer",
+          "role": "filter",
+          "sensitivity": "none"
+        },
+        {
+          "code": "study_id",
+          "column_name": "study_id",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "integer",
+          "role": "filter",
+          "sensitivity": "none"
+        },
+        {
+          "code": "sequencing_run_id",
+          "column_name": "sequencing_run_id",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "integer",
+          "role": "filter",
+          "sensitivity": "none"
+        },
+        {
+          "code": "aligner_action",
+          "column_name": "aligner_action",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "string",
+          "role": "list",
+          "sensitivity": "none"
+        },
+        {
+          "code": "align_engine",
+          "column_name": "align_engine",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "string",
+          "role": "filter",
+          "sensitivity": "none"
+        },
+        {
+          "code": "bam_path",
+          "column_name": "bam_path",
+          "filterable_ops": [],
+          "json_type": "string",
+          "role": "detail",
+          "sensitivity": "internal"
+        },
+        {
+          "code": "output_dir",
+          "column_name": "output_dir",
+          "filterable_ops": [],
+          "json_type": "string",
+          "role": "detail",
+          "sensitivity": "internal"
+        },
+        {
+          "code": "qc_metrics_path",
+          "column_name": "qc_metrics_path",
+          "filterable_ops": [],
+          "json_type": "string",
+          "role": "detail",
+          "sensitivity": "internal"
+        },
+        {
+          "code": "completed_at_utc",
+          "column_name": "completed_at_utc",
+          "filterable_ops": [],
+          "json_type": "string",
+          "role": "detail",
+          "sensitivity": "none"
+        }
+      ],
+      "catalog_type_name": null,
+      "code": "alignment_result",
+      "content_hash": "052714a41a33d3c077424a6f5fddd7a3d0794e1fcdec9785027136c4c01d2c72",
+      "description": "Alignment and QC output produced from a sequencing run.",
+      "display_name": "Alignment result",
+      "meta_class_id": null,
+      "meta_class_name": "omics/AlignmentResult",
+      "namespace": "omics",
+      "row_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "align_engine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Align Engine"
+          },
+          "aligner_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Aligner Action"
+          },
+          "alignment_result_id": {
+            "title": "Alignment Result Id",
+            "type": "integer"
+          },
+          "bam_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Bam Path"
+          },
+          "completed_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Completed At Utc"
+          },
+          "output_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Output Dir"
+          },
+          "qc_metrics_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Qc Metrics Path"
+          },
+          "sample_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Id"
+          },
+          "sample_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Name"
+          },
+          "sequencing_run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sequencing Run Id"
+          },
+          "source_node_execution_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Node Execution Id"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Study Id"
+          },
+          "workflow_instance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Workflow Instance Id"
+          }
+        },
+        "required": [
+          "alignment_result_id"
+        ],
+        "title": "AlignmentResultRow",
+        "type": "object"
+      },
+      "row_type": "portal.omics_alignment_result_row",
+      "schema_id": "goliath:meta/class/omics/AlignmentResult",
+      "schema_version": "1",
+      "storage_relation": "\"Meta\".\"VOmicsAlignmentResult\""
+    },
     "omics.customer": {
       "attributes": [
         {
@@ -7,7 +301,8 @@
           "column_name": "legacy_customer_id",
           "filterable_ops": [],
           "json_type": "integer",
-          "role": "key"
+          "role": "key",
+          "sensitivity": "none"
         },
         {
           "code": "organization_id",
@@ -16,7 +311,8 @@
             "eq"
           ],
           "json_type": "integer",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "none"
         },
         {
           "code": "name",
@@ -25,12 +321,13 @@
             "ilike"
           ],
           "json_type": "string",
-          "role": "list"
+          "role": "list",
+          "sensitivity": "none"
         }
       ],
       "catalog_type_name": null,
       "code": "customer",
-      "content_hash": "65b4ea8e12b371954cbbd9a6248c68732845a107295b0f321285f5d43973119a",
+      "content_hash": "59870962a5df5b915530de7b65bd89c8f675cf36f591278765fe6de47b658d7a",
       "description": "Organization-scoped omics customer.",
       "display_name": "Customer",
       "meta_class_id": null,
@@ -72,7 +369,8 @@
           "column_name": "legacy_disease_id",
           "filterable_ops": [],
           "json_type": "integer",
-          "role": "key"
+          "role": "key",
+          "sensitivity": "none"
         },
         {
           "code": "name",
@@ -81,7 +379,8 @@
             "ilike"
           ],
           "json_type": "string",
-          "role": "list"
+          "role": "list",
+          "sensitivity": "none"
         },
         {
           "code": "parent_id",
@@ -90,12 +389,13 @@
             "eq"
           ],
           "json_type": "integer",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "none"
         }
       ],
       "catalog_type_name": null,
       "code": "disease",
-      "content_hash": "be5a0d4a4d17b7601897b36245211a5d54b13b87373fcf4cf3be4768c1aa0c98",
+      "content_hash": "f4664b715f4db75debaa123cde29f3b6e61a658ac5d33b491b486baf9b4f0c23",
       "description": "Clinical disease or trait catalog entry.",
       "display_name": "Disease",
       "meta_class_id": null,
@@ -144,7 +444,8 @@
           "column_name": "group_id",
           "filterable_ops": [],
           "json_type": "integer",
-          "role": "key"
+          "role": "key",
+          "sensitivity": "none"
         },
         {
           "code": "customer_id",
@@ -153,7 +454,8 @@
             "eq"
           ],
           "json_type": "integer",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "none"
         },
         {
           "code": "name",
@@ -162,14 +464,16 @@
             "ilike"
           ],
           "json_type": "string",
-          "role": "list"
+          "role": "list",
+          "sensitivity": "none"
         },
         {
           "code": "description",
           "column_name": "description",
           "filterable_ops": [],
           "json_type": "string",
-          "role": "detail"
+          "role": "detail",
+          "sensitivity": "none"
         },
         {
           "code": "sample_count",
@@ -179,12 +483,13 @@
             "lte"
           ],
           "json_type": "integer",
-          "role": "detail"
+          "role": "detail",
+          "sensitivity": "none"
         }
       ],
       "catalog_type_name": null,
       "code": "group",
-      "content_hash": "764124ce9b5ec809727c97f1a5adaff08b51d85c18d8074d99d175dc48912265",
+      "content_hash": "5b3538ca28b76c93a73d7b56853bed2918cdc7bc2a02ae1a4a5418df28d780f2",
       "description": "Customer-owned sample group for studies and enrollment.",
       "display_name": "Sample group",
       "meta_class_id": null,
@@ -251,7 +556,8 @@
           "column_name": "legacy_institution_id",
           "filterable_ops": [],
           "json_type": "integer",
-          "role": "key"
+          "role": "key",
+          "sensitivity": "none"
         },
         {
           "code": "name",
@@ -260,12 +566,13 @@
             "ilike"
           ],
           "json_type": "string",
-          "role": "list"
+          "role": "list",
+          "sensitivity": "none"
         }
       ],
       "catalog_type_name": null,
       "code": "institution",
-      "content_hash": "6f7bd77c03c0994d8259f20e2f473d7d78db269813ca0b9186072bd264bca5e4",
+      "content_hash": "7bd6cc855f6f17e24b5396f55421e43cad9dd56db90dcd13586b036b3a989604",
       "description": "Clinical or research institution that patients belong to (legacy portal.Institutions mirror).",
       "display_name": "Institution",
       "meta_class_id": null,
@@ -302,7 +609,8 @@
           "column_name": "lab_id",
           "filterable_ops": [],
           "json_type": "integer",
-          "role": "key"
+          "role": "key",
+          "sensitivity": "none"
         },
         {
           "code": "name",
@@ -311,12 +619,13 @@
             "ilike"
           ],
           "json_type": "string",
-          "role": "list"
+          "role": "list",
+          "sensitivity": "none"
         }
       ],
       "catalog_type_name": null,
       "code": "lab",
-      "content_hash": "c2937142d8ca7271f9acb3ac8d591870c72ef1d91048285314b631f5284b2970",
+      "content_hash": "cbacde2d15c4627a3b3189cc10d8a90982abf291a2daaba53539ba857a1af118",
       "description": "Processing lab reference.",
       "display_name": "Lab",
       "meta_class_id": null,
@@ -354,7 +663,8 @@
           "column_name": "legacy_batch_id",
           "filterable_ops": [],
           "json_type": "integer",
-          "role": "key"
+          "role": "key",
+          "sensitivity": "none"
         },
         {
           "code": "lab_id",
@@ -363,7 +673,8 @@
             "eq"
           ],
           "json_type": "integer",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "none"
         },
         {
           "code": "name",
@@ -372,12 +683,13 @@
             "ilike"
           ],
           "json_type": "string",
-          "role": "list"
+          "role": "list",
+          "sensitivity": "none"
         }
       ],
       "catalog_type_name": null,
       "code": "lab_batch",
-      "content_hash": "e7af145ea5c9bab42b31991eaced3e501821f24db05c7d212a5c90cd8f8b7667",
+      "content_hash": "6b5946a6442cf0d7f84aad7d43f61916b1442252a084271514d3d281becb6fee",
       "description": "Processing lab batch (legacy portal.Batches mirror).",
       "display_name": "Lab batch",
       "meta_class_id": null,
@@ -433,7 +745,8 @@
           "column_name": "stock_lot_id",
           "filterable_ops": [],
           "json_type": "integer",
-          "role": "key"
+          "role": "key",
+          "sensitivity": "none"
         },
         {
           "code": "organization_id",
@@ -442,7 +755,8 @@
             "eq"
           ],
           "json_type": "integer",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "none"
         },
         {
           "code": "lab_id",
@@ -451,7 +765,8 @@
             "eq"
           ],
           "json_type": "integer",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "none"
         },
         {
           "code": "item_id",
@@ -460,7 +775,8 @@
             "eq"
           ],
           "json_type": "integer",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "none"
         },
         {
           "code": "item_number",
@@ -469,14 +785,16 @@
             "ilike"
           ],
           "json_type": "string",
-          "role": "list"
+          "role": "list",
+          "sensitivity": "none"
         },
         {
           "code": "lot_number",
           "column_name": "lot_number",
           "filterable_ops": [],
           "json_type": "string",
-          "role": "detail"
+          "role": "detail",
+          "sensitivity": "none"
         },
         {
           "code": "qty_on_hand",
@@ -486,12 +804,13 @@
             "lte"
           ],
           "json_type": "number",
-          "role": "detail"
+          "role": "detail",
+          "sensitivity": "none"
         }
       ],
       "catalog_type_name": null,
       "code": "lab_reagent",
-      "content_hash": "0fc921c9a837e669089ba4c9086136c2e74b6bbb6ec77de0c681f57baff84edc",
+      "content_hash": "635614ef4d05940c983c2f89ff84ee8d451f23c872858f13ae86cfea64b37c28",
       "description": "On-hand reagent stock lot linked to a lab via omics_lab_inv.",
       "display_name": "Lab reagent lot",
       "meta_class_id": null,
@@ -604,7 +923,8 @@
           "column_name": "legacy_patient_id",
           "filterable_ops": [],
           "json_type": "integer",
-          "role": "key"
+          "role": "key",
+          "sensitivity": "none"
         },
         {
           "code": "institution_id",
@@ -613,7 +933,8 @@
             "eq"
           ],
           "json_type": "integer",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "none"
         },
         {
           "code": "name",
@@ -622,14 +943,16 @@
             "ilike"
           ],
           "json_type": "string",
-          "role": "list"
+          "role": "list",
+          "sensitivity": "sensitive"
         },
         {
           "code": "sex",
           "column_name": "sex",
           "filterable_ops": [],
           "json_type": "string",
-          "role": "detail"
+          "role": "detail",
+          "sensitivity": "sensitive"
         },
         {
           "code": "year_born",
@@ -640,33 +963,37 @@
             "lte"
           ],
           "json_type": "integer",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "restricted"
         },
         {
           "code": "race",
           "column_name": "race",
           "filterable_ops": [],
           "json_type": "string",
-          "role": "detail"
+          "role": "detail",
+          "sensitivity": "sensitive"
         },
         {
           "code": "ethnicity",
           "column_name": "ethnicity",
           "filterable_ops": [],
           "json_type": "string",
-          "role": "detail"
+          "role": "detail",
+          "sensitivity": "sensitive"
         },
         {
           "code": "external_id",
           "column_name": "external_id",
           "filterable_ops": [],
           "json_type": "string",
-          "role": "detail"
+          "role": "detail",
+          "sensitivity": "restricted"
         }
       ],
       "catalog_type_name": null,
       "code": "patient",
-      "content_hash": "b5eacb4b76faeebe7af5a25d0a6f5ad91a776604e9be7cf4e4a96d77073a7049",
+      "content_hash": "177b84f911cbfaaf635abb94cb47c35d357d8cbe0384055cc880f76548e9a74e",
       "description": "Clinical patient keyed by Patient Code (institution-assigned code, never a person's name).",
       "display_name": "Patient",
       "meta_class_id": null,
@@ -777,7 +1104,8 @@
           "column_name": "legacy_sample_id",
           "filterable_ops": [],
           "json_type": "integer",
-          "role": "key"
+          "role": "key",
+          "sensitivity": "none"
         },
         {
           "code": "patient_id",
@@ -786,7 +1114,8 @@
             "eq"
           ],
           "json_type": "integer",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "none"
         },
         {
           "code": "customer_id",
@@ -795,7 +1124,8 @@
             "eq"
           ],
           "json_type": "integer",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "none"
         },
         {
           "code": "disease_id",
@@ -804,7 +1134,8 @@
             "eq"
           ],
           "json_type": "integer",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "none"
         },
         {
           "code": "sample_name",
@@ -813,33 +1144,37 @@
             "ilike"
           ],
           "json_type": "string",
-          "role": "list"
+          "role": "list",
+          "sensitivity": "sensitive"
         },
         {
           "code": "age",
           "column_name": "age",
           "filterable_ops": [],
           "json_type": "number",
-          "role": "detail"
+          "role": "detail",
+          "sensitivity": "sensitive"
         },
         {
           "code": "bmi",
           "column_name": "bmi",
           "filterable_ops": [],
           "json_type": "number",
-          "role": "detail"
+          "role": "detail",
+          "sensitivity": "sensitive"
         },
         {
           "code": "stage",
           "column_name": "stage",
           "filterable_ops": [],
           "json_type": "string",
-          "role": "detail"
+          "role": "detail",
+          "sensitivity": "sensitive"
         }
       ],
       "catalog_type_name": null,
       "code": "sample",
-      "content_hash": "31cfabd1422b1cda6968dabe03c605b48c68367e0648741ac26cf95160e7e3cc",
+      "content_hash": "3544199fca1f49087141a1b8fce8038edc5870ed93bcbb5791e56ea5966eb794",
       "description": "Clinical portal sample linked to a patient and customer.",
       "display_name": "Portal sample",
       "meta_class_id": null,
@@ -941,6 +1276,242 @@
       "schema_version": "1",
       "storage_relation": "\"Meta\".\"VOmicsSample\""
     },
+    "omics.sequencing_run": {
+      "attributes": [
+        {
+          "code": "sequencing_run_id",
+          "column_name": "ID",
+          "filterable_ops": [],
+          "json_type": "integer",
+          "role": "key",
+          "sensitivity": "none"
+        },
+        {
+          "code": "source_node_execution_id",
+          "column_name": "source_node_execution_id",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "integer",
+          "role": "filter",
+          "sensitivity": "none"
+        },
+        {
+          "code": "workflow_instance_id",
+          "column_name": "workflow_instance_id",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "integer",
+          "role": "filter",
+          "sensitivity": "none"
+        },
+        {
+          "code": "sample_name",
+          "column_name": "sample_name",
+          "filterable_ops": [
+            "ilike"
+          ],
+          "json_type": "string",
+          "role": "list",
+          "sensitivity": "sensitive"
+        },
+        {
+          "code": "sample_id",
+          "column_name": "sample_id",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "integer",
+          "role": "filter",
+          "sensitivity": "none"
+        },
+        {
+          "code": "study_id",
+          "column_name": "study_id",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "integer",
+          "role": "filter",
+          "sensitivity": "none"
+        },
+        {
+          "code": "lab_batch_id",
+          "column_name": "lab_batch_id",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "integer",
+          "role": "filter",
+          "sensitivity": "none"
+        },
+        {
+          "code": "run_accession",
+          "column_name": "run_accession",
+          "filterable_ops": [
+            "ilike",
+            "eq"
+          ],
+          "json_type": "string",
+          "role": "list",
+          "sensitivity": "none"
+        },
+        {
+          "code": "fastq_count",
+          "column_name": "fastq_count",
+          "filterable_ops": [
+            "gte",
+            "lte"
+          ],
+          "json_type": "integer",
+          "role": "detail",
+          "sensitivity": "none"
+        },
+        {
+          "code": "ingested_at_utc",
+          "column_name": "ingested_at_utc",
+          "filterable_ops": [],
+          "json_type": "string",
+          "role": "detail",
+          "sensitivity": "none"
+        }
+      ],
+      "catalog_type_name": null,
+      "code": "sequencing_run",
+      "content_hash": "948707dd5e26d9da10952c6300bef207926a0928827c795321b00f40da38f393",
+      "description": "FASTQ sequencing run staged for a sample within a study and lab batch.",
+      "display_name": "Sequencing run",
+      "meta_class_id": null,
+      "meta_class_name": "omics/SequencingRun",
+      "namespace": "omics",
+      "row_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "fastq_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fastq Count"
+          },
+          "ingested_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ingested At Utc"
+          },
+          "lab_batch_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lab Batch Id"
+          },
+          "run_accession": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Run Accession"
+          },
+          "sample_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Id"
+          },
+          "sample_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Name"
+          },
+          "sequencing_run_id": {
+            "title": "Sequencing Run Id",
+            "type": "integer"
+          },
+          "source_node_execution_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Node Execution Id"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Study Id"
+          },
+          "workflow_instance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Workflow Instance Id"
+          }
+        },
+        "required": [
+          "sequencing_run_id"
+        ],
+        "title": "SequencingRunRow",
+        "type": "object"
+      },
+      "row_type": "portal.omics_sequencing_run_row",
+      "schema_id": "goliath:meta/class/omics/SequencingRun",
+      "schema_version": "1",
+      "storage_relation": "\"Meta\".\"VOmicsSequencingRun\""
+    },
     "omics.study": {
       "attributes": [
         {
@@ -948,7 +1519,8 @@
           "column_name": "ID",
           "filterable_ops": [],
           "json_type": "integer",
-          "role": "key"
+          "role": "key",
+          "sensitivity": "none"
         },
         {
           "code": "name",
@@ -957,7 +1529,26 @@
             "ilike"
           ],
           "json_type": "string",
-          "role": "list"
+          "role": "list",
+          "sensitivity": "none"
+        },
+        {
+          "code": "description",
+          "column_name": "description",
+          "filterable_ops": [],
+          "json_type": "string",
+          "role": "detail",
+          "sensitivity": "none"
+        },
+        {
+          "code": "cfg_study_row_id",
+          "column_name": "cfg_study_row_id",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "integer",
+          "role": "filter",
+          "sensitivity": "none"
         },
         {
           "code": "status",
@@ -966,19 +1557,58 @@
             "eq"
           ],
           "json_type": "string",
-          "role": "filter"
+          "role": "filter",
+          "sensitivity": "none"
         },
         {
           "code": "study_version",
           "column_name": "study_version",
           "filterable_ops": [],
           "json_type": "string",
-          "role": "detail"
+          "role": "detail",
+          "sensitivity": "none"
+        },
+        {
+          "code": "customer_id",
+          "column_name": "customer_id",
+          "filterable_ops": [
+            "eq"
+          ],
+          "json_type": "integer",
+          "role": "filter",
+          "sensitivity": "none"
+        },
+        {
+          "code": "run_count",
+          "column_name": "run_count",
+          "filterable_ops": [
+            "gte",
+            "lte"
+          ],
+          "json_type": "integer",
+          "role": "detail",
+          "sensitivity": "none"
+        },
+        {
+          "code": "first_run_started_at_utc",
+          "column_name": "first_run_started_at_utc",
+          "filterable_ops": [],
+          "json_type": "string",
+          "role": "detail",
+          "sensitivity": "none"
+        },
+        {
+          "code": "last_run_completed_at_utc",
+          "column_name": "last_run_completed_at_utc",
+          "filterable_ops": [],
+          "json_type": "string",
+          "role": "detail",
+          "sensitivity": "none"
         }
       ],
       "catalog_type_name": null,
       "code": "study",
-      "content_hash": "1dedc68fd798f3bb598ebab5421be39a9dd2c742fc9b477e132caf0852a1c017",
+      "content_hash": "16230cfbe6c39d83596f936fac4657d6ee8ccdfb281c222f2e463233cdb96c0b",
       "description": "Study (cfg.study mirrored as an omics/Study Meta object); owns the pipeline and validation actions.",
       "display_name": "Study",
       "meta_class_id": null,
@@ -987,6 +1617,66 @@
       "row_schema": {
         "additionalProperties": false,
         "properties": {
+          "cfg_study_row_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cfg Study Row Id"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Customer Id"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description"
+          },
+          "first_run_started_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "First Run Started At Utc"
+          },
+          "last_run_completed_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Run Completed At Utc"
+          },
           "name": {
             "anyOf": [
               {
@@ -998,6 +1688,18 @@
             ],
             "default": null,
             "title": "Name"
+          },
+          "run_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Run Count"
           },
           "status": {
             "anyOf": [
@@ -1040,7 +1742,791 @@
       "storage_relation": "\"Meta\".\"VOmicsStudy\""
     }
   },
+  "relations": {
+    "omics.alignment_result.sample": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "sample",
+      "content_hash": "08a43f7b86f541afed5724e6c828218322e37eab965d87b9406e8f46d9235be0",
+      "description": "Clinical sample aligned to produce this result.",
+      "display_name": "Sample",
+      "inverse_code": "alignment_results",
+      "is_hierarchical": false,
+      "max_card": 1,
+      "meta_link_name": "sample",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "parent",
+      "source_attribute_code": "sample_id",
+      "source_entity": "omics.alignment_result",
+      "target_attribute_code": "sample_id",
+      "target_entity": "omics.sample"
+    },
+    "omics.alignment_result.sequencing_run": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "sequencing_run",
+      "content_hash": "85bfe93f8177b9c15f759c2ef21174cf93a715b821d46b67b9dfedfa9294f47c",
+      "description": "Sequencing run aligned to produce this result.",
+      "display_name": "Sequencing run",
+      "inverse_code": "alignment_results",
+      "is_hierarchical": false,
+      "max_card": 1,
+      "meta_link_name": "sequencing_run",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "parent",
+      "source_attribute_code": "sequencing_run_id",
+      "source_entity": "omics.alignment_result",
+      "target_attribute_code": "source_node_execution_id",
+      "target_entity": "omics.sequencing_run"
+    },
+    "omics.alignment_result.study": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "study",
+      "content_hash": "cc0e8d4d853034797aa47ada3211698bedb51c7ab52c7c9dfe08c4e7e2cbf7a2",
+      "description": "Study associated with this alignment result.",
+      "display_name": "Study",
+      "inverse_code": "alignment_results",
+      "is_hierarchical": false,
+      "max_card": 1,
+      "meta_link_name": "study",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "parent",
+      "source_attribute_code": "study_id",
+      "source_entity": "omics.alignment_result",
+      "target_attribute_code": "cfg_study_row_id",
+      "target_entity": "omics.study"
+    },
+    "omics.customer.samples": {
+      "allowed_transitions": [],
+      "cardinality": "one_to_many",
+      "code": "samples",
+      "content_hash": "f39367c30f79ebd68a3a964bfbed549bc22ee258b6e8c66e94bcfdc809875c5f",
+      "description": "Clinical samples belonging to this customer.",
+      "display_name": "Samples",
+      "inverse_code": "customer",
+      "is_hierarchical": true,
+      "max_card": null,
+      "meta_link_name": "samples",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "child",
+      "source_attribute_code": "customer_id",
+      "source_entity": "omics.customer",
+      "target_attribute_code": "customer_id",
+      "target_entity": "omics.sample"
+    },
+    "omics.customer.studies": {
+      "allowed_transitions": [
+        "draft",
+        "published",
+        "running"
+      ],
+      "cardinality": "one_to_many",
+      "code": "studies",
+      "content_hash": "06d019090024a15229ec71d83c02eadc19680eaa8d87a4bb3371120e880661b3",
+      "description": "Studies owned by this customer.",
+      "display_name": "Studies",
+      "inverse_code": "customer",
+      "is_hierarchical": true,
+      "max_card": null,
+      "meta_link_name": "studies",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "child",
+      "source_attribute_code": "customer_id",
+      "source_entity": "omics.customer",
+      "target_attribute_code": "customer_id",
+      "target_entity": "omics.study"
+    },
+    "omics.disease.parent_disease": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "parent_disease",
+      "content_hash": "9434d27b32fb9c34bf7d0ca088c8b317eb6501376a2986aeb1c476de11e4d75d",
+      "description": "Parent clinical disease or trait in the ontology.",
+      "display_name": "Parent disease",
+      "inverse_code": null,
+      "is_hierarchical": true,
+      "max_card": 1,
+      "meta_link_name": "parent_disease",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "parent",
+      "source_attribute_code": "parent_id",
+      "source_entity": "omics.disease",
+      "target_attribute_code": "disease_id",
+      "target_entity": "omics.disease"
+    },
+    "omics.institution.patients": {
+      "allowed_transitions": [],
+      "cardinality": "one_to_many",
+      "code": "patients",
+      "content_hash": "dbfbada57b5c146d55f66892c2ebc080d82036eec911af18382979cbc30d24a4",
+      "description": "Patients coded under this institution.",
+      "display_name": "Patients",
+      "inverse_code": "institution",
+      "is_hierarchical": false,
+      "max_card": null,
+      "meta_link_name": "patients",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "child",
+      "source_attribute_code": "institution_id",
+      "source_entity": "omics.institution",
+      "target_attribute_code": "institution_id",
+      "target_entity": "omics.patient"
+    },
+    "omics.lab.lab_batches": {
+      "allowed_transitions": [],
+      "cardinality": "one_to_many",
+      "code": "lab_batches",
+      "content_hash": "aaeb08ce6555575a1f448e6bcf32ed68bbcc5d7b3ae3cef6957b52a77dcd5bf0",
+      "description": "Processing batches executed by this lab.",
+      "display_name": "Lab batches",
+      "inverse_code": "lab",
+      "is_hierarchical": true,
+      "max_card": null,
+      "meta_link_name": "lab_batches",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "child",
+      "source_attribute_code": "lab_id",
+      "source_entity": "omics.lab",
+      "target_attribute_code": "lab_id",
+      "target_entity": "omics.lab_batch"
+    },
+    "omics.lab_batch.lab": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "lab",
+      "content_hash": "4fcdb1a54e1326721064d8d8bbc78126ec8a7ea1f97abefd13d4ba485126c489",
+      "description": "Processing lab that executed this batch.",
+      "display_name": "Lab",
+      "inverse_code": "lab_batches",
+      "is_hierarchical": false,
+      "max_card": 1,
+      "meta_link_name": "lab",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "parent",
+      "source_attribute_code": "lab_id",
+      "source_entity": "omics.lab_batch",
+      "target_attribute_code": "lab_id",
+      "target_entity": "omics.lab"
+    },
+    "omics.lab_batch.samples": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_many",
+      "code": "samples",
+      "content_hash": "23bbc52f512fa59c32a8b87668f7656b4c9e9a948ab5259124dd6e9b164613bc",
+      "description": "Samples processed in this lab batch.",
+      "display_name": "Samples",
+      "inverse_code": "lab_batches",
+      "is_hierarchical": false,
+      "max_card": null,
+      "meta_link_name": "samples",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "related",
+      "source_attribute_code": null,
+      "source_entity": "omics.lab_batch",
+      "target_attribute_code": null,
+      "target_entity": "omics.sample"
+    },
+    "omics.lab_batch.sequencing_runs": {
+      "allowed_transitions": [
+        "download_fastq",
+        "align"
+      ],
+      "cardinality": "one_to_many",
+      "code": "sequencing_runs",
+      "content_hash": "fde17696fb914f67f96f25720f0e2fa5c0df99ef51da3517c29b82d74cb0df20",
+      "description": "FASTQ sequencing runs produced from this lab batch.",
+      "display_name": "Sequencing runs",
+      "inverse_code": "lab_batch",
+      "is_hierarchical": true,
+      "max_card": null,
+      "meta_link_name": "sequencing_runs",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "workflow_transition",
+      "source_attribute_code": "lab_batch_id",
+      "source_entity": "omics.lab_batch",
+      "target_attribute_code": "lab_batch_id",
+      "target_entity": "omics.sequencing_run"
+    },
+    "omics.patient.institution": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "institution",
+      "content_hash": "2aee4d030cdb7d50b385f8773f1017b16904a569fc78a5c7bd95c260b41d8446",
+      "description": "Originating clinical or research institution.",
+      "display_name": "Institution",
+      "inverse_code": "patients",
+      "is_hierarchical": false,
+      "max_card": 1,
+      "meta_link_name": "institution",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "parent",
+      "source_attribute_code": "institution_id",
+      "source_entity": "omics.patient",
+      "target_attribute_code": "institution_id",
+      "target_entity": "omics.institution"
+    },
+    "omics.patient.samples": {
+      "allowed_transitions": [],
+      "cardinality": "one_to_many",
+      "code": "samples",
+      "content_hash": "99b70a7a9ac14267ec62687d279eba881911a5112941d0a09f6f324002bae137",
+      "description": "Clinical samples collected for this patient code.",
+      "display_name": "Samples",
+      "inverse_code": "patient",
+      "is_hierarchical": true,
+      "max_card": null,
+      "meta_link_name": "samples",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "child",
+      "source_attribute_code": "patient_id",
+      "source_entity": "omics.patient",
+      "target_attribute_code": "patient_id",
+      "target_entity": "omics.sample"
+    },
+    "omics.sample.alignment_results": {
+      "allowed_transitions": [],
+      "cardinality": "one_to_many",
+      "code": "alignment_results",
+      "content_hash": "4bd4f8764b1b0acc53e68cd49f16d9e45a9ca289c1c021f401d119dda92d5cf6",
+      "description": "Alignment results produced for this sample.",
+      "display_name": "Alignment results",
+      "inverse_code": "sample",
+      "is_hierarchical": false,
+      "max_card": null,
+      "meta_link_name": "alignment_results",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "child",
+      "source_attribute_code": "sample_id",
+      "source_entity": "omics.sample",
+      "target_attribute_code": "sample_id",
+      "target_entity": "omics.alignment_result"
+    },
+    "omics.sample.customer": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "customer",
+      "content_hash": "afcbaa11208944dca7ac2acdc8905c56a2153e4905ace8baaec4cc3856839b08",
+      "description": "Owning customer for this sample.",
+      "display_name": "Customer",
+      "inverse_code": "samples",
+      "is_hierarchical": false,
+      "max_card": 1,
+      "meta_link_name": "customer",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "parent",
+      "source_attribute_code": "customer_id",
+      "source_entity": "omics.sample",
+      "target_attribute_code": "customer_id",
+      "target_entity": "omics.customer"
+    },
+    "omics.sample.disease": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "disease",
+      "content_hash": "490e5d5218a3b1ebe2a8372a6facad8bb7ccb4a4a3d76efbf3534a2be132e0eb",
+      "description": "Disease or trait associated with this sample.",
+      "display_name": "Disease",
+      "inverse_code": null,
+      "is_hierarchical": false,
+      "max_card": 1,
+      "meta_link_name": "disease",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "lookup",
+      "source_attribute_code": "disease_id",
+      "source_entity": "omics.sample",
+      "target_attribute_code": "disease_id",
+      "target_entity": "omics.disease"
+    },
+    "omics.sample.lab_batches": {
+      "allowed_transitions": [
+        "prepare_batch",
+        "sequence"
+      ],
+      "cardinality": "many_to_many",
+      "code": "lab_batches",
+      "content_hash": "dfb7f4658dc91612dce69b600f2958825a0118df577c70bf9b6b078fa9978a42",
+      "description": "Lab processing batches that include this sample.",
+      "display_name": "Lab batches",
+      "inverse_code": "samples",
+      "is_hierarchical": false,
+      "max_card": null,
+      "meta_link_name": "lab_batches",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "workflow_transition",
+      "source_attribute_code": null,
+      "source_entity": "omics.sample",
+      "target_attribute_code": null,
+      "target_entity": "omics.lab_batch"
+    },
+    "omics.sample.patient": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "patient",
+      "content_hash": "3a66989588a2ebff23731d000df636d49f1fe390f1d75c15ce6e87e3b3804aee",
+      "description": "Patient code from which this sample was collected.",
+      "display_name": "Patient",
+      "inverse_code": "samples",
+      "is_hierarchical": false,
+      "max_card": 1,
+      "meta_link_name": "patient",
+      "min_card": 1,
+      "namespace": "omics",
+      "navigation_role": "parent",
+      "source_attribute_code": "patient_id",
+      "source_entity": "omics.sample",
+      "target_attribute_code": "patient_id",
+      "target_entity": "omics.patient"
+    },
+    "omics.sample.sequencing_runs": {
+      "allowed_transitions": [],
+      "cardinality": "one_to_many",
+      "code": "sequencing_runs",
+      "content_hash": "5095e0d1969d80952fb10d7c5e0d13aca65c6840f55dcae96018bfc1bf3402df",
+      "description": "Sequencing runs staged for this sample.",
+      "display_name": "Sequencing runs",
+      "inverse_code": "sample",
+      "is_hierarchical": false,
+      "max_card": null,
+      "meta_link_name": "sequencing_runs",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "child",
+      "source_attribute_code": "sample_id",
+      "source_entity": "omics.sample",
+      "target_attribute_code": "sample_id",
+      "target_entity": "omics.sequencing_run"
+    },
+    "omics.sample.studies": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_many",
+      "code": "studies",
+      "content_hash": "7124b1e5620136c898b24346e137ed57ebef1ded3022234e0cd0c58b56798be2",
+      "description": "Studies that include this sample.",
+      "display_name": "Studies",
+      "inverse_code": "samples",
+      "is_hierarchical": false,
+      "max_card": null,
+      "meta_link_name": "studies",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "related",
+      "source_attribute_code": "customer_id",
+      "source_entity": "omics.sample",
+      "target_attribute_code": "customer_id",
+      "target_entity": "omics.study"
+    },
+    "omics.sequencing_run.alignment_results": {
+      "allowed_transitions": [
+        "align",
+        "extract",
+        "qc",
+        "archive"
+      ],
+      "cardinality": "one_to_many",
+      "code": "alignment_results",
+      "content_hash": "99071d8bd0e42dc99ac63d9b0ecd9311872d07d2e0413c06689d6582daa8ac81",
+      "description": "Alignment and QC outputs generated from this sequencing run.",
+      "display_name": "Alignment results",
+      "inverse_code": "sequencing_run",
+      "is_hierarchical": true,
+      "max_card": null,
+      "meta_link_name": "alignment_results",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "workflow_transition",
+      "source_attribute_code": "source_node_execution_id",
+      "source_entity": "omics.sequencing_run",
+      "target_attribute_code": "sequencing_run_id",
+      "target_entity": "omics.alignment_result"
+    },
+    "omics.sequencing_run.lab_batch": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "lab_batch",
+      "content_hash": "74340f1c877be6bd4d2f47b3f5385b97c9bd0d4fad57ab079afcfdbf6a49450e",
+      "description": "Lab batch that produced this sequencing run.",
+      "display_name": "Lab batch",
+      "inverse_code": "sequencing_runs",
+      "is_hierarchical": false,
+      "max_card": 1,
+      "meta_link_name": "lab_batch",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "parent",
+      "source_attribute_code": "lab_batch_id",
+      "source_entity": "omics.sequencing_run",
+      "target_attribute_code": "lab_batch_id",
+      "target_entity": "omics.lab_batch"
+    },
+    "omics.sequencing_run.sample": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "sample",
+      "content_hash": "24b1e18bc62edce6f903c750da872308ed49a75ccce107109841f173193c642c",
+      "description": "Clinical sample sequenced by this run.",
+      "display_name": "Sample",
+      "inverse_code": "sequencing_runs",
+      "is_hierarchical": false,
+      "max_card": 1,
+      "meta_link_name": "sample",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "parent",
+      "source_attribute_code": "sample_id",
+      "source_entity": "omics.sequencing_run",
+      "target_attribute_code": "sample_id",
+      "target_entity": "omics.sample"
+    },
+    "omics.sequencing_run.study": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "study",
+      "content_hash": "35f94f8a689ddf785a483d9899436a9a0e49e899eb81110ce18ada3dec4bd29b",
+      "description": "Study associated with this sequencing run.",
+      "display_name": "Study",
+      "inverse_code": "sequencing_runs",
+      "is_hierarchical": false,
+      "max_card": 1,
+      "meta_link_name": "study",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "parent",
+      "source_attribute_code": "study_id",
+      "source_entity": "omics.sequencing_run",
+      "target_attribute_code": "cfg_study_row_id",
+      "target_entity": "omics.study"
+    },
+    "omics.study.alignment_results": {
+      "allowed_transitions": [],
+      "cardinality": "one_to_many",
+      "code": "alignment_results",
+      "content_hash": "55f6d01922152628cc254b906bdb5cdf87b640f6bb0175407e73a1b0e018c1d4",
+      "description": "Alignment results produced across runs in this study.",
+      "display_name": "Alignment results",
+      "inverse_code": "study",
+      "is_hierarchical": false,
+      "max_card": null,
+      "meta_link_name": "alignment_results",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "child",
+      "source_attribute_code": "cfg_study_row_id",
+      "source_entity": "omics.study",
+      "target_attribute_code": "study_id",
+      "target_entity": "omics.alignment_result"
+    },
+    "omics.study.customer": {
+      "allowed_transitions": [],
+      "cardinality": "many_to_one",
+      "code": "customer",
+      "content_hash": "41ae9d397a2bdd7029606752304ae670a0467139df296b427e92dc9ab6dbfcc9",
+      "description": "Customer that owns this study.",
+      "display_name": "Customer",
+      "inverse_code": "studies",
+      "is_hierarchical": false,
+      "max_card": 1,
+      "meta_link_name": "customer",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "parent",
+      "source_attribute_code": "customer_id",
+      "source_entity": "omics.study",
+      "target_attribute_code": "customer_id",
+      "target_entity": "omics.customer"
+    },
+    "omics.study.samples": {
+      "allowed_transitions": [
+        "enroll",
+        "sample_prep"
+      ],
+      "cardinality": "many_to_many",
+      "code": "samples",
+      "content_hash": "fc03b9a7c007f98bb33f372b3cfc4326ae3441aa253770dcde7e789e0d43e7bd",
+      "description": "Samples enrolled in or eligible for this study.",
+      "display_name": "Samples",
+      "inverse_code": "studies",
+      "is_hierarchical": false,
+      "max_card": null,
+      "meta_link_name": "samples",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "child",
+      "source_attribute_code": "customer_id",
+      "source_entity": "omics.study",
+      "target_attribute_code": "customer_id",
+      "target_entity": "omics.sample"
+    },
+    "omics.study.sequencing_runs": {
+      "allowed_transitions": [
+        "sample_prep",
+        "align",
+        "qc"
+      ],
+      "cardinality": "one_to_many",
+      "code": "sequencing_runs",
+      "content_hash": "3e86de6f199ec09299afffeb1b2141b63a1ba9c290e7b5bd1792cf75905712f5",
+      "description": "Sequencing runs executed under this study.",
+      "display_name": "Sequencing runs",
+      "inverse_code": "study",
+      "is_hierarchical": true,
+      "max_card": null,
+      "meta_link_name": "sequencing_runs",
+      "min_card": 0,
+      "namespace": "omics",
+      "navigation_role": "child",
+      "source_attribute_code": "cfg_study_row_id",
+      "source_entity": "omics.study",
+      "target_attribute_code": "study_id",
+      "target_entity": "omics.sequencing_run"
+    }
+  },
   "requests": {
+    "omics.alignment_result.list": {
+      "base_namespace": null,
+      "content_hash": "5428937a8049b95e11f012ce5ed58eee4646e40ebe99476ba53355b7c6bbd2c8",
+      "entity_code": "alignment_result",
+      "filter_template": null,
+      "max_rows": 500,
+      "namespace": "omics",
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "align_engine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Align Engine"
+          },
+          "sample_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Id"
+          },
+          "sequencing_run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sequencing Run Id"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Study Id"
+          }
+        },
+        "title": "AlignmentResultListParams",
+        "type": "object"
+      },
+      "request_code": "omics.alignment_result.list",
+      "required_permission": "omics.clinical.read",
+      "result_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "align_engine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Align Engine"
+          },
+          "aligner_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Aligner Action"
+          },
+          "alignment_result_id": {
+            "title": "Alignment Result Id",
+            "type": "integer"
+          },
+          "bam_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Bam Path"
+          },
+          "completed_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Completed At Utc"
+          },
+          "output_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Output Dir"
+          },
+          "qc_metrics_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Qc Metrics Path"
+          },
+          "sample_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Id"
+          },
+          "sample_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Name"
+          },
+          "sequencing_run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sequencing Run Id"
+          },
+          "source_node_execution_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Node Execution Id"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Study Id"
+          },
+          "workflow_instance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Workflow Instance Id"
+          }
+        },
+        "required": [
+          "alignment_result_id"
+        ],
+        "title": "AlignmentResultRow",
+        "type": "object"
+      },
+      "row_type": "portal.omics_alignment_result_row",
+      "schema_id": "goliath.semantic/omics/omics.alignment_result.list/1",
+      "target_kind": "function",
+      "target_name": "omics_clinical.fn_semantic_alignment_result_list",
+      "version": "1"
+    },
     "omics.customer.create": {
       "base_namespace": null,
       "content_hash": "699cb5e6ee0abc244c65d76c339ddb4a3f5b19608e97ae90b02aaa4695dec868",
@@ -1822,6 +3308,78 @@
       "schema_id": "goliath.semantic/omics/omics.lab.list/1",
       "target_kind": "function",
       "target_name": "omics_clinical.fn_semantic_lab_list",
+      "version": "1"
+    },
+    "omics.lab_batch.list": {
+      "base_namespace": null,
+      "content_hash": "46978cc4d3b27f2b05eb09124398e6e6d60c4b5e7ea206c9e6bd964ebfcaedf9",
+      "entity_code": "lab_batch",
+      "filter_template": null,
+      "max_rows": 500,
+      "namespace": "omics",
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "lab_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lab Id"
+          }
+        },
+        "title": "LabBatchListParams",
+        "type": "object"
+      },
+      "request_code": "omics.lab_batch.list",
+      "required_permission": "omics.clinical.read",
+      "result_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "lab_batch_id": {
+            "title": "Lab Batch Id",
+            "type": "integer"
+          },
+          "lab_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lab Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          }
+        },
+        "required": [
+          "lab_batch_id"
+        ],
+        "title": "LabBatchRow",
+        "type": "object"
+      },
+      "row_type": "portal.omics_lab_batch_row",
+      "schema_id": "goliath.semantic/omics/omics.lab_batch.list/1",
+      "target_kind": "function",
+      "target_name": "omics_clinical.fn_semantic_lab_batch_list",
       "version": "1"
     },
     "omics.lab_reagent.consume": {
@@ -3153,6 +4711,507 @@
       "schema_id": "goliath.semantic/omics/omics.sample.list/1",
       "target_kind": "function",
       "target_name": "omics_clinical.fn_semantic_sample_list",
+      "version": "1"
+    },
+    "omics.sequencing_run.list": {
+      "base_namespace": null,
+      "content_hash": "7cfab024fef26911e2bf6b018ef0eba8c5c7ac276b13d09d4fce0ba50f8a89c2",
+      "entity_code": "sequencing_run",
+      "filter_template": null,
+      "max_rows": 500,
+      "namespace": "omics",
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "lab_batch_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lab Batch Id"
+          },
+          "sample_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Id"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Study Id"
+          }
+        },
+        "title": "SequencingRunListParams",
+        "type": "object"
+      },
+      "request_code": "omics.sequencing_run.list",
+      "required_permission": "omics.clinical.read",
+      "result_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "fastq_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Fastq Count"
+          },
+          "ingested_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ingested At Utc"
+          },
+          "lab_batch_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lab Batch Id"
+          },
+          "run_accession": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Run Accession"
+          },
+          "sample_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Id"
+          },
+          "sample_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Name"
+          },
+          "sequencing_run_id": {
+            "title": "Sequencing Run Id",
+            "type": "integer"
+          },
+          "source_node_execution_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Node Execution Id"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Study Id"
+          },
+          "workflow_instance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Workflow Instance Id"
+          }
+        },
+        "required": [
+          "sequencing_run_id"
+        ],
+        "title": "SequencingRunRow",
+        "type": "object"
+      },
+      "row_type": "portal.omics_sequencing_run_row",
+      "schema_id": "goliath.semantic/omics/omics.sequencing_run.list/1",
+      "target_kind": "function",
+      "target_name": "omics_clinical.fn_semantic_sequencing_run_list",
+      "version": "1"
+    },
+    "omics.study.list": {
+      "base_namespace": null,
+      "content_hash": "ed17478866b9dd951cb44c7397a9a19e22d4aefba2257544e14a3e24597fe4ef",
+      "entity_code": "study",
+      "filter_template": null,
+      "max_rows": 500,
+      "namespace": "omics",
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Customer Id"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status"
+          }
+        },
+        "title": "StudyListParams",
+        "type": "object"
+      },
+      "request_code": "omics.study.list",
+      "required_permission": "omics.clinical.read",
+      "result_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cfg_study_row_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cfg Study Row Id"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Customer Id"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description"
+          },
+          "first_run_started_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "First Run Started At Utc"
+          },
+          "last_run_completed_at_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Run Completed At Utc"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          },
+          "run_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Run Count"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Status"
+          },
+          "study_id": {
+            "title": "Study Id",
+            "type": "integer"
+          },
+          "study_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Study Version"
+          }
+        },
+        "required": [
+          "study_id"
+        ],
+        "title": "StudyRow",
+        "type": "object"
+      },
+      "row_type": "portal.omics_study_row",
+      "schema_id": "goliath.semantic/omics/omics.study.list/1",
+      "target_kind": "function",
+      "target_name": "omics_clinical.fn_semantic_study_list",
+      "version": "1"
+    },
+    "omics.study.request_start": {
+      "base_namespace": null,
+      "content_hash": "cbec17d4591c053f2c8a32f127cd2242115df0e922b25be506dc9bf9a7a4d6fa",
+      "entity_code": "study",
+      "filter_template": null,
+      "max_rows": 1,
+      "namespace": "omics",
+      "params_schema": {
+        "additionalProperties": false,
+        "description": "Typed parameters for portal.sp_request_study_start (zero raw JSON).",
+        "properties": {
+          "assay_procedure_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Assay Procedure Id"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Created By"
+          },
+          "pipeline_profile_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pipeline Profile Id"
+          },
+          "sample_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Ids"
+          },
+          "site_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Site Id"
+          },
+          "stage": {
+            "default": "sample_prep",
+            "enum": [
+              "sample_prep",
+              "study_validation"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "storage_profile_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Storage Profile Id"
+          },
+          "study_row_id": {
+            "title": "Study Row Id",
+            "type": "integer"
+          },
+          "workflow_version_id": {
+            "title": "Workflow Version Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "study_row_id",
+          "workflow_version_id"
+        ],
+        "title": "StudyStartRequestParams",
+        "type": "object"
+      },
+      "request_code": "omics.study.request_start",
+      "required_permission": "omics.clinical.write",
+      "result_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "request_id": {
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "study_row_id": {
+            "title": "Study Row Id",
+            "type": "integer"
+          },
+          "workflow_version_id": {
+            "title": "Workflow Version Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "study_row_id",
+          "stage",
+          "workflow_version_id"
+        ],
+        "title": "StudyStartRequestRow",
+        "type": "object"
+      },
+      "row_type": "portal.omics_study_start_request_row",
+      "schema_id": "goliath.semantic/omics/omics.study.request_start/1",
+      "target_kind": "function",
+      "target_name": "omics_clinical.fn_semantic_study_request_start",
       "version": "1"
     }
   }

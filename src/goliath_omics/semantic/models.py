@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -102,8 +102,97 @@ class StudyRow(BaseModel):
 
     study_id: int
     name: Optional[str] = None
+    description: Optional[str] = None
+    cfg_study_row_id: Optional[int] = None
     status: Optional[str] = None
     study_version: Optional[str] = None
+    customer_id: Optional[int] = None
+    run_count: Optional[int] = None
+    first_run_started_at_utc: Optional[str] = None
+    last_run_completed_at_utc: Optional[str] = None
+
+
+class StudyListParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    customer_id: Optional[int] = None
+    status: Optional[str] = None
+
+
+class StudyStartRequestParams(BaseModel):
+    """Typed parameters for portal.sp_request_study_start (zero raw JSON)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    study_row_id: int
+    stage: Literal["sample_prep", "study_validation"] = "sample_prep"
+    workflow_version_id: int
+    pipeline_profile_id: Optional[int] = None
+    assay_procedure_id: Optional[int] = None
+    site_id: Optional[int] = None
+    storage_profile_id: Optional[int] = None
+    sample_ids: Optional[list[int]] = None
+    created_by: Optional[str] = None
+
+
+class StudyStartRequestRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: int
+    status: str
+    study_row_id: int
+    stage: str
+    workflow_version_id: int
+
+
+class SequencingRunRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sequencing_run_id: int
+    source_node_execution_id: Optional[int] = None
+    workflow_instance_id: Optional[int] = None
+    sample_name: Optional[str] = None
+    sample_id: Optional[int] = None
+    study_id: Optional[int] = None
+    lab_batch_id: Optional[int] = None
+    run_accession: Optional[str] = None
+    fastq_count: Optional[int] = None
+    ingested_at_utc: Optional[str] = None
+
+
+class SequencingRunListParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    study_id: Optional[int] = None
+    sample_id: Optional[int] = None
+    lab_batch_id: Optional[int] = None
+
+
+class AlignmentResultRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    alignment_result_id: int
+    source_node_execution_id: Optional[int] = None
+    workflow_instance_id: Optional[int] = None
+    sample_name: Optional[str] = None
+    sample_id: Optional[int] = None
+    study_id: Optional[int] = None
+    sequencing_run_id: Optional[int] = None
+    aligner_action: Optional[str] = None
+    align_engine: Optional[str] = None
+    bam_path: Optional[str] = None
+    output_dir: Optional[str] = None
+    qc_metrics_path: Optional[str] = None
+    completed_at_utc: Optional[str] = None
+
+
+class AlignmentResultListParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    study_id: Optional[int] = None
+    sample_id: Optional[int] = None
+    sequencing_run_id: Optional[int] = None
+    align_engine: Optional[str] = None
 
 
 class LabBatchListParams(BaseModel):

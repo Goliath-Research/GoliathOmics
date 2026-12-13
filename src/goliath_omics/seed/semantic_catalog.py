@@ -6,9 +6,13 @@ import json
 import os
 import sys
 
-from goliath_app.semantic.export import _schema_id, content_hash_for
+from goliath_app.semantic.export import _schema_id, content_hash_for, relation_payload
 
-from goliath_omics.semantic.catalog import SEMANTIC_CATALOG, SEMANTIC_REQUESTS
+from goliath_omics.semantic.catalog import (
+    SEMANTIC_CATALOG,
+    SEMANTIC_RELATIONS,
+    SEMANTIC_REQUESTS,
+)
 from goliath_omics.semantic.export import request_row_type
 
 
@@ -118,7 +122,7 @@ def seed(conn) -> int:
                 cur.execute(
                     """
                     CALL portal.sp_semantic_register_attribute(
-                      %s, %s, %s, %s, %s, %s
+                      %s, %s, %s, %s, %s, %s, %s
                     )
                     """,
                     (
@@ -128,8 +132,60 @@ def seed(conn) -> int:
                         attr.json_type,
                         attr.role,
                         list(attr.filterable_ops),
+                        attr.sensitivity,
                     ),
                 )
+            count += 1
+
+        cur.execute(
+            "SELECT to_regprocedure('\"Meta\".sp_semantic_sync_meta_links(text)') IS NOT NULL"
+        )
+        sync_row = cur.fetchone()
+        if sync_row and sync_row[0]:
+            cur.execute('SELECT "Meta".sp_semantic_sync_meta_links(%s)', (OMICS_NAMESPACE,))
+
+        for rel in SEMANTIC_RELATIONS:
+            src_ns, src_code = rel.source_entity.split(".", 1)
+            tgt_ns, tgt_code = rel.target_entity.split(".", 1)
+            cur.execute(
+                "SELECT id FROM portal.semantic_entity WHERE namespace = %s AND code = %s",
+                (src_ns, src_code),
+            )
+            src_row = cur.fetchone()
+            cur.execute(
+                "SELECT id FROM portal.semantic_entity WHERE namespace = %s AND code = %s",
+                (tgt_ns, tgt_code),
+            )
+            tgt_row = cur.fetchone()
+            if src_row is None or tgt_row is None:
+                continue
+            payload = relation_payload(rel)
+            cur.execute(
+                """
+                CALL portal.sp_semantic_register_relation(
+                  %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+                )
+                """,
+                (
+                    rel.namespace,
+                    int(src_row[0]),
+                    int(tgt_row[0]),
+                    rel.code,
+                    rel.display_name,
+                    rel.description,
+                    rel.inverse_code,
+                    rel.cardinality,
+                    rel.min_card,
+                    rel.max_card,
+                    rel.is_hierarchical,
+                    rel.source_attribute_code,
+                    rel.target_attribute_code,
+                    rel.navigation_role,
+                    list(rel.allowed_transitions),
+                    None,
+                    payload["content_hash"],
+                ),
+            )
             count += 1
 
         for req in SEMANTIC_REQUESTS:
@@ -175,6 +231,7 @@ def seed(conn) -> int:
             count += 1
         ensure_request_permissions(cur)
         grant_entity_class_read(cur)
+        sync_semantic_nav_and_action_bindings(cur, entity_ids)
         # O13 / G4: bind audit_object_id_key so portal.access_audit.object_ids records returned IDs.
         cur.execute(
             """
@@ -269,6 +326,111 @@ def ensure_request_permissions(cur) -> None:
     row = cur.fetchone()
     if row and row[0]:
         cur.execute("SELECT portal.sp_sync_god_architect_operator_entitlements()")
+
+
+def sync_semantic_nav_and_action_bindings(cur, entity_ids: dict[str, int]) -> None:
+    """Bind /app/entities/omics/* NavTree nodes and omics workflow actions to semantic entities."""
+    cur.execute(
+        """
+        SELECT to_regclass('portal.semantic_nav_binding') IS NOT NULL
+           AND to_regclass('portal."NavTree"') IS NOT NULL
+        """
+    )
+    row = cur.fetchone()
+    if row and row[0]:
+        for entity in SEMANTIC_CATALOG:
+            entity_id = entity_ids.get(entity.code)
+            if entity_id is None:
+                continue
+            node_path = f"/app/entities/{entity.namespace}/{entity.code}"
+            cur.execute(
+                'SELECT "ID" FROM portal."NavTree" WHERE "NodePath" = %s LIMIT 1',
+                (node_path,),
+            )
+            nav_row = cur.fetchone()
+            if nav_row is None:
+                continue
+            nav_tree_id = int(nav_row[0])
+            list_req_code = f"{entity.namespace}.{entity.code}.list"
+            cur.execute(
+                """
+                SELECT id, required_permission
+                FROM portal.semantic_request
+                WHERE request_code = %s AND version = '1'
+                LIMIT 1
+                """,
+                (list_req_code,),
+            )
+            req_row = cur.fetchone()
+            request_id = int(req_row[0]) if req_row is not None else None
+            perm_code = (
+                str(req_row[1])
+                if req_row is not None and len(req_row) > 1 and req_row[1]
+                else (
+                    "omics.lab_inventory.read"
+                    if entity.code == "lab_reagent"
+                    else "omics.clinical.read"
+                )
+            )
+            cur.execute(
+                """
+                SELECT id FROM portal.semantic_nav_binding
+                WHERE nav_tree_id = %s
+                LIMIT 1
+                """,
+                (nav_tree_id,),
+            )
+            existing = cur.fetchone()
+            if existing is None:
+                cur.execute(
+                    """
+                    INSERT INTO portal.semantic_nav_binding (
+                      entity_id, request_id, nav_tree_id, permission_code
+                    )
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (entity_id, request_id, nav_tree_id, perm_code),
+                )
+            else:
+                cur.execute(
+                    """
+                    UPDATE portal.semantic_nav_binding
+                    SET entity_id = %s,
+                        request_id = COALESCE(%s, request_id),
+                        permission_code = %s
+                    WHERE id = %s
+                    """,
+                    (entity_id, request_id, perm_code, int(existing[0])),
+                )
+
+    cur.execute(
+        """
+        SELECT to_regclass('portal.semantic_action_binding') IS NOT NULL
+           AND to_regclass('wf.workflow_action') IS NOT NULL
+        """
+    )
+    row = cur.fetchone()
+    if row and row[0] and "study" in entity_ids:
+        study_entity_id = entity_ids["study"]
+        cur.execute(
+            """
+            INSERT INTO portal.semantic_action_binding (workflow_action_id, entity_id)
+            SELECT a.id, %s
+            FROM wf.workflow_action a
+            WHERE a.action_name = 'study.request_start'
+            ON CONFLICT (workflow_action_id, entity_id) DO NOTHING
+            """,
+            (study_entity_id,),
+        )
+        cur.execute(
+            """
+            UPDATE wf.workflow_action
+            SET semantic_entity_id = %s
+            WHERE action_name = 'study.request_start'
+              AND semantic_entity_id IS DISTINCT FROM %s
+            """,
+            (study_entity_id, study_entity_id),
+        )
 
 
 def grant_entity_class_read(cur) -> None:
