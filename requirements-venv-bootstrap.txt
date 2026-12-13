@@ -4,6 +4,6 @@
 # build_release.sh writes the hash-pinned venv-bootstrap.lock from this file.
 # packaging must match its pin in requirements-worker.lock.
 pip==26.2.1
-setuptools==84.0.0
+setuptools==84.2.1
 wheel==0.48.0
 packaging==26.3
