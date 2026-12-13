@@ -2,5 +2,5 @@
 # Build locally with: python -m pip install -r requirements-docs.txt && mkdocs build
 # Pull request CI builds the site and does not deploy it.
 # Pushes to main publish https://goliath-research.github.io/GoliathOmics/
-mkdocs-material>=9.6,<10
+mkdocs-material>=9.7.7,<10
 mkdocs-mermaid2-plugin>=1.2,<2
