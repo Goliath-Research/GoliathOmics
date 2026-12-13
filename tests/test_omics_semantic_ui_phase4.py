@@ -263,6 +263,7 @@ def phase4_pg_env() -> dict[str, str]:
     app_sql = _app_sql_dir()
     if app_sql is None:
         pytest.skip("GoliathApp sql_pg not found")
+    assert app_sql is not None
     apply_sh = app_sql / "apply_schema.sh"
     nav_seed = app_sql / "seed_platform_nav_tree.sql"
     if not apply_sh.is_file() or not nav_seed.is_file():
