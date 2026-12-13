@@ -72666,6 +72666,242 @@
         }
       }
     },
+    "workflow.guided.generate": {
+      "base_namespace": null,
+      "capability": "workflow.compute",
+      "description": "Generate a deterministic branching guided workflow definition from semantic entity metadata",
+      "display_name": "Generate guided workflow",
+      "entity_code": "workflow",
+      "exposure": "hidden",
+      "level": "engine",
+      "namespace": "engine",
+      "required_permission": null,
+      "schema_version": "1",
+      "schemas": {
+        "input": {
+          "content_hash": "1f02ffee2cfbb1df6f810e991a2ac8e3b99c1deb4c777d216147bb8de55e3c97",
+          "schema_id": "goliath.actions/engine/workflow.guided.generate/input/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "entity_code": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Entity Code",
+                "type": "string"
+              },
+              "max_depth": {
+                "default": 3,
+                "maximum": 6,
+                "minimum": 1,
+                "title": "Max Depth",
+                "type": "integer"
+              },
+              "namespace": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Namespace",
+                "type": "string"
+              },
+              "record_id": {
+                "anyOf": [
+                  {
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Record Id"
+              },
+              "tool": {
+                "default": "workflow.compute",
+                "title": "Tool",
+                "type": "string"
+              }
+            },
+            "required": [
+              "namespace",
+              "entity_code"
+            ],
+            "title": "GuidedWorkflowGenerateInput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        },
+        "output": {
+          "content_hash": "9ada1e1ccf78fde77d9060842d79aa07a45f3cc6cc9acb89f0dc6dd7e6370df7",
+          "schema_id": "goliath.actions/engine/workflow.guided.generate/output/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "branch_count": {
+                "minimum": 0,
+                "title": "Branch Count",
+                "type": "integer"
+              },
+              "spec_hash": {
+                "maxLength": 128,
+                "title": "Spec Hash",
+                "type": "string"
+              },
+              "step_count": {
+                "minimum": 0,
+                "title": "Step Count",
+                "type": "integer"
+              },
+              "workflow_name": {
+                "maxLength": 160,
+                "title": "Workflow Name",
+                "type": "string"
+              }
+            },
+            "required": [
+              "workflow_name",
+              "spec_hash",
+              "step_count",
+              "branch_count"
+            ],
+            "title": "GuidedWorkflowGenerateOutput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        }
+      }
+    },
+    "workflow.guided.step": {
+      "base_namespace": null,
+      "capability": "workflow.compute",
+      "description": "Execute or record one typed interactive step in an auto-generated guided workflow",
+      "display_name": "Guided workflow step",
+      "entity_code": "workflow",
+      "exposure": "hidden",
+      "level": "engine",
+      "namespace": "engine",
+      "required_permission": null,
+      "schema_version": "1",
+      "schemas": {
+        "input": {
+          "content_hash": "ff78eb374cb8001cd95dea8406426878e636bf646c9361b10cc39d7d2c5bd455",
+          "schema_id": "goliath.actions/engine/workflow.guided.step/input/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "branch_choice": {
+                "default": "",
+                "maxLength": 128,
+                "title": "Branch Choice",
+                "type": "string"
+              },
+              "entity_code": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Entity Code",
+                "type": "string"
+              },
+              "entity_namespace": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Entity Namespace",
+                "type": "string"
+              },
+              "record_id": {
+                "default": "",
+                "maxLength": 128,
+                "title": "Record Id",
+                "type": "string"
+              },
+              "relation_code": {
+                "default": "",
+                "maxLength": 64,
+                "title": "Relation Code",
+                "type": "string"
+              },
+              "step_key": {
+                "maxLength": 128,
+                "minLength": 1,
+                "title": "Step Key",
+                "type": "string"
+              },
+              "step_kind": {
+                "maxLength": 64,
+                "minLength": 1,
+                "title": "Step Kind",
+                "type": "string"
+              },
+              "tool": {
+                "default": "workflow.compute",
+                "title": "Tool",
+                "type": "string"
+              }
+            },
+            "required": [
+              "step_key",
+              "step_kind",
+              "entity_namespace",
+              "entity_code"
+            ],
+            "title": "GuidedWorkflowStepInput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        },
+        "output": {
+          "content_hash": "d53227ab4cefc839eacc44961a39de7c321e52ff75fe95d2620307a121b0b76c",
+          "schema_id": "goliath.actions/engine/workflow.guided.step/output/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "branch_choice": {
+                "anyOf": [
+                  {
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Branch Choice"
+              },
+              "record_id": {
+                "anyOf": [
+                  {
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Record Id"
+              },
+              "status": {
+                "maxLength": 32,
+                "title": "Status",
+                "type": "string"
+              },
+              "step_key": {
+                "maxLength": 128,
+                "title": "Step Key",
+                "type": "string"
+              }
+            },
+            "required": [
+              "step_key",
+              "status"
+            ],
+            "title": "GuidedWorkflowStepOutput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        }
+      }
+    },
     "workflow.json_path_bool": {
       "base_namespace": null,
       "capability": "workflow.compute",

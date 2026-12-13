@@ -310,6 +310,14 @@ jobs:
           goliath-omics-semantic-export --check schemas/semantic/catalog.json \
             --row-types database/schema/09_portal_semantic_row_types.sql
 
+      - name: Exograph merged catalog drift check
+        run: |
+          . .venv/bin/activate
+          goliath-exograph-gen \
+            --catalog "${GITHUB_WORKSPACE}/_goliathapp/schemas/semantic/catalog.json" \
+            --catalog schemas/semantic/catalog.json \
+            --out exo --check
+
       - name: Semantic action schema drift check
         run: |
           . .venv/bin/activate

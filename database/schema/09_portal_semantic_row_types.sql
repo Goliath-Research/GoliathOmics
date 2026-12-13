@@ -251,8 +251,8 @@ END $$;
 DO $$
 DECLARE
   v_typname constant text := 'omics_study_row';
-  v_desired text[] := ARRAY['study_id', 'name', 'status', 'study_version'];
-  v_desired_types text[] := ARRAY['integer', 'text', 'text', 'text'];
+  v_desired text[] := ARRAY['study_id', 'name', 'description', 'cfg_study_row_id', 'status', 'study_version', 'customer_id', 'run_count', 'first_run_started_at_utc', 'last_run_completed_at_utc'];
+  v_desired_types text[] := ARRAY['integer', 'text', 'text', 'integer', 'text', 'text', 'integer', 'integer', 'text', 'text'];
   v_existing text[];
   v_i int;
 BEGIN
@@ -268,8 +268,14 @@ BEGIN
     CREATE TYPE portal.omics_study_row AS (
   study_id integer,
   name text,
+  description text,
+  cfg_study_row_id integer,
   status text,
-  study_version text
+  study_version text,
+  customer_id integer,
+  run_count integer,
+  first_run_started_at_utc text,
+  last_run_completed_at_utc text
     );
   ELSIF v_existing = v_desired THEN
     NULL;
@@ -290,8 +296,138 @@ BEGIN
     CREATE TYPE portal.omics_study_row AS (
   study_id integer,
   name text,
+  description text,
+  cfg_study_row_id integer,
   status text,
-  study_version text
+  study_version text,
+  customer_id integer,
+  run_count integer,
+  first_run_started_at_utc text,
+  last_run_completed_at_utc text
+    );
+  END IF;
+END $$;
+DO $$
+DECLARE
+  v_typname constant text := 'omics_sequencing_run_row';
+  v_desired text[] := ARRAY['sequencing_run_id', 'source_node_execution_id', 'workflow_instance_id', 'sample_name', 'sample_id', 'study_id', 'lab_batch_id', 'run_accession', 'fastq_count', 'ingested_at_utc'];
+  v_desired_types text[] := ARRAY['integer', 'integer', 'integer', 'text', 'integer', 'integer', 'integer', 'text', 'integer', 'text'];
+  v_existing text[];
+  v_i int;
+BEGIN
+  SELECT array_agg(a.attname ORDER BY a.attnum)
+  INTO v_existing
+  FROM pg_type t
+  JOIN pg_namespace n ON n.oid = t.typnamespace
+  JOIN pg_class c ON c.oid = t.typrelid
+  JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+  WHERE n.nspname = 'portal' AND t.typname = v_typname AND t.typtype = 'c';
+
+  IF v_existing IS NULL THEN
+    CREATE TYPE portal.omics_sequencing_run_row AS (
+  sequencing_run_id integer,
+  source_node_execution_id integer,
+  workflow_instance_id integer,
+  sample_name text,
+  sample_id integer,
+  study_id integer,
+  lab_batch_id integer,
+  run_accession text,
+  fastq_count integer,
+  ingested_at_utc text
+    );
+  ELSIF v_existing = v_desired THEN
+    NULL;
+  ELSIF coalesce(array_length(v_existing, 1), 0) < array_length(v_desired, 1)
+        AND v_existing = v_desired[1:array_length(v_existing, 1)] THEN
+    FOR v_i IN array_length(v_existing, 1) + 1 .. array_length(v_desired, 1) LOOP
+      BEGIN
+        EXECUTE format(
+          'ALTER TYPE portal.%I ADD ATTRIBUTE %I %s',
+          v_typname, v_desired[v_i], v_desired_types[v_i]
+        );
+      EXCEPTION
+        WHEN duplicate_column THEN NULL;
+      END;
+    END LOOP;
+  ELSE
+    DROP TYPE IF EXISTS portal.omics_sequencing_run_row CASCADE;
+    CREATE TYPE portal.omics_sequencing_run_row AS (
+  sequencing_run_id integer,
+  source_node_execution_id integer,
+  workflow_instance_id integer,
+  sample_name text,
+  sample_id integer,
+  study_id integer,
+  lab_batch_id integer,
+  run_accession text,
+  fastq_count integer,
+  ingested_at_utc text
+    );
+  END IF;
+END $$;
+DO $$
+DECLARE
+  v_typname constant text := 'omics_alignment_result_row';
+  v_desired text[] := ARRAY['alignment_result_id', 'source_node_execution_id', 'workflow_instance_id', 'sample_name', 'sample_id', 'study_id', 'sequencing_run_id', 'aligner_action', 'align_engine', 'bam_path', 'output_dir', 'qc_metrics_path', 'completed_at_utc'];
+  v_desired_types text[] := ARRAY['integer', 'integer', 'integer', 'text', 'integer', 'integer', 'integer', 'text', 'text', 'text', 'text', 'text', 'text'];
+  v_existing text[];
+  v_i int;
+BEGIN
+  SELECT array_agg(a.attname ORDER BY a.attnum)
+  INTO v_existing
+  FROM pg_type t
+  JOIN pg_namespace n ON n.oid = t.typnamespace
+  JOIN pg_class c ON c.oid = t.typrelid
+  JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+  WHERE n.nspname = 'portal' AND t.typname = v_typname AND t.typtype = 'c';
+
+  IF v_existing IS NULL THEN
+    CREATE TYPE portal.omics_alignment_result_row AS (
+  alignment_result_id integer,
+  source_node_execution_id integer,
+  workflow_instance_id integer,
+  sample_name text,
+  sample_id integer,
+  study_id integer,
+  sequencing_run_id integer,
+  aligner_action text,
+  align_engine text,
+  bam_path text,
+  output_dir text,
+  qc_metrics_path text,
+  completed_at_utc text
+    );
+  ELSIF v_existing = v_desired THEN
+    NULL;
+  ELSIF coalesce(array_length(v_existing, 1), 0) < array_length(v_desired, 1)
+        AND v_existing = v_desired[1:array_length(v_existing, 1)] THEN
+    FOR v_i IN array_length(v_existing, 1) + 1 .. array_length(v_desired, 1) LOOP
+      BEGIN
+        EXECUTE format(
+          'ALTER TYPE portal.%I ADD ATTRIBUTE %I %s',
+          v_typname, v_desired[v_i], v_desired_types[v_i]
+        );
+      EXCEPTION
+        WHEN duplicate_column THEN NULL;
+      END;
+    END LOOP;
+  ELSE
+    DROP TYPE IF EXISTS portal.omics_alignment_result_row CASCADE;
+    CREATE TYPE portal.omics_alignment_result_row AS (
+  alignment_result_id integer,
+  source_node_execution_id integer,
+  workflow_instance_id integer,
+  sample_name text,
+  sample_id integer,
+  study_id integer,
+  sequencing_run_id integer,
+  aligner_action text,
+  align_engine text,
+  bam_path text,
+  output_dir text,
+  qc_metrics_path text,
+  completed_at_utc text
     );
   END IF;
 END $$;
@@ -486,6 +622,55 @@ BEGIN
   unit_cost numeric,
   location_code text,
   bin_code text
+    );
+  END IF;
+END $$;
+DO $$
+DECLARE
+  v_typname constant text := 'omics_study_start_request_row';
+  v_desired text[] := ARRAY['request_id', 'status', 'study_row_id', 'stage', 'workflow_version_id'];
+  v_desired_types text[] := ARRAY['integer', 'text', 'integer', 'text', 'integer'];
+  v_existing text[];
+  v_i int;
+BEGIN
+  SELECT array_agg(a.attname ORDER BY a.attnum)
+  INTO v_existing
+  FROM pg_type t
+  JOIN pg_namespace n ON n.oid = t.typnamespace
+  JOIN pg_class c ON c.oid = t.typrelid
+  JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+  WHERE n.nspname = 'portal' AND t.typname = v_typname AND t.typtype = 'c';
+
+  IF v_existing IS NULL THEN
+    CREATE TYPE portal.omics_study_start_request_row AS (
+  request_id integer,
+  status text,
+  study_row_id integer,
+  stage text,
+  workflow_version_id integer
+    );
+  ELSIF v_existing = v_desired THEN
+    NULL;
+  ELSIF coalesce(array_length(v_existing, 1), 0) < array_length(v_desired, 1)
+        AND v_existing = v_desired[1:array_length(v_existing, 1)] THEN
+    FOR v_i IN array_length(v_existing, 1) + 1 .. array_length(v_desired, 1) LOOP
+      BEGIN
+        EXECUTE format(
+          'ALTER TYPE portal.%I ADD ATTRIBUTE %I %s',
+          v_typname, v_desired[v_i], v_desired_types[v_i]
+        );
+      EXCEPTION
+        WHEN duplicate_column THEN NULL;
+      END;
+    END LOOP;
+  ELSE
+    DROP TYPE IF EXISTS portal.omics_study_start_request_row CASCADE;
+    CREATE TYPE portal.omics_study_start_request_row AS (
+  request_id integer,
+  status text,
+  study_row_id integer,
+  stage text,
+  workflow_version_id integer
     );
   END IF;
 END $$;
