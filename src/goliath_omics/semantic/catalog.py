@@ -61,6 +61,7 @@ DISEASE_ENTITY = SemanticEntitySpec(
     meta_class_name="omics/Disease",
     attributes=(
         SemanticAttributeSpec("disease_id", "legacy_disease_id", "integer", "key", ()),
+        SemanticAttributeSpec("meta_object_id", "meta_object_id", "integer", "meta_key", ()),
         SemanticAttributeSpec("name", "name", "string", "list", ("ilike",)),
         SemanticAttributeSpec(
             "parent_id",
@@ -83,6 +84,7 @@ PATIENT_ENTITY = SemanticEntitySpec(
     meta_class_name="omics/Patient",
     attributes=(
         SemanticAttributeSpec("patient_id", "legacy_patient_id", "integer", "key", ()),
+        SemanticAttributeSpec("meta_object_id", "meta_object_id", "integer", "meta_key", ()),
         SemanticAttributeSpec(
             "institution_id",
             "institution_id",
@@ -121,6 +123,7 @@ CUSTOMER_ENTITY = SemanticEntitySpec(
     meta_class_name="omics/Customer",
     attributes=(
         SemanticAttributeSpec("customer_id", "legacy_customer_id", "integer", "key", ()),
+        SemanticAttributeSpec("meta_object_id", "meta_object_id", "integer", "meta_key", ()),
         SemanticAttributeSpec(
             "organization_id",
             "organization_id",
@@ -173,6 +176,7 @@ SAMPLE_ENTITY = SemanticEntitySpec(
     meta_class_name="omics/Sample",
     attributes=(
         SemanticAttributeSpec("sample_id", "legacy_sample_id", "integer", "key", ()),
+        SemanticAttributeSpec("meta_object_id", "meta_object_id", "integer", "meta_key", ()),
         SemanticAttributeSpec("patient_id", "patient_id", "integer", "filter", ("eq",)),
         SemanticAttributeSpec(
             "customer_id",
@@ -208,6 +212,7 @@ LAB_BATCH_ENTITY = SemanticEntitySpec(
     meta_class_name="omics/LabBatch",
     attributes=(
         SemanticAttributeSpec("lab_batch_id", "legacy_batch_id", "integer", "key", ()),
+        SemanticAttributeSpec("meta_object_id", "meta_object_id", "integer", "meta_key", ()),
         SemanticAttributeSpec("lab_id", "lab_id", "integer", "filter", ("eq",)),
         SemanticAttributeSpec("name", "name", "string", "list", ("ilike",)),
     ),
@@ -341,6 +346,7 @@ INSTITUTION_ENTITY = SemanticEntitySpec(
     meta_class_name="omics/Institution",
     attributes=(
         SemanticAttributeSpec("institution_id", "legacy_institution_id", "integer", "key", ()),
+        SemanticAttributeSpec("meta_object_id", "meta_object_id", "integer", "meta_key", ()),
         SemanticAttributeSpec("name", "name", "string", "list", ("ilike",)),
     ),
 )

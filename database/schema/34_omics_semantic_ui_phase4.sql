@@ -107,6 +107,8 @@ $phase4_fields$;
 -- ---------------------------------------------------------------------------
 -- 2. Semantic list functions & typed study start request wrapper
 -- ---------------------------------------------------------------------------
+DROP FUNCTION IF EXISTS omics_clinical.fn_semantic_lab_batch_list(integer, jsonb, integer);
+
 CREATE OR REPLACE FUNCTION omics_clinical.fn_semantic_lab_batch_list(
   p_user_id integer,
   p_params jsonb,
@@ -202,11 +204,17 @@ BEGIN
       v.first_run_started_at_utc::text AS first_run_started_at_utc,
       v.last_run_completed_at_utc::text AS last_run_completed_at_utc
     FROM "Meta"."VOmicsStudy" v
-    WHERE (v_customer_id IS NULL OR v.customer_id = v_customer_id)
-      AND (v_status IS NULL OR v.status = v_status)
+    WHERE (
+        v_customer_id IS NULL
+        OR NULLIF(btrim(COALESCE(v.customer_id::text, '')), '')::integer = v_customer_id
+      )
+      AND (v_status IS NULL OR v.status::text = v_status)
       AND (
-        v.customer_id IS NULL
-        OR omics_clinical.fn_user_can_access_customer(p_user_id, v.customer_id)
+        NULLIF(btrim(COALESCE(v.customer_id::text, '')), '') IS NULL
+        OR omics_clinical.fn_user_can_access_customer(
+          p_user_id,
+          NULLIF(btrim(COALESCE(v.customer_id::text, '')), '')::integer
+        )
       )
     ORDER BY v."ID"
     LIMIT v_lim;

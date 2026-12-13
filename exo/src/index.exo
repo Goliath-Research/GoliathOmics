@@ -205,6 +205,7 @@ module SemanticRuntime {
 
   type OmicsCustomerEntity {
     customerId: Int
+    metaObjectId: Int?
     name: String
     organizationId: Int
     samples: Vector<OmicsSampleEntity>?
@@ -213,6 +214,7 @@ module SemanticRuntime {
 
   type OmicsDiseaseEntity {
     diseaseId: Int
+    metaObjectId: Int?
     name: String
     parentId: Int?
     parentDisease: OmicsDiseaseEntity?
@@ -228,6 +230,7 @@ module SemanticRuntime {
 
   type OmicsInstitutionEntity {
     institutionId: Int
+    metaObjectId: Int?
     name: String
     patients: Vector<OmicsPatientEntity>?
   }
@@ -241,6 +244,7 @@ module SemanticRuntime {
   type OmicsLabBatchEntity {
     labBatchId: Int
     labId: Int?
+    metaObjectId: Int?
     name: String?
     lab: OmicsLabEntity?
     samples: Vector<OmicsSampleEntity>?
@@ -264,6 +268,7 @@ module SemanticRuntime {
     ethnicity: String?
     @access(false) externalId: String?
     institutionId: Int?
+    metaObjectId: Int?
     name: String
     patientId: Int
     race: String?
@@ -278,6 +283,7 @@ module SemanticRuntime {
     bmi: Float?
     customerId: Int?
     diseaseId: Int?
+    metaObjectId: Int?
     patientId: Int
     sampleId: Int
     sampleName: String?

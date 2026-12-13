@@ -56,6 +56,7 @@ SCRIPTS=(
   omics_storage_monitoring_and_retention.sql
   omics_erasure_and_restricted_fields.sql
   omics_semantic_ui_phase4.sql
+  omics_semantic_meta_key.sql
 )
 
 exec bash "$REPO_ROOT/scripts/apply_domain_schema.sh"

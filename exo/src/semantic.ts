@@ -134,11 +134,13 @@ const ENTITY_FIELD_MAP: Record<string, Record<string, string>> = {
   },
   "omics.customer": {
     "customer_id": "customerId",
+    "meta_object_id": "metaObjectId",
     "name": "name",
     "organization_id": "organizationId"
   },
   "omics.disease": {
     "disease_id": "diseaseId",
+    "meta_object_id": "metaObjectId",
     "name": "name",
     "parent_id": "parentId"
   },
@@ -151,6 +153,7 @@ const ENTITY_FIELD_MAP: Record<string, Record<string, string>> = {
   },
   "omics.institution": {
     "institution_id": "institutionId",
+    "meta_object_id": "metaObjectId",
     "name": "name"
   },
   "omics.lab": {
@@ -160,6 +163,7 @@ const ENTITY_FIELD_MAP: Record<string, Record<string, string>> = {
   "omics.lab_batch": {
     "lab_batch_id": "labBatchId",
     "lab_id": "labId",
+    "meta_object_id": "metaObjectId",
     "name": "name"
   },
   "omics.lab_reagent": {
@@ -177,6 +181,7 @@ const ENTITY_FIELD_MAP: Record<string, Record<string, string>> = {
   "omics.patient": {
     "ethnicity": "ethnicity",
     "institution_id": "institutionId",
+    "meta_object_id": "metaObjectId",
     "name": "name",
     "patient_id": "patientId",
     "race": "race",
@@ -187,6 +192,7 @@ const ENTITY_FIELD_MAP: Record<string, Record<string, string>> = {
     "bmi": "bmi",
     "customer_id": "customerId",
     "disease_id": "diseaseId",
+    "meta_object_id": "metaObjectId",
     "patient_id": "patientId",
     "sample_id": "sampleId",
     "sample_name": "sampleName",

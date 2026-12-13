@@ -497,3 +497,123 @@ def test_pg_entity_dashboard_bindings_and_data(phase4_pg_env: dict[str, str]) ->
         assert dash.get("activeTemplate", {}).get("refreshMode") == "sse"
         assert "external_id" not in dash_json
         assert "year_born" not in dash_json
+
+
+def test_pg_legacy_entities_return_meta_object_id_and_register_meta_key(
+    phase4_pg_env: dict[str, str],
+) -> None:
+    legacy_codes = ("customer", "disease", "institution", "lab_batch", "patient", "sample")
+    registered = _psql(
+        """
+        SELECT string_agg(e.code || ':' || a.code || ':' || a.column_name || ':' || a.json_type || ':' || a.role, ',' ORDER BY e.code)
+        FROM portal.semantic_attribute a
+        JOIN portal.semantic_entity e ON e.id = a.entity_id
+        WHERE e.namespace = 'omics' AND a.role = 'meta_key'
+        """,
+        phase4_pg_env,
+    )
+    expected = ",".join(f"{code}:meta_object_id:meta_object_id:integer:meta_key" for code in legacy_codes)
+    assert registered == expected
+
+    # Insert one unmapped row per legacy table, verify meta_object_id is NULL,
+    # then mirror each into Meta and verify the list function returns the Meta object ID.
+    suffix = uuid.uuid4().hex[:8]
+    user_id = int(_psql('SELECT "ID" FROM "RBAC"."Users" ORDER BY "ID" LIMIT 1', phase4_pg_env))
+    org_id = int(_psql('SELECT "ID" FROM portal."Organizations" ORDER BY "ID" LIMIT 1', phase4_pg_env))
+
+    inst_id = int(
+        _psql(
+            f"""INSERT INTO portal."Institutions" ("Name") VALUES ('mk-inst-{suffix}') RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    cust_id = int(
+        _psql(
+            f"""INSERT INTO portal."Customers" ("Name", "OrganizationID") VALUES ('mk-cust-{suffix}', {org_id}) RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    dis_id = int(
+        _psql(
+            f"""INSERT INTO portal."Diseases" ("Name") VALUES ('mk-dis-{suffix}') RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    pat_id = int(
+        _psql(
+            f"""INSERT INTO portal."Patients" ("Name", "InstitutionID") VALUES ('MKP-{suffix.upper()}', {inst_id}) RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    samp_id = int(
+        _psql(
+            f"""INSERT INTO portal."Samples" ("PatientID", "CustomerID", "DiseaseID", "SampleName")
+                VALUES ({pat_id}, {cust_id}, {dis_id}, 'mk-samp-{suffix}') RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    lab_id = int(
+        _psql(
+            f"""INSERT INTO portal."Labs" ("Name") VALUES ('mk-lab-{suffix}') RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    batch_id = int(
+        _psql(
+            f"""INSERT INTO portal."Batches" ("Name", "LabID") VALUES ('mk-batch-{suffix}', {lab_id}) RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+
+    checks = (
+        ("fn_semantic_institution_list", "institution_id", inst_id, "sp_meta_mirror_institution"),
+        ("fn_semantic_customer_list", "customer_id", cust_id, "sp_meta_mirror_customer"),
+        ("fn_semantic_disease_list", "disease_id", dis_id, "sp_meta_mirror_disease"),
+        ("fn_semantic_patient_list", "patient_id", pat_id, "sp_meta_mirror_patient"),
+        ("fn_semantic_sample_list", "sample_id", samp_id, "sp_meta_mirror_sample"),
+        ("fn_semantic_lab_batch_list", "lab_batch_id", batch_id, "sp_meta_mirror_lab_batch"),
+    )
+    for fn_name, id_col, row_id, mirror_fn in checks:
+        before = _psql(
+            f"""
+            SELECT COALESCE(meta_object_id::text, 'NULL')
+            FROM omics_clinical.{fn_name}({user_id}, '{{}}'::jsonb, 500)
+            WHERE {id_col} = {row_id}
+            """,
+            phase4_pg_env,
+        )
+        assert before == "NULL", f"{fn_name} expected NULL before mirror, got {before!r}"
+
+        mirrored_obj_id = int(
+            _psql(f"SELECT omics_clinical.{mirror_fn}({row_id})", phase4_pg_env)
+        )
+        assert mirrored_obj_id > 0
+
+        after = _psql(
+            f"""
+            SELECT COALESCE(meta_object_id::text, 'NULL')
+            FROM omics_clinical.{fn_name}({user_id}, '{{}}'::jsonb, 500)
+            WHERE {id_col} = {row_id}
+            """,
+            phase4_pg_env,
+        )
+        assert after == str(mirrored_obj_id), (
+            f"{fn_name} expected meta_object_id={mirrored_obj_id}, got {after!r}"
+        )
+
+    # Verify sp_run_semantic_request accepts `limit` on omics list requests.
+    token = phase4_pg_env["PHASE4_SESSION_TOKEN"]
+    for req_code in ("omics.customer.list", "omics.disease.list", "omics.study.list"):
+        cnt = int(
+            _psql(
+                f"""
+                SELECT count(*)
+                FROM portal.sp_run_semantic_request(
+                  '{token}', '{req_code}', '1', '{{"limit": 10}}'::jsonb
+                )
+                """,
+                phase4_pg_env,
+            )
+        )
+        assert cnt <= 10
+
