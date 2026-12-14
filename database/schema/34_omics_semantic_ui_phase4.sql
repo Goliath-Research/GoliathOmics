@@ -105,8 +105,381 @@ END
 $phase4_fields$;
 
 -- ---------------------------------------------------------------------------
--- 2. Semantic list functions & typed study start request wrapper
+-- 2. Meta object ID resolvers & semantic list functions
+--    Relation attributes/filters in semantic list requests always carry and
+--    filter by the target record's Meta object ID ("Meta"."Objs"."ID"),
+--    returning NULL when a legacy/internal reference has no Meta object.
 -- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION omics_clinical.fn_resolve_study_meta_id(p_raw_id bigint)
+RETURNS integer
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = omics_clinical, "Meta", cfg, pg_temp
+AS $$
+DECLARE
+  v_meta_id integer;
+BEGIN
+  IF p_raw_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  IF to_regclass('omics_clinical.study_meta_link') IS NOT NULL THEN
+    SELECT l.meta_obj_id INTO v_meta_id
+    FROM omics_clinical.study_meta_link l
+    WHERE l.study_row_id = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+  END IF;
+
+  IF to_regclass('"Meta"."VOmicsStudy"') IS NOT NULL THEN
+    SELECT vs."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsStudy" vs
+    WHERE NULLIF(btrim(COALESCE(vs.cfg_study_row_id::text, '')), '')::bigint = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+
+    IF p_raw_id BETWEEN 1 AND 2147483647 AND (
+      to_regclass('cfg.study') IS NULL
+      OR NOT EXISTS (SELECT 1 FROM cfg.study cs WHERE cs.id = p_raw_id)
+    ) THEN
+      SELECT vs."ID"::integer INTO v_meta_id
+      FROM "Meta"."VOmicsStudy" vs
+      WHERE vs."ID" = p_raw_id::integer
+      LIMIT 1;
+      IF v_meta_id IS NOT NULL THEN
+        RETURN v_meta_id;
+      END IF;
+    END IF;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION omics_clinical.fn_resolve_sequencing_run_meta_id(p_raw_id bigint)
+RETURNS integer
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = omics_clinical, "Meta", wf, pg_temp
+AS $$
+DECLARE
+  v_meta_id integer;
+BEGIN
+  IF p_raw_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  IF to_regclass('omics_clinical.wf_meta_object_link') IS NOT NULL THEN
+    SELECT l.meta_obj_id INTO v_meta_id
+    FROM omics_clinical.wf_meta_object_link l
+    WHERE l.source_node_execution_id = p_raw_id
+      AND l.class_name = 'omics/SequencingRun'
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+  END IF;
+
+  IF to_regclass('"Meta"."VOmicsSequencingRun"') IS NOT NULL THEN
+    SELECT sr."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsSequencingRun" sr
+    WHERE NULLIF(btrim(COALESCE(sr.source_node_execution_id::text, '')), '')::bigint = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+
+    IF p_raw_id BETWEEN 1 AND 2147483647 AND (
+      to_regclass('wf.node_execution') IS NULL
+      OR NOT EXISTS (SELECT 1 FROM wf.node_execution ne WHERE ne.id = p_raw_id)
+    ) THEN
+      SELECT sr."ID"::integer INTO v_meta_id
+      FROM "Meta"."VOmicsSequencingRun" sr
+      WHERE sr."ID" = p_raw_id::integer
+      LIMIT 1;
+      IF v_meta_id IS NOT NULL THEN
+        RETURN v_meta_id;
+      END IF;
+    END IF;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION omics_clinical.fn_resolve_sample_meta_id(p_raw_id integer)
+RETURNS integer
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = omics_clinical, portal, "Meta", pg_temp
+AS $$
+DECLARE
+  v_meta_id integer;
+BEGIN
+  IF p_raw_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT s."MetaObjectID" INTO v_meta_id
+  FROM portal."Samples" s
+  WHERE s."ID" = p_raw_id;
+  IF FOUND THEN
+    RETURN v_meta_id;
+  END IF;
+
+  IF to_regclass('"Meta"."VOmicsSample"') IS NOT NULL THEN
+    SELECT ms."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsSample" ms
+    WHERE NULLIF(btrim(COALESCE(ms.legacy_sample_id::text, '')), '')::integer = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+
+    SELECT ms."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsSample" ms
+    WHERE ms."ID" = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION omics_clinical.fn_resolve_lab_batch_meta_id(p_raw_id integer)
+RETURNS integer
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = omics_clinical, portal, "Meta", pg_temp
+AS $$
+DECLARE
+  v_meta_id integer;
+BEGIN
+  IF p_raw_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT b."MetaObjectID" INTO v_meta_id
+  FROM portal."Batches" b
+  WHERE b."ID" = p_raw_id;
+  IF FOUND THEN
+    RETURN v_meta_id;
+  END IF;
+
+  IF to_regclass('"Meta"."VOmicsLabBatch"') IS NOT NULL THEN
+    SELECT mb."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsLabBatch" mb
+    WHERE NULLIF(btrim(COALESCE(mb.legacy_batch_id::text, '')), '')::integer = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+
+    SELECT mb."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsLabBatch" mb
+    WHERE mb."ID" = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION omics_clinical.fn_resolve_customer_meta_id(p_raw_id integer)
+RETURNS integer
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = omics_clinical, portal, "Meta", pg_temp
+AS $$
+DECLARE
+  v_meta_id integer;
+BEGIN
+  IF p_raw_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT c."MetaObjectID" INTO v_meta_id
+  FROM portal."Customers" c
+  WHERE c."ID" = p_raw_id;
+  IF FOUND THEN
+    RETURN v_meta_id;
+  END IF;
+
+  IF to_regclass('"Meta"."VOmicsCustomer"') IS NOT NULL THEN
+    SELECT mc."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsCustomer" mc
+    WHERE NULLIF(btrim(COALESCE(mc.legacy_customer_id::text, '')), '')::integer = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+
+    SELECT mc."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsCustomer" mc
+    WHERE mc."ID" = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION omics_clinical.fn_resolve_patient_meta_id(p_raw_id integer)
+RETURNS integer
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = omics_clinical, portal, "Meta", pg_temp
+AS $$
+DECLARE
+  v_meta_id integer;
+BEGIN
+  IF p_raw_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT p."MetaObjectID" INTO v_meta_id
+  FROM portal."Patients" p
+  WHERE p."ID" = p_raw_id;
+  IF FOUND THEN
+    RETURN v_meta_id;
+  END IF;
+
+  IF to_regclass('"Meta"."VOmicsPatient"') IS NOT NULL THEN
+    SELECT mp."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsPatient" mp
+    WHERE NULLIF(btrim(COALESCE(mp.legacy_patient_id::text, '')), '')::integer = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+
+    SELECT mp."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsPatient" mp
+    WHERE mp."ID" = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION omics_clinical.fn_resolve_disease_meta_id(p_raw_id integer)
+RETURNS integer
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = omics_clinical, portal, "Meta", pg_temp
+AS $$
+DECLARE
+  v_meta_id integer;
+BEGIN
+  IF p_raw_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT d."MetaObjectID" INTO v_meta_id
+  FROM portal."Diseases" d
+  WHERE d."ID" = p_raw_id;
+  IF FOUND THEN
+    RETURN v_meta_id;
+  END IF;
+
+  IF to_regclass('"Meta"."VOmicsDisease"') IS NOT NULL THEN
+    SELECT md."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsDisease" md
+    WHERE NULLIF(btrim(COALESCE(md.legacy_disease_id::text, '')), '')::integer = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+
+    SELECT md."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsDisease" md
+    WHERE md."ID" = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION omics_clinical.fn_resolve_institution_meta_id(p_raw_id integer)
+RETURNS integer
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = omics_clinical, portal, "Meta", pg_temp
+AS $$
+DECLARE
+  v_meta_id integer;
+BEGIN
+  IF p_raw_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT i."MetaObjectID" INTO v_meta_id
+  FROM portal."Institutions" i
+  WHERE i."ID" = p_raw_id;
+  IF FOUND THEN
+    RETURN v_meta_id;
+  END IF;
+
+  IF to_regclass('"Meta"."VOmicsInstitution"') IS NOT NULL THEN
+    SELECT mi."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsInstitution" mi
+    WHERE NULLIF(btrim(COALESCE(mi.legacy_institution_id::text, '')), '')::integer = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+
+    SELECT mi."ID"::integer INTO v_meta_id
+    FROM "Meta"."VOmicsInstitution" mi
+    WHERE mi."ID" = p_raw_id
+    LIMIT 1;
+    IF v_meta_id IS NOT NULL THEN
+      RETURN v_meta_id;
+    END IF;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION omics_clinical.fn_resolve_study_meta_id(bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION omics_clinical.fn_resolve_sequencing_run_meta_id(bigint) FROM PUBLIC;
+REVOKE ALL ON FUNCTION omics_clinical.fn_resolve_sample_meta_id(integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION omics_clinical.fn_resolve_lab_batch_meta_id(integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION omics_clinical.fn_resolve_customer_meta_id(integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION omics_clinical.fn_resolve_patient_meta_id(integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION omics_clinical.fn_resolve_disease_meta_id(integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION omics_clinical.fn_resolve_institution_meta_id(integer) FROM PUBLIC;
+
 DROP FUNCTION IF EXISTS omics_clinical.fn_semantic_lab_batch_list(integer, jsonb, integer);
 
 CREATE OR REPLACE FUNCTION omics_clinical.fn_semantic_lab_batch_list(
@@ -156,6 +529,8 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS omics_clinical.fn_semantic_study_list(integer, jsonb, integer);
+
 CREATE OR REPLACE FUNCTION omics_clinical.fn_semantic_study_list(
   p_user_id integer,
   p_params jsonb,
@@ -193,30 +568,45 @@ BEGIN
   IF to_regclass('"Meta"."VOmicsStudy"') IS NOT NULL THEN
     RETURN QUERY
     SELECT
-      v."ID"::integer AS study_id,
-      v.name::text AS name,
-      v.description::text AS description,
-      v.cfg_study_row_id::integer AS cfg_study_row_id,
-      v.status::text AS status,
-      v.study_version::text AS study_version,
-      v.customer_id::integer AS customer_id,
-      v.run_count::integer AS run_count,
-      v.first_run_started_at_utc::text AS first_run_started_at_utc,
-      v.last_run_completed_at_utc::text AS last_run_completed_at_utc
-    FROM "Meta"."VOmicsStudy" v
-    WHERE (
-        v_customer_id IS NULL
-        OR NULLIF(btrim(COALESCE(v.customer_id::text, '')), '')::integer = v_customer_id
-      )
-      AND (v_status IS NULL OR v.status::text = v_status)
-      AND (
-        NULLIF(btrim(COALESCE(v.customer_id::text, '')), '') IS NULL
-        OR omics_clinical.fn_user_can_access_customer(
-          p_user_id,
+      r.study_id,
+      r.name,
+      r.description,
+      r.cfg_study_row_id,
+      r.status,
+      r.study_version,
+      r.customer_id,
+      r.run_count,
+      r.first_run_started_at_utc,
+      r.last_run_completed_at_utc
+    FROM (
+      SELECT
+        v."ID"::integer AS study_id,
+        v.name::text AS name,
+        v.description::text AS description,
+        NULLIF(btrim(COALESCE(v.cfg_study_row_id::text, '')), '')::integer AS cfg_study_row_id,
+        v.status::text AS status,
+        v.study_version::text AS study_version,
+        NULLIF(btrim(COALESCE(v.customer_id::text, '')), '')::integer AS raw_customer_id,
+        omics_clinical.fn_resolve_customer_meta_id(
           NULLIF(btrim(COALESCE(v.customer_id::text, '')), '')::integer
+        ) AS customer_id,
+        NULLIF(btrim(COALESCE(v.run_count::text, '')), '')::integer AS run_count,
+        v.first_run_started_at_utc::text AS first_run_started_at_utc,
+        v.last_run_completed_at_utc::text AS last_run_completed_at_utc
+      FROM "Meta"."VOmicsStudy" v
+    ) r
+    WHERE (v_customer_id IS NULL OR r.customer_id = v_customer_id)
+      AND (v_status IS NULL OR r.status = v_status)
+      AND (
+        r.raw_customer_id IS NULL
+        OR EXISTS (
+          SELECT 1
+          FROM portal."Customers" c
+          WHERE (c."ID" = r.raw_customer_id OR c."MetaObjectID" = r.raw_customer_id)
+            AND omics_clinical.fn_user_can_access_organization(p_user_id, c."OrganizationID")
         )
       )
-    ORDER BY v."ID"
+    ORDER BY r.study_id
     LIMIT v_lim;
     RETURN;
   END IF;
@@ -235,6 +625,7 @@ BEGIN
     NULL::text
   FROM cfg.study s
   WHERE (v_status IS NULL OR s.status = v_status)
+    AND v_customer_id IS NULL
   ORDER BY s.id
   LIMIT v_lim;
 END;
@@ -359,30 +750,40 @@ BEGIN
 
   RETURN QUERY
   SELECT
-    v."ID"::integer AS sequencing_run_id,
-    NULLIF(btrim(COALESCE(v.source_node_execution_id::text, '')), '')::integer AS source_node_execution_id,
-    NULLIF(btrim(COALESCE(v.workflow_instance_id::text, '')), '')::integer AS workflow_instance_id,
-    v.sample_name::text AS sample_name,
-    NULLIF(btrim(COALESCE(v.sample_id::text, '')), '')::integer AS sample_id,
-    NULLIF(btrim(COALESCE(v.study_id::text, '')), '')::integer AS study_id,
-    NULLIF(btrim(COALESCE(v.lab_batch_id::text, '')), '')::integer AS lab_batch_id,
-    v.run_accession::text AS run_accession,
-    NULLIF(btrim(COALESCE(v.fastq_count::text, '')), '')::integer AS fastq_count,
-    v.ingested_at_utc::text AS ingested_at_utc
-  FROM "Meta"."VOmicsSequencingRun" v
-  WHERE (
-      v_study_id IS NULL
-      OR NULLIF(btrim(COALESCE(v.study_id::text, '')), '')::integer = v_study_id
-    )
-    AND (
-      v_sample_id IS NULL
-      OR NULLIF(btrim(COALESCE(v.sample_id::text, '')), '')::integer = v_sample_id
-    )
-    AND (
-      v_lab_batch_id IS NULL
-      OR NULLIF(btrim(COALESCE(v.lab_batch_id::text, '')), '')::integer = v_lab_batch_id
-    )
-  ORDER BY v."ID"
+    r.sequencing_run_id,
+    r.source_node_execution_id,
+    r.workflow_instance_id,
+    r.sample_name,
+    r.sample_id,
+    r.study_id,
+    r.lab_batch_id,
+    r.run_accession,
+    r.fastq_count,
+    r.ingested_at_utc
+  FROM (
+    SELECT
+      v."ID"::integer AS sequencing_run_id,
+      NULLIF(btrim(COALESCE(v.source_node_execution_id::text, '')), '')::integer AS source_node_execution_id,
+      NULLIF(btrim(COALESCE(v.workflow_instance_id::text, '')), '')::integer AS workflow_instance_id,
+      v.sample_name::text AS sample_name,
+      omics_clinical.fn_resolve_sample_meta_id(
+        NULLIF(btrim(COALESCE(v.sample_id::text, '')), '')::integer
+      ) AS sample_id,
+      omics_clinical.fn_resolve_study_meta_id(
+        NULLIF(btrim(COALESCE(v.study_id::text, '')), '')::bigint
+      ) AS study_id,
+      omics_clinical.fn_resolve_lab_batch_meta_id(
+        NULLIF(btrim(COALESCE(v.lab_batch_id::text, '')), '')::integer
+      ) AS lab_batch_id,
+      v.run_accession::text AS run_accession,
+      NULLIF(btrim(COALESCE(v.fastq_count::text, '')), '')::integer AS fastq_count,
+      v.ingested_at_utc::text AS ingested_at_utc
+    FROM "Meta"."VOmicsSequencingRun" v
+  ) r
+  WHERE (v_study_id IS NULL OR r.study_id = v_study_id)
+    AND (v_sample_id IS NULL OR r.sample_id = v_sample_id)
+    AND (v_lab_batch_id IS NULL OR r.lab_batch_id = v_lab_batch_id)
+  ORDER BY r.sequencing_run_id
   LIMIT v_lim;
 END;
 $$;
@@ -436,34 +837,47 @@ BEGIN
 
   RETURN QUERY
   SELECT
-    v."ID"::integer AS alignment_result_id,
-    NULLIF(btrim(COALESCE(v.source_node_execution_id::text, '')), '')::integer AS source_node_execution_id,
-    NULLIF(btrim(COALESCE(v.workflow_instance_id::text, '')), '')::integer AS workflow_instance_id,
-    v.sample_name::text AS sample_name,
-    NULLIF(btrim(COALESCE(v.sample_id::text, '')), '')::integer AS sample_id,
-    NULLIF(btrim(COALESCE(v.study_id::text, '')), '')::integer AS study_id,
-    NULLIF(btrim(COALESCE(v.sequencing_run_id::text, '')), '')::integer AS sequencing_run_id,
-    v.aligner_action::text AS aligner_action,
-    v.align_engine::text AS align_engine,
-    v.bam_path::text AS bam_path,
-    v.output_dir::text AS output_dir,
-    v.qc_metrics_path::text AS qc_metrics_path,
-    v.completed_at_utc::text AS completed_at_utc
-  FROM "Meta"."VOmicsAlignmentResult" v
-  WHERE (
-      v_study_id IS NULL
-      OR NULLIF(btrim(COALESCE(v.study_id::text, '')), '')::integer = v_study_id
-    )
-    AND (
-      v_sample_id IS NULL
-      OR NULLIF(btrim(COALESCE(v.sample_id::text, '')), '')::integer = v_sample_id
-    )
-    AND (
-      v_run_id IS NULL
-      OR NULLIF(btrim(COALESCE(v.sequencing_run_id::text, '')), '')::integer = v_run_id
-    )
-    AND (v_engine IS NULL OR v.align_engine::text = v_engine)
-  ORDER BY v."ID"
+    r.alignment_result_id,
+    r.source_node_execution_id,
+    r.workflow_instance_id,
+    r.sample_name,
+    r.sample_id,
+    r.study_id,
+    r.sequencing_run_id,
+    r.aligner_action,
+    r.align_engine,
+    r.bam_path,
+    r.output_dir,
+    r.qc_metrics_path,
+    r.completed_at_utc
+  FROM (
+    SELECT
+      v."ID"::integer AS alignment_result_id,
+      NULLIF(btrim(COALESCE(v.source_node_execution_id::text, '')), '')::integer AS source_node_execution_id,
+      NULLIF(btrim(COALESCE(v.workflow_instance_id::text, '')), '')::integer AS workflow_instance_id,
+      v.sample_name::text AS sample_name,
+      omics_clinical.fn_resolve_sample_meta_id(
+        NULLIF(btrim(COALESCE(v.sample_id::text, '')), '')::integer
+      ) AS sample_id,
+      omics_clinical.fn_resolve_study_meta_id(
+        NULLIF(btrim(COALESCE(v.study_id::text, '')), '')::bigint
+      ) AS study_id,
+      omics_clinical.fn_resolve_sequencing_run_meta_id(
+        NULLIF(btrim(COALESCE(v.sequencing_run_id::text, '')), '')::bigint
+      ) AS sequencing_run_id,
+      v.aligner_action::text AS aligner_action,
+      v.align_engine::text AS align_engine,
+      v.bam_path::text AS bam_path,
+      v.output_dir::text AS output_dir,
+      v.qc_metrics_path::text AS qc_metrics_path,
+      v.completed_at_utc::text AS completed_at_utc
+    FROM "Meta"."VOmicsAlignmentResult" v
+  ) r
+  WHERE (v_study_id IS NULL OR r.study_id = v_study_id)
+    AND (v_sample_id IS NULL OR r.sample_id = v_sample_id)
+    AND (v_run_id IS NULL OR r.sequencing_run_id = v_run_id)
+    AND (v_engine IS NULL OR r.align_engine = v_engine)
+  ORDER BY r.alignment_result_id
   LIMIT v_lim;
 END;
 $$;
