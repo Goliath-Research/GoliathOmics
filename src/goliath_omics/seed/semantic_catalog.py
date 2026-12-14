@@ -8,6 +8,7 @@ import sys
 
 from goliath_app.semantic.export import _schema_id, content_hash_for, relation_payload
 
+from goliath_omics.seed.views_dashboards import seed_views_and_dashboards
 from goliath_omics.semantic.catalog import (
     SEMANTIC_CATALOG,
     SEMANTIC_RELATIONS,
@@ -255,6 +256,7 @@ def seed(conn) -> int:
                     """,
                     (id_key, OMICS_NAMESPACE, entity_code, id_key),
                 )
+        count += seed_views_and_dashboards(cur)
     conn.commit()
     return count
 
