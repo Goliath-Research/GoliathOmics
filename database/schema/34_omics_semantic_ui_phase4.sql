@@ -315,6 +315,8 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS omics_clinical.fn_semantic_sequencing_run_list(integer, jsonb, integer);
+
 CREATE OR REPLACE FUNCTION omics_clinical.fn_semantic_sequencing_run_list(
   p_user_id integer,
   p_params jsonb,
@@ -358,23 +360,34 @@ BEGIN
   RETURN QUERY
   SELECT
     v."ID"::integer AS sequencing_run_id,
-    v.source_node_execution_id::integer AS source_node_execution_id,
-    v.workflow_instance_id::integer AS workflow_instance_id,
+    NULLIF(btrim(COALESCE(v.source_node_execution_id::text, '')), '')::integer AS source_node_execution_id,
+    NULLIF(btrim(COALESCE(v.workflow_instance_id::text, '')), '')::integer AS workflow_instance_id,
     v.sample_name::text AS sample_name,
-    v.sample_id::integer AS sample_id,
-    v.study_id::integer AS study_id,
-    v.lab_batch_id::integer AS lab_batch_id,
+    NULLIF(btrim(COALESCE(v.sample_id::text, '')), '')::integer AS sample_id,
+    NULLIF(btrim(COALESCE(v.study_id::text, '')), '')::integer AS study_id,
+    NULLIF(btrim(COALESCE(v.lab_batch_id::text, '')), '')::integer AS lab_batch_id,
     v.run_accession::text AS run_accession,
-    v.fastq_count::integer AS fastq_count,
+    NULLIF(btrim(COALESCE(v.fastq_count::text, '')), '')::integer AS fastq_count,
     v.ingested_at_utc::text AS ingested_at_utc
   FROM "Meta"."VOmicsSequencingRun" v
-  WHERE (v_study_id IS NULL OR v.study_id = v_study_id)
-    AND (v_sample_id IS NULL OR v.sample_id = v_sample_id)
-    AND (v_lab_batch_id IS NULL OR v.lab_batch_id = v_lab_batch_id)
+  WHERE (
+      v_study_id IS NULL
+      OR NULLIF(btrim(COALESCE(v.study_id::text, '')), '')::integer = v_study_id
+    )
+    AND (
+      v_sample_id IS NULL
+      OR NULLIF(btrim(COALESCE(v.sample_id::text, '')), '')::integer = v_sample_id
+    )
+    AND (
+      v_lab_batch_id IS NULL
+      OR NULLIF(btrim(COALESCE(v.lab_batch_id::text, '')), '')::integer = v_lab_batch_id
+    )
   ORDER BY v."ID"
   LIMIT v_lim;
 END;
 $$;
+
+DROP FUNCTION IF EXISTS omics_clinical.fn_semantic_alignment_result_list(integer, jsonb, integer);
 
 CREATE OR REPLACE FUNCTION omics_clinical.fn_semantic_alignment_result_list(
   p_user_id integer,
@@ -424,12 +437,12 @@ BEGIN
   RETURN QUERY
   SELECT
     v."ID"::integer AS alignment_result_id,
-    v.source_node_execution_id::integer AS source_node_execution_id,
-    v.workflow_instance_id::integer AS workflow_instance_id,
+    NULLIF(btrim(COALESCE(v.source_node_execution_id::text, '')), '')::integer AS source_node_execution_id,
+    NULLIF(btrim(COALESCE(v.workflow_instance_id::text, '')), '')::integer AS workflow_instance_id,
     v.sample_name::text AS sample_name,
-    v.sample_id::integer AS sample_id,
-    v.study_id::integer AS study_id,
-    v.sequencing_run_id::integer AS sequencing_run_id,
+    NULLIF(btrim(COALESCE(v.sample_id::text, '')), '')::integer AS sample_id,
+    NULLIF(btrim(COALESCE(v.study_id::text, '')), '')::integer AS study_id,
+    NULLIF(btrim(COALESCE(v.sequencing_run_id::text, '')), '')::integer AS sequencing_run_id,
     v.aligner_action::text AS aligner_action,
     v.align_engine::text AS align_engine,
     v.bam_path::text AS bam_path,
@@ -437,10 +450,19 @@ BEGIN
     v.qc_metrics_path::text AS qc_metrics_path,
     v.completed_at_utc::text AS completed_at_utc
   FROM "Meta"."VOmicsAlignmentResult" v
-  WHERE (v_study_id IS NULL OR v.study_id = v_study_id)
-    AND (v_sample_id IS NULL OR v.sample_id = v_sample_id)
-    AND (v_run_id IS NULL OR v.sequencing_run_id = v_run_id)
-    AND (v_engine IS NULL OR v.align_engine = v_engine)
+  WHERE (
+      v_study_id IS NULL
+      OR NULLIF(btrim(COALESCE(v.study_id::text, '')), '')::integer = v_study_id
+    )
+    AND (
+      v_sample_id IS NULL
+      OR NULLIF(btrim(COALESCE(v.sample_id::text, '')), '')::integer = v_sample_id
+    )
+    AND (
+      v_run_id IS NULL
+      OR NULLIF(btrim(COALESCE(v.sequencing_run_id::text, '')), '')::integer = v_run_id
+    )
+    AND (v_engine IS NULL OR v.align_engine::text = v_engine)
   ORDER BY v."ID"
   LIMIT v_lim;
 END;

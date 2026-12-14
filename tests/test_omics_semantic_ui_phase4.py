@@ -617,3 +617,134 @@ def test_pg_legacy_entities_return_meta_object_id_and_register_meta_key(
         )
         assert cnt <= 10
 
+
+def test_pg_sequencing_run_and_alignment_result_list_text_id_filters(
+    phase4_pg_env: dict[str, str],
+) -> None:
+    token = phase4_pg_env["PHASE4_SESSION_TOKEN"]
+    suffix = uuid.uuid4().hex[:8]
+
+    run_col_types = _psql(
+        """
+        SELECT string_agg(a.attname || ':' || format_type(a.atttypid, a.atttypmod), ',' ORDER BY a.attname)
+        FROM pg_attribute a
+        WHERE a.attrelid = '"Meta"."VOmicsSequencingRun"'::regclass
+          AND a.attname IN ('lab_batch_id', 'sample_id', 'study_id')
+          AND NOT a.attisdropped
+        """,
+        phase4_pg_env,
+    )
+    assert run_col_types == "lab_batch_id:text,sample_id:text,study_id:text"
+
+    aln_col_types = _psql(
+        """
+        SELECT string_agg(a.attname || ':' || format_type(a.atttypid, a.atttypmod), ',' ORDER BY a.attname)
+        FROM pg_attribute a
+        WHERE a.attrelid = '"Meta"."VOmicsAlignmentResult"'::regclass
+          AND a.attname IN ('sample_id', 'sequencing_run_id', 'study_id')
+          AND NOT a.attisdropped
+        """,
+        phase4_pg_env,
+    )
+    assert aln_col_types == "sample_id:text,sequencing_run_id:text,study_id:text"
+
+    study_filter_id = 91001
+    sample_filter_id = 92002
+    batch_filter_id = 93003
+
+    run_obj_id = int(
+        _psql(
+            f"""
+            SELECT "Meta".sp_obj_insert(
+              (SELECT "ID" FROM "Meta"."Classes" WHERE "Name" = 'omics/SequencingRun' LIMIT 1),
+              jsonb_build_object(
+                'Label', 'sr-run-{suffix}',
+                'source_node_execution_id', 7001,
+                'workflow_instance_id', 8001,
+                'sample_name', 'sr-sample-{suffix}',
+                'sample_id', {sample_filter_id},
+                'study_id', {study_filter_id},
+                'lab_batch_id', {batch_filter_id},
+                'run_accession', 'SRR-{suffix}',
+                'fastq_count', 2,
+                'ingested_at_utc', '2026-12-14T00:00:00Z'
+              )
+            )
+            """,
+            phase4_pg_env,
+        )
+    )
+    assert run_obj_id > 0
+
+    aln_obj_id = int(
+        _psql(
+            f"""
+            SELECT "Meta".sp_obj_insert(
+              (SELECT "ID" FROM "Meta"."Classes" WHERE "Name" = 'omics/AlignmentResult' LIMIT 1),
+              jsonb_build_object(
+                'Label', 'sr-aln-{suffix}',
+                'source_node_execution_id', 7002,
+                'workflow_instance_id', 8002,
+                'sample_name', 'sr-sample-{suffix}',
+                'sample_id', {sample_filter_id},
+                'study_id', {study_filter_id},
+                'sequencing_run_id', {run_obj_id},
+                'aligner_action', 'align.bwa_mem2',
+                'align_engine', 'bwa-mem2',
+                'bam_path', '/tmp/sr-{suffix}.bam',
+                'output_dir', '/tmp/sr-{suffix}',
+                'qc_metrics_path', '/tmp/sr-{suffix}.qc.json',
+                'completed_at_utc', '2026-12-14T00:05:00Z'
+              )
+            )
+            """,
+            phase4_pg_env,
+        )
+    )
+    assert aln_obj_id > 0
+
+    run_filter_cases = (
+        {},
+        {"study_id": study_filter_id},
+        {"sample_id": sample_filter_id},
+        {"lab_batch_id": batch_filter_id},
+    )
+    for params in run_filter_cases:
+        params_json = json.dumps(params)
+        matched_ids = _psql(
+            f"""
+            SELECT string_agg(r.row_json->>'sequencing_run_id', ',')
+            FROM portal.sp_run_semantic_request(
+              '{token}', 'omics.sequencing_run.list', '1', '{params_json}'::jsonb
+            ) AS r(row_json)
+            WHERE (r.row_json->>'sequencing_run_id')::integer = {run_obj_id}
+            """,
+            phase4_pg_env,
+        )
+        assert matched_ids == str(run_obj_id), (
+            f"omics.sequencing_run.list with {params} expected Meta object ID {run_obj_id}, got {matched_ids!r}"
+        )
+
+    aln_filter_cases = (
+        {},
+        {"study_id": study_filter_id},
+        {"sample_id": sample_filter_id},
+        {"sequencing_run_id": run_obj_id},
+    )
+    for params in aln_filter_cases:
+        params_json = json.dumps(params)
+        matched_ids = _psql(
+            f"""
+            SELECT string_agg(r.row_json->>'alignment_result_id', ',')
+            FROM portal.sp_run_semantic_request(
+              '{token}', 'omics.alignment_result.list', '1', '{params_json}'::jsonb
+            ) AS r(row_json)
+            WHERE (r.row_json->>'alignment_result_id')::integer = {aln_obj_id}
+            """,
+            phase4_pg_env,
+        )
+        assert matched_ids == str(aln_obj_id), (
+            f"omics.alignment_result.list with {params} expected Meta object ID {aln_obj_id}, got {matched_ids!r}"
+        )
+
+
