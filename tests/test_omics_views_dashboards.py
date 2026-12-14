@@ -449,7 +449,7 @@ def test_pg_each_seeded_view_request_accepts_declared_params_and_bounded_limit(
                 f"""
                 SELECT count(*)
                 FROM portal.sp_run_semantic_request(
-                  '{token}', '{view.semantic_request_code}', '{payload}'::jsonb, '1'
+                  '{token}', '{view.semantic_request_code}', '1', '{payload}'::jsonb
                 )
                 """,
                 views_pg_env,
@@ -464,21 +464,21 @@ def test_pg_each_seeded_view_request_accepts_declared_params_and_bounded_limit(
             f"""
             SELECT count(*)
             FROM portal.sp_run_semantic_request(
-              '{token}', '{view.semantic_request_code}', '{full_payload}'::jsonb, '1'
+              '{token}', '{view.semantic_request_code}', '1', '{full_payload}'::jsonb
             )
             """,
             views_pg_env,
         )
 
-        # 3. Out-of-range limits must be rejected.
+        # 3. Out-of-range limits must be rejected with GS400 limit validation.
         for bad_limit in (0, 501):
             bad_payload = json.dumps({"limit": bad_limit})
-            with pytest.raises(RuntimeError):
+            with pytest.raises(RuntimeError, match="param limit must be integer between 1 and 500"):
                 _psql(
                     f"""
                     SELECT count(*)
                     FROM portal.sp_run_semantic_request(
-                      '{token}', '{view.semantic_request_code}', '{bad_payload}'::jsonb, '1'
+                      '{token}', '{view.semantic_request_code}', '1', '{bad_payload}'::jsonb
                     )
                     """,
                     views_pg_env,
