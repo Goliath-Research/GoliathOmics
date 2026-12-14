@@ -242,7 +242,9 @@ GoliathOmics adopts GoliathApp Semantic UI Phases 1–3 and the generic entity U
    `database/schema/16_omics_portal_host_nav.sql` replaces the legacy hand-written `/app/omics/*` nav with dynamic `/app/entities/omics/<entity_code>` nodes bound in `portal.semantic_nav_binding`. `34_omics_semantic_ui_phase4.sql` registers `study.request_start` as a typed `wf.workflow_action` + `omics/Study.request_study_start` Meta method + `portal.semantic_action_binding` wrapping `portal.sp_request_study_start` with zero raw JSON inputs.
 5. **Auto-generated branching guided workflows & SSE entity dashboards:**
    `portal.sp_session_generate_guided_workflow` / `sp_session_start_guided_workflow` synthesize a branching guided flow (`IF`/`SWITCH`/`FOREACH`/`WAIT_EVENT`) directly from `omics.study` relations and `study.request_start` while stripping all G1 `'restricted'` fields. `34_omics_semantic_ui_phase4.sql` binds four `platform/EntityDashboardTemplate` objects (`omics_study_operations`, `omics_lab_batch_operations`, `omics_sequencing_run_operations`, `omics_alignment_result_operations`) with `RefreshMode = 'sse'` for real-time run/analysis monitoring.
-6. **Merged Exograph façade (`exo/`):**
+6. **Seeded operator saved views & dashboards (`platform/OperatorView`, `platform/Dashboard`):**
+   `goliath_omics.seed.views_dashboards` (invoked automatically by `python3 -m goliath_omics.seed.semantic_catalog`, or standalone via `python3 -m goliath_omics.seed.views_dashboards` / `goliath-omics-seed-views`) idempotently populates seven scope-visible omics saved views over existing declared `omics.*.list` requests (**Studies**, **Runs per study**, **Sequencing runs by study**, **Alignment results by run**, **Samples**, **Lab batches**, **Customers**) and the **Omics operations** 4-panel dashboard (**Studies by state**, **Runs per study**, **Recent sequencing runs**, **Recent alignment results by engine**) in `portal.operator_view`, `portal.operator_dashboard`, and `portal.operator_dashboard_widget`, syncing their backing `platform/OperatorView` and `platform/Dashboard` Meta objects via `portal.fn_operator_view_sync_meta` and `portal.fn_operator_dashboard_sync_meta`. All views omit `'sensitive'`, `'restricted'`, and `'internal'` attributes (such as `sample_name` and alignment storage paths), use only declared filter parameters with bounded `limit` (`1..500`), and seed only for existing active organization scopes in `"RBAC"."Scopes"` without inventing tenants or users.
+7. **Merged Exograph façade (`exo/`):**
    `exo/src/index.exo` and `exo/src/semantic.ts` are generated from the merged GoliathApp + GoliathOmics catalogs and checked for drift in CI:
 
 ```bash
@@ -270,7 +272,7 @@ goliath-exograph-gen \
 3. Apply Omics domain SQL (`apply_omics_schema.sh` or `scripts/apply_domain_schema.sh`, files `01_*`–`35_*`).
 4. Set `GOLIATH_GATEWAY_DB_PASSWORD` / `GOLIATH_PORTAL_DB_PASSWORD` and run `apply_gateway_db_roles.sh` (or full `deploy_target.sh --component schema`).
 5. Run catalog sync (deploy) or manually: `seed_action_catalog.py --use-db`, then `deploy_workflow_definitions.sh`, then cfg sync if needed.
-6. Populate Semantic UI metadata (no patient/customer rows): `goliath-omics-seed-meta-classes`, `goliath-omics-seed-semantic` (registers entities, sensitivity, relations, requests, nav & action bindings), and `goliath-omics-seed-meta-action-methods`.
+6. Populate Semantic UI metadata (no patient/customer rows): `goliath-omics-seed-meta-classes`, `goliath-omics-seed-semantic` (registers entities, sensitivity, relations, requests, nav & action bindings, plus scope-visible omics saved views and the **Omics operations** dashboard for existing active organization scopes), and `goliath-omics-seed-meta-action-methods`.
 7. Enroll workers; poll path opens gateway sessions automatically.
 
 ### Legacy database first P1b upgrade
