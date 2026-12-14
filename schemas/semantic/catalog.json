@@ -1282,7 +1282,7 @@
       ],
       "catalog_type_name": null,
       "code": "sample",
-      "content_hash": "7e6b1fbf2b51a9877a4686187ceee0d9e0c1af50735bffa03e16ba2ff85851b9",
+      "content_hash": "73f435ae513cdcf2153d0afee8de0e97c7bbb56a546582d267f8defd79c40fd5",
       "description": "Clinical portal sample linked to a patient and customer.",
       "display_name": "Portal sample",
       "meta_class_id": null,
@@ -1352,8 +1352,16 @@
             "title": "Meta Object Id"
           },
           "patient_id": {
-            "title": "Patient Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Patient Id"
           },
           "sample_id": {
             "title": "Sample Id",
@@ -1385,8 +1393,7 @@
           }
         },
         "required": [
-          "sample_id",
-          "patient_id"
+          "sample_id"
         ],
         "title": "SampleRow",
         "type": "object"
@@ -1867,7 +1874,7 @@
       "allowed_transitions": [],
       "cardinality": "many_to_one",
       "code": "sample",
-      "content_hash": "08a43f7b86f541afed5724e6c828218322e37eab965d87b9406e8f46d9235be0",
+      "content_hash": "1b62cf0d70db3c851684bcc7d8bcb038b798c929e2519de9c38a9c93ac6a879d",
       "description": "Clinical sample aligned to produce this result.",
       "display_name": "Sample",
       "inverse_code": "alignment_results",
@@ -1879,14 +1886,14 @@
       "navigation_role": "parent",
       "source_attribute_code": "sample_id",
       "source_entity": "omics.alignment_result",
-      "target_attribute_code": "sample_id",
+      "target_attribute_code": "meta_object_id",
       "target_entity": "omics.sample"
     },
     "omics.alignment_result.sequencing_run": {
       "allowed_transitions": [],
       "cardinality": "many_to_one",
       "code": "sequencing_run",
-      "content_hash": "85bfe93f8177b9c15f759c2ef21174cf93a715b821d46b67b9dfedfa9294f47c",
+      "content_hash": "e877eb7284eaf17d1bdf92f0f95d9dbc68839ea3cd511ef0a08e540ab47cef9a",
       "description": "Sequencing run aligned to produce this result.",
       "display_name": "Sequencing run",
       "inverse_code": "alignment_results",
@@ -1898,14 +1905,14 @@
       "navigation_role": "parent",
       "source_attribute_code": "sequencing_run_id",
       "source_entity": "omics.alignment_result",
-      "target_attribute_code": "source_node_execution_id",
+      "target_attribute_code": "sequencing_run_id",
       "target_entity": "omics.sequencing_run"
     },
     "omics.alignment_result.study": {
       "allowed_transitions": [],
       "cardinality": "many_to_one",
       "code": "study",
-      "content_hash": "cc0e8d4d853034797aa47ada3211698bedb51c7ab52c7c9dfe08c4e7e2cbf7a2",
+      "content_hash": "17be8dbce64a70bac143a8239d9915b0094f5dfc51a3986f493c1857e6671297",
       "description": "Study associated with this alignment result.",
       "display_name": "Study",
       "inverse_code": "alignment_results",
@@ -1917,14 +1924,14 @@
       "navigation_role": "parent",
       "source_attribute_code": "study_id",
       "source_entity": "omics.alignment_result",
-      "target_attribute_code": "cfg_study_row_id",
+      "target_attribute_code": "study_id",
       "target_entity": "omics.study"
     },
     "omics.customer.samples": {
       "allowed_transitions": [],
       "cardinality": "one_to_many",
       "code": "samples",
-      "content_hash": "f39367c30f79ebd68a3a964bfbed549bc22ee258b6e8c66e94bcfdc809875c5f",
+      "content_hash": "32b72abf5bca61124b85e5d625f1501c0c7e276edb0d586e508785566c5d3381",
       "description": "Clinical samples belonging to this customer.",
       "display_name": "Samples",
       "inverse_code": "customer",
@@ -1934,7 +1941,7 @@
       "min_card": 0,
       "namespace": "omics",
       "navigation_role": "child",
-      "source_attribute_code": "customer_id",
+      "source_attribute_code": "meta_object_id",
       "source_entity": "omics.customer",
       "target_attribute_code": "customer_id",
       "target_entity": "omics.sample"
@@ -1947,7 +1954,7 @@
       ],
       "cardinality": "one_to_many",
       "code": "studies",
-      "content_hash": "06d019090024a15229ec71d83c02eadc19680eaa8d87a4bb3371120e880661b3",
+      "content_hash": "b636175b58c3132b826b5ae663d2f8ed89ce3177b81dbcf25cc66165033e018f",
       "description": "Studies owned by this customer.",
       "display_name": "Studies",
       "inverse_code": "customer",
@@ -1957,7 +1964,7 @@
       "min_card": 0,
       "namespace": "omics",
       "navigation_role": "child",
-      "source_attribute_code": "customer_id",
+      "source_attribute_code": "meta_object_id",
       "source_entity": "omics.customer",
       "target_attribute_code": "customer_id",
       "target_entity": "omics.study"
@@ -1966,7 +1973,7 @@
       "allowed_transitions": [],
       "cardinality": "many_to_one",
       "code": "parent_disease",
-      "content_hash": "9434d27b32fb9c34bf7d0ca088c8b317eb6501376a2986aeb1c476de11e4d75d",
+      "content_hash": "695b7bd61e6e4b6e8d84d75c42decd5c508337dd84bd0faf3820bff1476ca46c",
       "description": "Parent clinical disease or trait in the ontology.",
       "display_name": "Parent disease",
       "inverse_code": null,
@@ -1978,14 +1985,14 @@
       "navigation_role": "parent",
       "source_attribute_code": "parent_id",
       "source_entity": "omics.disease",
-      "target_attribute_code": "disease_id",
+      "target_attribute_code": "meta_object_id",
       "target_entity": "omics.disease"
     },
     "omics.institution.patients": {
       "allowed_transitions": [],
       "cardinality": "one_to_many",
       "code": "patients",
-      "content_hash": "dbfbada57b5c146d55f66892c2ebc080d82036eec911af18382979cbc30d24a4",
+      "content_hash": "19b431befa8b518f68dfd990ceed9a749c93698d1ec823e420de588dd6b6e4d9",
       "description": "Patients coded under this institution.",
       "display_name": "Patients",
       "inverse_code": "institution",
@@ -1995,7 +2002,7 @@
       "min_card": 0,
       "namespace": "omics",
       "navigation_role": "child",
-      "source_attribute_code": "institution_id",
+      "source_attribute_code": "meta_object_id",
       "source_entity": "omics.institution",
       "target_attribute_code": "institution_id",
       "target_entity": "omics.patient"
@@ -2064,7 +2071,7 @@
       ],
       "cardinality": "one_to_many",
       "code": "sequencing_runs",
-      "content_hash": "fde17696fb914f67f96f25720f0e2fa5c0df99ef51da3517c29b82d74cb0df20",
+      "content_hash": "c2776f537902c1716f3fd3d2dc826ca3363ab6a4ad89f71f450713d800be37af",
       "description": "FASTQ sequencing runs produced from this lab batch.",
       "display_name": "Sequencing runs",
       "inverse_code": "lab_batch",
@@ -2074,7 +2081,7 @@
       "min_card": 0,
       "namespace": "omics",
       "navigation_role": "workflow_transition",
-      "source_attribute_code": "lab_batch_id",
+      "source_attribute_code": "meta_object_id",
       "source_entity": "omics.lab_batch",
       "target_attribute_code": "lab_batch_id",
       "target_entity": "omics.sequencing_run"
@@ -2083,7 +2090,7 @@
       "allowed_transitions": [],
       "cardinality": "many_to_one",
       "code": "institution",
-      "content_hash": "2aee4d030cdb7d50b385f8773f1017b16904a569fc78a5c7bd95c260b41d8446",
+      "content_hash": "70ebdf6356fb05d806d13fcd49dc432d61feb6ea5faab226c51892a4efbf67f0",
       "description": "Originating clinical or research institution.",
       "display_name": "Institution",
       "inverse_code": "patients",
@@ -2095,14 +2102,14 @@
       "navigation_role": "parent",
       "source_attribute_code": "institution_id",
       "source_entity": "omics.patient",
-      "target_attribute_code": "institution_id",
+      "target_attribute_code": "meta_object_id",
       "target_entity": "omics.institution"
     },
     "omics.patient.samples": {
       "allowed_transitions": [],
       "cardinality": "one_to_many",
       "code": "samples",
-      "content_hash": "99b70a7a9ac14267ec62687d279eba881911a5112941d0a09f6f324002bae137",
+      "content_hash": "960d0846ad3f6579c86c29622e68ed65a70fd26f359b5ec35f3c5d8ff0b8ffa7",
       "description": "Clinical samples collected for this patient code.",
       "display_name": "Samples",
       "inverse_code": "patient",
@@ -2112,7 +2119,7 @@
       "min_card": 0,
       "namespace": "omics",
       "navigation_role": "child",
-      "source_attribute_code": "patient_id",
+      "source_attribute_code": "meta_object_id",
       "source_entity": "omics.patient",
       "target_attribute_code": "patient_id",
       "target_entity": "omics.sample"
@@ -2121,7 +2128,7 @@
       "allowed_transitions": [],
       "cardinality": "one_to_many",
       "code": "alignment_results",
-      "content_hash": "4bd4f8764b1b0acc53e68cd49f16d9e45a9ca289c1c021f401d119dda92d5cf6",
+      "content_hash": "08e773af686c9d4b78a1ce49b787557aa2d6141600bde9653de03b7fd8e3a637",
       "description": "Alignment results produced for this sample.",
       "display_name": "Alignment results",
       "inverse_code": "sample",
@@ -2131,7 +2138,7 @@
       "min_card": 0,
       "namespace": "omics",
       "navigation_role": "child",
-      "source_attribute_code": "sample_id",
+      "source_attribute_code": "meta_object_id",
       "source_entity": "omics.sample",
       "target_attribute_code": "sample_id",
       "target_entity": "omics.alignment_result"
@@ -2140,7 +2147,7 @@
       "allowed_transitions": [],
       "cardinality": "many_to_one",
       "code": "customer",
-      "content_hash": "afcbaa11208944dca7ac2acdc8905c56a2153e4905ace8baaec4cc3856839b08",
+      "content_hash": "08ab7a6b6ee331fe2bc0007b9c53eb4792a0a3a1e469f683ca47a7403254aaf0",
       "description": "Owning customer for this sample.",
       "display_name": "Customer",
       "inverse_code": "samples",
@@ -2152,14 +2159,14 @@
       "navigation_role": "parent",
       "source_attribute_code": "customer_id",
       "source_entity": "omics.sample",
-      "target_attribute_code": "customer_id",
+      "target_attribute_code": "meta_object_id",
       "target_entity": "omics.customer"
     },
     "omics.sample.disease": {
       "allowed_transitions": [],
       "cardinality": "many_to_one",
       "code": "disease",
-      "content_hash": "490e5d5218a3b1ebe2a8372a6facad8bb7ccb4a4a3d76efbf3534a2be132e0eb",
+      "content_hash": "edc7c00b305d9742a2b4a062f9a41b0cd23a87f0cb69272da52e28dae50159be",
       "description": "Disease or trait associated with this sample.",
       "display_name": "Disease",
       "inverse_code": null,
@@ -2171,7 +2178,7 @@
       "navigation_role": "lookup",
       "source_attribute_code": "disease_id",
       "source_entity": "omics.sample",
-      "target_attribute_code": "disease_id",
+      "target_attribute_code": "meta_object_id",
       "target_entity": "omics.disease"
     },
     "omics.sample.lab_batches": {
@@ -2200,7 +2207,7 @@
       "allowed_transitions": [],
       "cardinality": "many_to_one",
       "code": "patient",
-      "content_hash": "3a66989588a2ebff23731d000df636d49f1fe390f1d75c15ce6e87e3b3804aee",
+      "content_hash": "459afb70151d5af406538a3f44d6619906ab37d62902fd53fc1af7927d09929c",
       "description": "Patient code from which this sample was collected.",
       "display_name": "Patient",
       "inverse_code": "samples",
@@ -2212,14 +2219,14 @@
       "navigation_role": "parent",
       "source_attribute_code": "patient_id",
       "source_entity": "omics.sample",
-      "target_attribute_code": "patient_id",
+      "target_attribute_code": "meta_object_id",
       "target_entity": "omics.patient"
     },
     "omics.sample.sequencing_runs": {
       "allowed_transitions": [],
       "cardinality": "one_to_many",
       "code": "sequencing_runs",
-      "content_hash": "5095e0d1969d80952fb10d7c5e0d13aca65c6840f55dcae96018bfc1bf3402df",
+      "content_hash": "0e29dd09f248cc64db4d1f4bf9da65961c0e405eba692fd289cd0d6f508fc7ee",
       "description": "Sequencing runs staged for this sample.",
       "display_name": "Sequencing runs",
       "inverse_code": "sample",
@@ -2229,7 +2236,7 @@
       "min_card": 0,
       "namespace": "omics",
       "navigation_role": "child",
-      "source_attribute_code": "sample_id",
+      "source_attribute_code": "meta_object_id",
       "source_entity": "omics.sample",
       "target_attribute_code": "sample_id",
       "target_entity": "omics.sequencing_run"
@@ -2262,7 +2269,7 @@
       ],
       "cardinality": "one_to_many",
       "code": "alignment_results",
-      "content_hash": "99071d8bd0e42dc99ac63d9b0ecd9311872d07d2e0413c06689d6582daa8ac81",
+      "content_hash": "162ae17ed417014834086b3dcf74f3c157ea6de4fb6760f35736bd7344372578",
       "description": "Alignment and QC outputs generated from this sequencing run.",
       "display_name": "Alignment results",
       "inverse_code": "sequencing_run",
@@ -2272,7 +2279,7 @@
       "min_card": 0,
       "namespace": "omics",
       "navigation_role": "workflow_transition",
-      "source_attribute_code": "source_node_execution_id",
+      "source_attribute_code": "sequencing_run_id",
       "source_entity": "omics.sequencing_run",
       "target_attribute_code": "sequencing_run_id",
       "target_entity": "omics.alignment_result"
@@ -2281,7 +2288,7 @@
       "allowed_transitions": [],
       "cardinality": "many_to_one",
       "code": "lab_batch",
-      "content_hash": "74340f1c877be6bd4d2f47b3f5385b97c9bd0d4fad57ab079afcfdbf6a49450e",
+      "content_hash": "189b88b92da437058ee6f5453cba0009ceb0982b1de2624a17c52b4aa1ae7902",
       "description": "Lab batch that produced this sequencing run.",
       "display_name": "Lab batch",
       "inverse_code": "sequencing_runs",
@@ -2293,14 +2300,14 @@
       "navigation_role": "parent",
       "source_attribute_code": "lab_batch_id",
       "source_entity": "omics.sequencing_run",
-      "target_attribute_code": "lab_batch_id",
+      "target_attribute_code": "meta_object_id",
       "target_entity": "omics.lab_batch"
     },
     "omics.sequencing_run.sample": {
       "allowed_transitions": [],
       "cardinality": "many_to_one",
       "code": "sample",
-      "content_hash": "24b1e18bc62edce6f903c750da872308ed49a75ccce107109841f173193c642c",
+      "content_hash": "446251998f94d30109721514cd68c99998d2cf2b5af7fe85e3dfd215aee9f250",
       "description": "Clinical sample sequenced by this run.",
       "display_name": "Sample",
       "inverse_code": "sequencing_runs",
@@ -2312,14 +2319,14 @@
       "navigation_role": "parent",
       "source_attribute_code": "sample_id",
       "source_entity": "omics.sequencing_run",
-      "target_attribute_code": "sample_id",
+      "target_attribute_code": "meta_object_id",
       "target_entity": "omics.sample"
     },
     "omics.sequencing_run.study": {
       "allowed_transitions": [],
       "cardinality": "many_to_one",
       "code": "study",
-      "content_hash": "35f94f8a689ddf785a483d9899436a9a0e49e899eb81110ce18ada3dec4bd29b",
+      "content_hash": "cc111d4ebef731976e0a3754f7bfa745dd58446ca3ce92168bd8e663c9bc7e1b",
       "description": "Study associated with this sequencing run.",
       "display_name": "Study",
       "inverse_code": "sequencing_runs",
@@ -2331,14 +2338,14 @@
       "navigation_role": "parent",
       "source_attribute_code": "study_id",
       "source_entity": "omics.sequencing_run",
-      "target_attribute_code": "cfg_study_row_id",
+      "target_attribute_code": "study_id",
       "target_entity": "omics.study"
     },
     "omics.study.alignment_results": {
       "allowed_transitions": [],
       "cardinality": "one_to_many",
       "code": "alignment_results",
-      "content_hash": "55f6d01922152628cc254b906bdb5cdf87b640f6bb0175407e73a1b0e018c1d4",
+      "content_hash": "77f6e791501b8a6693bafd066f9055e61cc03658fcb06e1d4ac53d15f4b232fd",
       "description": "Alignment results produced across runs in this study.",
       "display_name": "Alignment results",
       "inverse_code": "study",
@@ -2348,7 +2355,7 @@
       "min_card": 0,
       "namespace": "omics",
       "navigation_role": "child",
-      "source_attribute_code": "cfg_study_row_id",
+      "source_attribute_code": "study_id",
       "source_entity": "omics.study",
       "target_attribute_code": "study_id",
       "target_entity": "omics.alignment_result"
@@ -2357,7 +2364,7 @@
       "allowed_transitions": [],
       "cardinality": "many_to_one",
       "code": "customer",
-      "content_hash": "41ae9d397a2bdd7029606752304ae670a0467139df296b427e92dc9ab6dbfcc9",
+      "content_hash": "86f76fbd0a2f178d6da4231fd06e9012bb085946c17a9f5628fa7e409eb3d69a",
       "description": "Customer that owns this study.",
       "display_name": "Customer",
       "inverse_code": "studies",
@@ -2369,7 +2376,7 @@
       "navigation_role": "parent",
       "source_attribute_code": "customer_id",
       "source_entity": "omics.study",
-      "target_attribute_code": "customer_id",
+      "target_attribute_code": "meta_object_id",
       "target_entity": "omics.customer"
     },
     "omics.study.samples": {
@@ -2402,7 +2409,7 @@
       ],
       "cardinality": "one_to_many",
       "code": "sequencing_runs",
-      "content_hash": "3e86de6f199ec09299afffeb1b2141b63a1ba9c290e7b5bd1792cf75905712f5",
+      "content_hash": "9abfbe9a6ae7cd2ab607ef8f31c4b2161dfcd49e7b557b110839970fa3594157",
       "description": "Sequencing runs executed under this study.",
       "display_name": "Sequencing runs",
       "inverse_code": "study",
@@ -2412,7 +2419,7 @@
       "min_card": 0,
       "namespace": "omics",
       "navigation_role": "child",
-      "source_attribute_code": "cfg_study_row_id",
+      "source_attribute_code": "study_id",
       "source_entity": "omics.study",
       "target_attribute_code": "study_id",
       "target_entity": "omics.sequencing_run"
@@ -4780,7 +4787,7 @@
     },
     "omics.sample.create": {
       "base_namespace": null,
-      "content_hash": "972b5e2666d3ceb868e1e969c0ad7f514ed15444cdb69fd0488b76ae845d36c0",
+      "content_hash": "887b15f39671c5dc3c4fe638cb3eaa3f1372dd7d6b54b16672554f9819733f59",
       "entity_code": "sample",
       "filter_template": null,
       "max_rows": 1,
@@ -4937,8 +4944,16 @@
             "title": "Meta Object Id"
           },
           "patient_id": {
-            "title": "Patient Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Patient Id"
           },
           "sample_id": {
             "title": "Sample Id",
@@ -4970,8 +4985,7 @@
           }
         },
         "required": [
-          "sample_id",
-          "patient_id"
+          "sample_id"
         ],
         "title": "SampleRow",
         "type": "object"
@@ -4984,7 +4998,7 @@
     },
     "omics.sample.list": {
       "base_namespace": null,
-      "content_hash": "e6234b9320e0a6919a665b058641325719bb5f60bb15448229a9f99e0c84a08d",
+      "content_hash": "2e14b91aad76fa810449b99476a388738dd4a5947b90fb9eac6edd136949534c",
       "entity_code": "sample",
       "filter_template": null,
       "max_rows": 500,
@@ -5041,6 +5055,18 @@
             ],
             "default": null,
             "title": "Limit"
+          },
+          "patient_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Patient Id"
           }
         },
         "title": "SampleListParams",
@@ -5112,8 +5138,16 @@
             "title": "Meta Object Id"
           },
           "patient_id": {
-            "title": "Patient Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Patient Id"
           },
           "sample_id": {
             "title": "Sample Id",
@@ -5145,8 +5179,7 @@
           }
         },
         "required": [
-          "sample_id",
-          "patient_id"
+          "sample_id"
         ],
         "title": "SampleRow",
         "type": "object"

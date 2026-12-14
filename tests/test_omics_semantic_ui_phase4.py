@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import json
 import os
 import subprocess
@@ -140,6 +141,22 @@ def test_relation_graph_covers_omics_chain() -> None:
         assert rel.target_entity == tgt
         assert rel.cardinality == card
         assert rel.is_hierarchical is is_hier
+
+    # Meta-first relation join attributes: never join on legacy cfg_study_row_id or source_node_execution_id
+    assert rel_index[("omics.study", "sequencing_runs")].source_attribute_code == "study_id"
+    assert rel_index[("omics.study", "sequencing_runs")].target_attribute_code == "study_id"
+    assert rel_index[("omics.sequencing_run", "study")].source_attribute_code == "study_id"
+    assert rel_index[("omics.sequencing_run", "study")].target_attribute_code == "study_id"
+    assert rel_index[("omics.sequencing_run", "alignment_results")].source_attribute_code == "sequencing_run_id"
+    assert rel_index[("omics.sequencing_run", "alignment_results")].target_attribute_code == "sequencing_run_id"
+    assert rel_index[("omics.alignment_result", "sequencing_run")].source_attribute_code == "sequencing_run_id"
+    assert rel_index[("omics.alignment_result", "sequencing_run")].target_attribute_code == "sequencing_run_id"
+    assert rel_index[("omics.sample", "sequencing_runs")].source_attribute_code == "meta_object_id"
+    assert rel_index[("omics.sample", "sequencing_runs")].target_attribute_code == "sample_id"
+    assert rel_index[("omics.lab_batch", "sequencing_runs")].source_attribute_code == "meta_object_id"
+    assert rel_index[("omics.lab_batch", "sequencing_runs")].target_attribute_code == "lab_batch_id"
+    assert rel_index[("omics.customer", "studies")].source_attribute_code == "meta_object_id"
+    assert rel_index[("omics.customer", "studies")].target_attribute_code == "customer_id"
 
 
 def test_study_start_request_has_zero_raw_json_params() -> None:
@@ -541,7 +558,7 @@ def test_pg_legacy_entities_return_meta_object_id_and_register_meta_key(
     )
     pat_id = int(
         _psql(
-            f"""INSERT INTO portal."Patients" ("Name", "InstitutionID") VALUES ('MKP-{suffix.upper()}', {inst_id}) RETURNING "ID" """,
+            f"""INSERT INTO portal."Patients" ("Name", "InstitutionID") VALUES ('MKP-A{suffix[:4].upper()}-B{suffix[4:].upper()}', {inst_id}) RETURNING "ID" """,
             phase4_pg_env,
         )
     )
@@ -621,6 +638,7 @@ def test_pg_legacy_entities_return_meta_object_id_and_register_meta_key(
 def test_pg_sequencing_run_and_alignment_result_list_text_id_filters(
     phase4_pg_env: dict[str, str],
 ) -> None:
+    """Verify semantic relation columns and filters resolve legacy/internal IDs to Meta object IDs."""
     token = phase4_pg_env["PHASE4_SESSION_TOKEN"]
     suffix = uuid.uuid4().hex[:8]
 
@@ -648,10 +666,143 @@ def test_pg_sequencing_run_and_alignment_result_list_text_id_filters(
     )
     assert aln_col_types == "sample_id:text,sequencing_run_id:text,study_id:text"
 
-    study_filter_id = 91001
-    sample_filter_id = 92002
-    batch_filter_id = 93003
+    org_id = int(_psql('SELECT "ID" FROM portal."Organizations" ORDER BY "ID" LIMIT 1', phase4_pg_env))
+    scope_id = int(
+        _psql(
+            """SELECT "ScopeID" FROM "RBAC"."Scopes" WHERE "ScopeType" = 'organization' LIMIT 1""",
+            phase4_pg_env,
+        )
+    )
 
+    # Build legacy rows and mirror them so every legacy ID differs from its Meta object ID.
+    inst_legacy_id = int(
+        _psql(
+            f"""INSERT INTO portal."Institutions" ("Name") VALUES ('rel-inst-{suffix}') RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    inst_meta_id = int(
+        _psql(f"SELECT omics_clinical.sp_meta_mirror_institution({inst_legacy_id})", phase4_pg_env)
+    )
+    assert inst_legacy_id != inst_meta_id
+
+    cust_legacy_id = int(
+        _psql(
+            f"""INSERT INTO portal."Customers" ("Name", "OrganizationID") VALUES ('rel-cust-{suffix}', {org_id}) RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    cust_meta_id = int(
+        _psql(f"SELECT omics_clinical.sp_meta_mirror_customer({cust_legacy_id})", phase4_pg_env)
+    )
+    assert cust_legacy_id != cust_meta_id
+
+    parent_dis_legacy_id = int(
+        _psql(
+            f"""INSERT INTO portal."Diseases" ("Name") VALUES ('rel-pdis-{suffix}') RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    parent_dis_meta_id = int(
+        _psql(f"SELECT omics_clinical.sp_meta_mirror_disease({parent_dis_legacy_id})", phase4_pg_env)
+    )
+    assert parent_dis_legacy_id != parent_dis_meta_id
+
+    child_dis_legacy_id = int(
+        _psql(
+            f"""INSERT INTO portal."Diseases" ("Name", "ParentID") VALUES ('rel-cdis-{suffix}', {parent_dis_legacy_id}) RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    child_dis_meta_id = int(
+        _psql(f"SELECT omics_clinical.sp_meta_mirror_disease({child_dis_legacy_id})", phase4_pg_env)
+    )
+    assert child_dis_legacy_id != child_dis_meta_id
+
+    pat_legacy_id = int(
+        _psql(
+            f"""INSERT INTO portal."Patients" ("Name", "InstitutionID") VALUES ('RELP-A{suffix[:4].upper()}-B{suffix[4:].upper()}', {inst_legacy_id}) RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    pat_meta_id = int(
+        _psql(f"SELECT omics_clinical.sp_meta_mirror_patient({pat_legacy_id})", phase4_pg_env)
+    )
+    assert pat_legacy_id != pat_meta_id
+
+    samp_legacy_id = int(
+        _psql(
+            f"""INSERT INTO portal."Samples" ("PatientID", "CustomerID", "DiseaseID", "SampleName")
+                VALUES ({pat_legacy_id}, {cust_legacy_id}, {child_dis_legacy_id}, 'rel-samp-{suffix}') RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    samp_meta_id = int(
+        _psql(f"SELECT omics_clinical.sp_meta_mirror_sample({samp_legacy_id})", phase4_pg_env)
+    )
+    assert samp_legacy_id != samp_meta_id
+
+    lab_id = int(
+        _psql(
+            f"""INSERT INTO portal."Labs" ("Name") VALUES ('rel-lab-{suffix}') RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    batch_legacy_id = int(
+        _psql(
+            f"""INSERT INTO portal."Batches" ("Name", "LabID") VALUES ('rel-batch-{suffix}', {lab_id}) RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    batch_meta_id = int(
+        _psql(f"SELECT omics_clinical.sp_meta_mirror_lab_batch({batch_legacy_id})", phase4_pg_env)
+    )
+    assert batch_legacy_id != batch_meta_id
+
+    study_row_id = int(
+        _psql(
+            f"""
+            INSERT INTO cfg.study (study_id, name, version, status, content_hash, document_json)
+            VALUES (
+              'rel-study-{suffix}',
+              'Rel Study {suffix}',
+              '1.0.0',
+              'published',
+              md5('rel-study-{suffix}'),
+              '{{"description": "Meta relation test study"}}'::jsonb
+            )
+            RETURNING id
+            """,
+            phase4_pg_env,
+        )
+    )
+    study_meta_id = int(
+        _psql(
+            f"SELECT omics_clinical.sp_meta_mirror_study({study_row_id}, {scope_id})",
+            phase4_pg_env,
+        )
+    )
+    assert study_row_id != study_meta_id
+
+    # Set customer_id on omics/Study using the legacy customer ID to verify Meta resolution.
+    _psql(
+        f"""
+        SELECT "Meta".sp_obj_update(
+          {study_meta_id},
+          (
+            SELECT ov."Data"
+            FROM "Meta"."ObjValues" ov
+            JOIN "Meta"."Classes" c ON c."ID" = ov."ClassID"
+            WHERE ov."ObjID" = {study_meta_id} AND c."Name" = 'omics/Study'
+            LIMIT 1
+          )
+          || jsonb_build_object('Label', 'Rel Study {suffix}', 'customer_id', {cust_legacy_id})
+        )
+        """,
+        phase4_pg_env,
+    )
+
+    run_source_ne_id = 7001
     run_obj_id = int(
         _psql(
             f"""
@@ -659,12 +810,12 @@ def test_pg_sequencing_run_and_alignment_result_list_text_id_filters(
               (SELECT "ID" FROM "Meta"."Classes" WHERE "Name" = 'omics/SequencingRun' LIMIT 1),
               jsonb_build_object(
                 'Label', 'sr-run-{suffix}',
-                'source_node_execution_id', 7001,
+                'source_node_execution_id', {run_source_ne_id},
                 'workflow_instance_id', 8001,
-                'sample_name', 'sr-sample-{suffix}',
-                'sample_id', {sample_filter_id},
-                'study_id', {study_filter_id},
-                'lab_batch_id', {batch_filter_id},
+                'sample_name', 'rel-samp-{suffix}',
+                'sample_id', {samp_legacy_id},
+                'study_id', {study_row_id},
+                'lab_batch_id', {batch_legacy_id},
                 'run_accession', 'SRR-{suffix}',
                 'fastq_count', 2,
                 'ingested_at_utc', '2026-12-14T00:00:00Z'
@@ -674,7 +825,16 @@ def test_pg_sequencing_run_and_alignment_result_list_text_id_filters(
             phase4_pg_env,
         )
     )
-    assert run_obj_id > 0
+    assert run_obj_id > 0 and run_obj_id != run_source_ne_id
+    _psql(
+        f"""
+        INSERT INTO omics_clinical.wf_meta_object_link (
+          source_node_execution_id, class_name, meta_obj_id, doc_sha256
+        )
+        VALUES ({run_source_ne_id}, 'omics/SequencingRun', {run_obj_id}, md5('sr-run-{suffix}'))
+        """,
+        phase4_pg_env,
+    )
 
     aln_obj_id = int(
         _psql(
@@ -685,10 +845,10 @@ def test_pg_sequencing_run_and_alignment_result_list_text_id_filters(
                 'Label', 'sr-aln-{suffix}',
                 'source_node_execution_id', 7002,
                 'workflow_instance_id', 8002,
-                'sample_name', 'sr-sample-{suffix}',
-                'sample_id', {sample_filter_id},
-                'study_id', {study_filter_id},
-                'sequencing_run_id', {run_obj_id},
+                'sample_name', 'rel-samp-{suffix}',
+                'sample_id', {samp_legacy_id},
+                'study_id', {study_row_id},
+                'sequencing_run_id', {run_source_ne_id},
                 'aligner_action', 'align.bwa_mem2',
                 'align_engine', 'bwa-mem2',
                 'bam_path', '/tmp/sr-{suffix}.bam',
@@ -703,48 +863,214 @@ def test_pg_sequencing_run_and_alignment_result_list_text_id_filters(
     )
     assert aln_obj_id > 0
 
-    run_filter_cases = (
-        {},
-        {"study_id": study_filter_id},
-        {"sample_id": sample_filter_id},
-        {"lab_batch_id": batch_filter_id},
-    )
-    for params in run_filter_cases:
+    def _run_req(req_code: str, params: Mapping[str, object]) -> list[dict[str, object]]:
         params_json = json.dumps(params)
-        matched_ids = _psql(
+        raw = _psql(
             f"""
-            SELECT string_agg(r.row_json->>'sequencing_run_id', ',')
+            SELECT COALESCE(json_agg(r.row_json), '[]'::json)::text
             FROM portal.sp_run_semantic_request(
-              '{token}', 'omics.sequencing_run.list', '1', '{params_json}'::jsonb
+              '{token}', '{req_code}', '1', '{params_json}'::jsonb
             ) AS r(row_json)
-            WHERE (r.row_json->>'sequencing_run_id')::integer = {run_obj_id}
             """,
             phase4_pg_env,
         )
-        assert matched_ids == str(run_obj_id), (
-            f"omics.sequencing_run.list with {params} expected Meta object ID {run_obj_id}, got {matched_ids!r}"
-        )
+        parsed: object = json.loads(raw)
+        assert isinstance(parsed, list)
+        return [item for item in parsed if isinstance(item, dict)]
 
-    aln_filter_cases = (
-        {},
-        {"study_id": study_filter_id},
-        {"sample_id": sample_filter_id},
+    # 1. omics.sequencing_run.list returns and filters by Meta object IDs (not legacy IDs)
+    run_rows = [r for r in _run_req("omics.sequencing_run.list", {}) if r["sequencing_run_id"] == run_obj_id]
+    assert len(run_rows) == 1
+    assert run_rows[0]["study_id"] == study_meta_id
+    assert run_rows[0]["sample_id"] == samp_meta_id
+    assert run_rows[0]["lab_batch_id"] == batch_meta_id
+
+    for meta_params in (
+        {"study_id": study_meta_id},
+        {"sample_id": samp_meta_id},
+        {"lab_batch_id": batch_meta_id},
+    ):
+        matched = [r for r in _run_req("omics.sequencing_run.list", meta_params) if r["sequencing_run_id"] == run_obj_id]
+        assert len(matched) == 1, f"sequencing_run.list failed for Meta filter {meta_params}"
+
+    for legacy_params in (
+        {"study_id": study_row_id},
+        {"sample_id": samp_legacy_id},
+        {"lab_batch_id": batch_legacy_id},
+    ):
+        matched = [r for r in _run_req("omics.sequencing_run.list", legacy_params) if r["sequencing_run_id"] == run_obj_id]
+        assert matched == [], f"sequencing_run.list should not match legacy filter {legacy_params}"
+
+    # 2. omics.alignment_result.list returns and filters by Meta object IDs (not source_node_execution_id / legacy IDs)
+    aln_rows = [r for r in _run_req("omics.alignment_result.list", {}) if r["alignment_result_id"] == aln_obj_id]
+    assert len(aln_rows) == 1
+    assert aln_rows[0]["study_id"] == study_meta_id
+    assert aln_rows[0]["sample_id"] == samp_meta_id
+    assert aln_rows[0]["sequencing_run_id"] == run_obj_id
+
+    for meta_params in (
+        {"study_id": study_meta_id},
+        {"sample_id": samp_meta_id},
         {"sequencing_run_id": run_obj_id},
+    ):
+        matched = [r for r in _run_req("omics.alignment_result.list", meta_params) if r["alignment_result_id"] == aln_obj_id]
+        assert len(matched) == 1, f"alignment_result.list failed for Meta filter {meta_params}"
+
+    for legacy_params in (
+        {"study_id": study_row_id},
+        {"sample_id": samp_legacy_id},
+        {"sequencing_run_id": run_source_ne_id},
+    ):
+        matched = [r for r in _run_req("omics.alignment_result.list", legacy_params) if r["alignment_result_id"] == aln_obj_id]
+        assert matched == [], f"alignment_result.list should not match legacy filter {legacy_params}"
+
+    # 3. omics.study.list returns and filters customer_id by Customer Meta object ID
+    study_rows = [r for r in _run_req("omics.study.list", {}) if r["study_id"] == study_meta_id]
+    assert len(study_rows) == 1
+    assert study_rows[0]["cfg_study_row_id"] == study_row_id
+    assert study_rows[0]["customer_id"] == cust_meta_id
+    assert [r["study_id"] for r in _run_req("omics.study.list", {"customer_id": cust_meta_id}) if r["study_id"] == study_meta_id] == [study_meta_id]
+    assert [r["study_id"] for r in _run_req("omics.study.list", {"customer_id": cust_legacy_id}) if r["study_id"] == study_meta_id] == []
+
+    # 4. omics.sample.list, omics.patient.list, omics.disease.list return and filter by target Meta object IDs
+    sample_rows = [r for r in _run_req("omics.sample.list", {}) if r["sample_id"] == samp_legacy_id]
+    assert len(sample_rows) == 1
+    assert sample_rows[0]["patient_id"] == pat_meta_id
+    assert sample_rows[0]["customer_id"] == cust_meta_id
+    assert sample_rows[0]["disease_id"] == child_dis_meta_id
+    for meta_params in (
+        {"patient_id": pat_meta_id},
+        {"customer_id": cust_meta_id},
+        {"disease_id": child_dis_meta_id},
+    ):
+        matched = [r for r in _run_req("omics.sample.list", meta_params) if r["sample_id"] == samp_legacy_id]
+        assert len(matched) == 1, f"sample.list failed for Meta filter {meta_params}"
+    for legacy_params in (
+        {"patient_id": pat_legacy_id},
+        {"customer_id": cust_legacy_id},
+        {"disease_id": child_dis_legacy_id},
+    ):
+        matched = [r for r in _run_req("omics.sample.list", legacy_params) if r["sample_id"] == samp_legacy_id]
+        assert matched == [], f"sample.list should not match legacy filter {legacy_params}"
+
+    patient_rows = [r for r in _run_req("omics.patient.list", {}) if r["patient_id"] == pat_legacy_id]
+    assert len(patient_rows) == 1
+    assert patient_rows[0]["institution_id"] == inst_meta_id
+    assert [r["patient_id"] for r in _run_req("omics.patient.list", {"institution_id": inst_meta_id}) if r["patient_id"] == pat_legacy_id] == [pat_legacy_id]
+    assert [r["patient_id"] for r in _run_req("omics.patient.list", {"institution_id": inst_legacy_id}) if r["patient_id"] == pat_legacy_id] == []
+
+    disease_rows = [r for r in _run_req("omics.disease.list", {}) if r["disease_id"] == child_dis_legacy_id]
+    assert len(disease_rows) == 1
+    assert disease_rows[0]["parent_id"] == parent_dis_meta_id
+    assert [r["disease_id"] for r in _run_req("omics.disease.list", {"parent_id": parent_dis_meta_id}) if r["disease_id"] == child_dis_legacy_id] == [child_dis_legacy_id]
+    assert [r["disease_id"] for r in _run_req("omics.disease.list", {"parent_id": parent_dis_legacy_id}) if r["disease_id"] == child_dis_legacy_id] == []
+
+    # 5. Unresolvable / unmirrored relations must return NULL, never legacy/internal IDs
+    unmirrored_inst = int(
+        _psql(
+            f"""INSERT INTO portal."Institutions" ("Name") VALUES ('unmir-inst-{suffix}') RETURNING "ID" """,
+            phase4_pg_env,
+        )
     )
-    for params in aln_filter_cases:
-        params_json = json.dumps(params)
-        matched_ids = _psql(
+    unmirrored_pat = int(
+        _psql(
+            f"""INSERT INTO portal."Patients" ("Name", "InstitutionID") VALUES ('UNMP-A{suffix[:4].upper()}-B{suffix[4:].upper()}', {unmirrored_inst}) RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    unmirrored_dis = int(
+        _psql(
+            f"""INSERT INTO portal."Diseases" ("Name") VALUES ('unmir-dis-{suffix}') RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    unmirrored_samp = int(
+        _psql(
+            f"""INSERT INTO portal."Samples" ("PatientID", "DiseaseID", "SampleName")
+                VALUES ({unmirrored_pat}, {unmirrored_dis}, 'unmir-samp-{suffix}') RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    unmirrored_batch = int(
+        _psql(
+            f"""INSERT INTO portal."Batches" ("Name", "LabID") VALUES ('unmir-batch-{suffix}', {lab_id}) RETURNING "ID" """,
+            phase4_pg_env,
+        )
+    )
+    unmirrored_study = int(
+        _psql(
             f"""
-            SELECT string_agg(r.row_json->>'alignment_result_id', ',')
-            FROM portal.sp_run_semantic_request(
-              '{token}', 'omics.alignment_result.list', '1', '{params_json}'::jsonb
-            ) AS r(row_json)
-            WHERE (r.row_json->>'alignment_result_id')::integer = {aln_obj_id}
+            INSERT INTO cfg.study (study_id, name, version, status, content_hash, document_json)
+            VALUES ('unmir-study-{suffix}', 'Unmir Study {suffix}', '1.0.0', 'draft', md5('unmir-study-{suffix}'), '{{}}'::jsonb)
+            RETURNING id
             """,
             phase4_pg_env,
         )
-        assert matched_ids == str(aln_obj_id), (
-            f"omics.alignment_result.list with {params} expected Meta object ID {aln_obj_id}, got {matched_ids!r}"
+    )
+    unmirrored_run_obj_id = int(
+        _psql(
+            f"""
+            SELECT "Meta".sp_obj_insert(
+              (SELECT "ID" FROM "Meta"."Classes" WHERE "Name" = 'omics/SequencingRun' LIMIT 1),
+              jsonb_build_object(
+                'Label', 'unmir-run-{suffix}',
+                'source_node_execution_id', 99001,
+                'workflow_instance_id', 99002,
+                'sample_name', 'unmir-samp-{suffix}',
+                'sample_id', {unmirrored_samp},
+                'study_id', {unmirrored_study},
+                'lab_batch_id', {unmirrored_batch},
+                'run_accession', 'SRR-UNM-{suffix}',
+                'fastq_count', 1,
+                'ingested_at_utc', '2026-12-14T00:10:00Z'
+              )
+            )
+            """,
+            phase4_pg_env,
         )
+    )
+    unmirrored_aln_obj_id = int(
+        _psql(
+            f"""
+            SELECT "Meta".sp_obj_insert(
+              (SELECT "ID" FROM "Meta"."Classes" WHERE "Name" = 'omics/AlignmentResult' LIMIT 1),
+              jsonb_build_object(
+                'Label', 'unmir-aln-{suffix}',
+                'source_node_execution_id', 99003,
+                'workflow_instance_id', 99004,
+                'sample_name', 'unmir-samp-{suffix}',
+                'sample_id', {unmirrored_samp},
+                'study_id', {unmirrored_study},
+                'sequencing_run_id', 998877,
+                'aligner_action', 'align.bwa_mem2',
+                'align_engine', 'bwa-mem2',
+                'completed_at_utc', '2026-12-14T00:15:00Z'
+              )
+            )
+            """,
+            phase4_pg_env,
+        )
+    )
+
+    unmir_run_rows = [r for r in _run_req("omics.sequencing_run.list", {}) if r["sequencing_run_id"] == unmirrored_run_obj_id]
+    assert len(unmir_run_rows) == 1
+    assert unmir_run_rows[0]["study_id"] is None
+    assert unmir_run_rows[0]["sample_id"] is None
+    assert unmir_run_rows[0]["lab_batch_id"] is None
+
+    unmir_aln_rows = [r for r in _run_req("omics.alignment_result.list", {}) if r["alignment_result_id"] == unmirrored_aln_obj_id]
+    assert len(unmir_aln_rows) == 1
+    assert unmir_aln_rows[0]["study_id"] is None
+    assert unmir_aln_rows[0]["sample_id"] is None
+    assert unmir_aln_rows[0]["sequencing_run_id"] is None
+
+    unmir_pat_rows = [r for r in _run_req("omics.patient.list", {}) if r["patient_id"] == unmirrored_pat]
+    assert len(unmir_pat_rows) == 1
+    assert unmir_pat_rows[0]["institution_id"] is None
+
+    unmir_samp_rows = [r for r in _run_req("omics.sample.list", {}) if r["sample_id"] == unmirrored_samp]
+    assert len(unmir_samp_rows) == 1
+    assert unmir_samp_rows[0]["patient_id"] is None
+    assert unmir_samp_rows[0]["disease_id"] is None
 
 

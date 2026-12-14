@@ -50,26 +50,34 @@ BEGIN
   v_lim := GREATEST(0, COALESCE(p_limit, 500));
   IF omics_clinical.fn_meta_read_from_meta('disease') THEN
     RETURN QUERY
-    SELECT
-      COALESCE((m.legacy_disease_id)::integer, d."ID") AS disease_id,
-      COALESCE(m.name::text, d."Name"::text) AS name,
-      COALESCE(m.parent_id::integer, d."ParentID") AS parent_id,
-      COALESCE(m."ID", d."MetaObjectID")::integer AS meta_object_id
-    FROM portal."Diseases" d
-    LEFT JOIN "Meta"."VOmicsDisease" m ON m."ID" = d."MetaObjectID"
-    WHERE (v_parent_id IS NULL OR COALESCE(m.parent_id::integer, d."ParentID") = v_parent_id)
-    ORDER BY COALESCE((m.legacy_disease_id)::integer, d."ID")
+    SELECT r.disease_id, r.name, r.parent_id, r.meta_object_id
+    FROM (
+      SELECT
+        COALESCE((m.legacy_disease_id)::integer, d."ID") AS disease_id,
+        COALESCE(m.name::text, d."Name"::text) AS name,
+        omics_clinical.fn_resolve_disease_meta_id(
+          COALESCE(m.parent_id::integer, d."ParentID")
+        ) AS parent_id,
+        COALESCE(m."ID", d."MetaObjectID")::integer AS meta_object_id
+      FROM portal."Diseases" d
+      LEFT JOIN "Meta"."VOmicsDisease" m ON m."ID" = d."MetaObjectID"
+    ) r
+    WHERE (v_parent_id IS NULL OR r.parent_id = v_parent_id)
+    ORDER BY r.disease_id
     LIMIT v_lim;
   ELSE
     RETURN QUERY
-    SELECT
-      d."ID" AS disease_id,
-      d."Name"::text AS name,
-      d."ParentID" AS parent_id,
-      d."MetaObjectID" AS meta_object_id
-    FROM portal."Diseases" d
-    WHERE (v_parent_id IS NULL OR d."ParentID" = v_parent_id)
-    ORDER BY d."ID"
+    SELECT r.disease_id, r.name, r.parent_id, r.meta_object_id
+    FROM (
+      SELECT
+        d."ID" AS disease_id,
+        d."Name"::text AS name,
+        omics_clinical.fn_resolve_disease_meta_id(d."ParentID") AS parent_id,
+        d."MetaObjectID" AS meta_object_id
+      FROM portal."Diseases" d
+    ) r
+    WHERE (v_parent_id IS NULL OR r.parent_id = v_parent_id)
+    ORDER BY r.disease_id
     LIMIT v_lim;
   END IF;
 END;
@@ -173,18 +181,30 @@ BEGIN
   v_lim := GREATEST(0, COALESCE(p_limit, 500));
   RETURN QUERY
   SELECT
-    p."ID" AS patient_id,
-    p."Name"::text AS name,
-    p."InstitutionID" AS institution_id,
-    p."Sex"::text AS sex,
-    p."YearBorn" AS year_born,
-    p."Race"::text AS race,
-    p."Ethnicity"::text AS ethnicity,
-    p."ExternalID"::text AS external_id,
-    p."MetaObjectID" AS meta_object_id
-  FROM portal."Patients" p
-  WHERE (v_institution_id IS NULL OR p."InstitutionID" = v_institution_id)
-  ORDER BY p."ID"
+    r.patient_id,
+    r.name,
+    r.institution_id,
+    r.sex,
+    r.year_born,
+    r.race,
+    r.ethnicity,
+    r.external_id,
+    r.meta_object_id
+  FROM (
+    SELECT
+      p."ID" AS patient_id,
+      p."Name"::text AS name,
+      omics_clinical.fn_resolve_institution_meta_id(p."InstitutionID") AS institution_id,
+      p."Sex"::text AS sex,
+      p."YearBorn" AS year_born,
+      p."Race"::text AS race,
+      p."Ethnicity"::text AS ethnicity,
+      p."ExternalID"::text AS external_id,
+      p."MetaObjectID" AS meta_object_id
+    FROM portal."Patients" p
+  ) r
+  WHERE (v_institution_id IS NULL OR r.institution_id = v_institution_id)
+  ORDER BY r.patient_id
   LIMIT v_lim;
 END;
 $$;
@@ -213,6 +233,7 @@ SECURITY DEFINER
 SET search_path = omics_clinical, portal, pg_temp
 AS $$
 DECLARE
+  v_patient_id integer;
   v_customer_id integer;
   v_disease_id integer;
   v_group_id integer;
@@ -221,83 +242,114 @@ BEGIN
   IF p_user_id IS NULL THEN
     RETURN;
   END IF;
+  v_patient_id := NULLIF(p_params->>'patient_id', '')::integer;
   v_customer_id := NULLIF(p_params->>'customer_id', '')::integer;
   v_disease_id := NULLIF(p_params->>'disease_id', '')::integer;
   v_group_id := NULLIF(p_params->>'group_id', '')::integer;
   IF v_customer_id IS NOT NULL
-    AND NOT omics_clinical.fn_user_can_access_customer(p_user_id, v_customer_id) THEN
+    AND EXISTS (
+      SELECT 1
+      FROM portal."Customers" c
+      WHERE c."MetaObjectID" = v_customer_id
+        AND NOT omics_clinical.fn_user_can_access_organization(p_user_id, c."OrganizationID")
+    ) THEN
     PERFORM portal.fn_semantic_raise('GS403', 'customer scope denied');
   END IF;
   v_lim := GREATEST(0, COALESCE(p_limit, 500));
   IF omics_clinical.fn_meta_read_from_meta('sample') THEN
     RETURN QUERY
     SELECT
-      COALESCE((m.legacy_sample_id)::integer, s."ID") AS sample_id,
-      COALESCE(m.patient_id::integer, s."PatientID") AS patient_id,
-      COALESCE(m.customer_id::integer, s."CustomerID") AS customer_id,
-      COALESCE(m.disease_id::integer, s."DiseaseID") AS disease_id,
-      COALESCE(m.sample_name::text, s."SampleName"::text) AS sample_name,
-      COALESCE(m.age::numeric, s."Age"::numeric) AS age,
-      COALESCE(m.bmi::double precision, s."BMI") AS bmi,
-      COALESCE(m.stage::text, s."Stage"::text) AS stage,
-      COALESCE(m."ID", s."MetaObjectID")::integer AS meta_object_id
-    FROM portal."Samples" s
-    LEFT JOIN "Meta"."VOmicsSample" m ON m."ID" = s."MetaObjectID"
-    WHERE (
-        COALESCE(m.customer_id::integer, s."CustomerID") IS NULL
-        OR omics_clinical.fn_user_can_access_customer(
-          p_user_id,
+      r.sample_id,
+      r.patient_id,
+      r.customer_id,
+      r.disease_id,
+      r.sample_name,
+      r.age,
+      r.bmi,
+      r.stage,
+      r.meta_object_id
+    FROM (
+      SELECT
+        COALESCE((m.legacy_sample_id)::integer, s."ID") AS sample_id,
+        COALESCE(m.customer_id::integer, s."CustomerID") AS raw_customer_id,
+        omics_clinical.fn_resolve_patient_meta_id(
+          COALESCE(m.patient_id::integer, s."PatientID")
+        ) AS patient_id,
+        omics_clinical.fn_resolve_customer_meta_id(
           COALESCE(m.customer_id::integer, s."CustomerID")
-        )
+        ) AS customer_id,
+        omics_clinical.fn_resolve_disease_meta_id(
+          COALESCE(m.disease_id::integer, s."DiseaseID")
+        ) AS disease_id,
+        COALESCE(m.sample_name::text, s."SampleName"::text) AS sample_name,
+        COALESCE(m.age::numeric, s."Age"::numeric) AS age,
+        COALESCE(m.bmi::double precision, s."BMI") AS bmi,
+        COALESCE(m.stage::text, s."Stage"::text) AS stage,
+        COALESCE(m."ID", s."MetaObjectID")::integer AS meta_object_id
+      FROM portal."Samples" s
+      LEFT JOIN "Meta"."VOmicsSample" m ON m."ID" = s."MetaObjectID"
+    ) r
+    WHERE (
+        r.raw_customer_id IS NULL
+        OR omics_clinical.fn_user_can_access_customer(p_user_id, r.raw_customer_id)
       )
-      AND (
-        v_customer_id IS NULL
-        OR COALESCE(m.customer_id::integer, s."CustomerID") = v_customer_id
-      )
-      AND (
-        v_disease_id IS NULL
-        OR COALESCE(m.disease_id::integer, s."DiseaseID") = v_disease_id
-      )
+      AND (v_patient_id IS NULL OR r.patient_id = v_patient_id)
+      AND (v_customer_id IS NULL OR r.customer_id = v_customer_id)
+      AND (v_disease_id IS NULL OR r.disease_id = v_disease_id)
       AND (
         v_group_id IS NULL
         OR EXISTS (
           SELECT 1
           FROM portal."GroupSamples" gs
           WHERE gs."GroupID" = v_group_id
-            AND gs."SampleID" = COALESCE((m.legacy_sample_id)::integer, s."ID")
+            AND gs."SampleID" = r.sample_id
         )
       )
-    ORDER BY COALESCE((m.legacy_sample_id)::integer, s."ID")
+    ORDER BY r.sample_id
     LIMIT v_lim;
   ELSE
     RETURN QUERY
     SELECT
-      s."ID" AS sample_id,
-      s."PatientID" AS patient_id,
-      s."CustomerID" AS customer_id,
-      s."DiseaseID" AS disease_id,
-      s."SampleName"::text AS sample_name,
-      s."Age"::numeric AS age,
-      s."BMI" AS bmi,
-      s."Stage"::text AS stage,
-      s."MetaObjectID" AS meta_object_id
-    FROM portal."Samples" s
+      r.sample_id,
+      r.patient_id,
+      r.customer_id,
+      r.disease_id,
+      r.sample_name,
+      r.age,
+      r.bmi,
+      r.stage,
+      r.meta_object_id
+    FROM (
+      SELECT
+        s."ID" AS sample_id,
+        s."CustomerID" AS raw_customer_id,
+        omics_clinical.fn_resolve_patient_meta_id(s."PatientID") AS patient_id,
+        omics_clinical.fn_resolve_customer_meta_id(s."CustomerID") AS customer_id,
+        omics_clinical.fn_resolve_disease_meta_id(s."DiseaseID") AS disease_id,
+        s."SampleName"::text AS sample_name,
+        s."Age"::numeric AS age,
+        s."BMI" AS bmi,
+        s."Stage"::text AS stage,
+        s."MetaObjectID" AS meta_object_id
+      FROM portal."Samples" s
+    ) r
     WHERE (
-        s."CustomerID" IS NULL
-        OR omics_clinical.fn_user_can_access_customer(p_user_id, s."CustomerID")
+        r.raw_customer_id IS NULL
+        OR omics_clinical.fn_user_can_access_customer(p_user_id, r.raw_customer_id)
       )
-      AND (v_customer_id IS NULL OR s."CustomerID" = v_customer_id)
-      AND (v_disease_id IS NULL OR s."DiseaseID" = v_disease_id)
+      AND (v_patient_id IS NULL OR r.patient_id = v_patient_id)
+      AND (v_customer_id IS NULL OR r.customer_id = v_customer_id)
+      AND (v_disease_id IS NULL OR r.disease_id = v_disease_id)
       AND (
         v_group_id IS NULL
         OR EXISTS (
           SELECT 1
           FROM portal."GroupSamples" gs
           WHERE gs."GroupID" = v_group_id
-            AND gs."SampleID" = s."ID"
+            AND gs."SampleID" = r.sample_id
         )
       )
-    ORDER BY s."ID"
+    ORDER BY r.sample_id
     LIMIT v_lim;
   END IF;
 END;

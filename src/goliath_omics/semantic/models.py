@@ -241,7 +241,7 @@ class SampleRow(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     sample_id: int
-    patient_id: int
+    patient_id: Optional[int] = None
     customer_id: Optional[int] = None
     disease_id: Optional[int] = None
     sample_name: Optional[str] = None
@@ -254,6 +254,7 @@ class SampleRow(BaseModel):
 class SampleListParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    patient_id: Optional[int] = None
     customer_id: Optional[int] = None
     disease_id: Optional[int] = None
     group_id: Optional[int] = None
