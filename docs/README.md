@@ -18,6 +18,7 @@ Its ready-to-run **SamplePrep** workflow processes paired FASTQ files through al
   - [Usage manual](usage/index.md) and [Orchestration: workflow-run](usage/04-orchestration-workflow-run.md)
 - **For IT, platform, and operations teams** — *Understand how the system is deployed and operated:*
   - Live operator host: [https://omics.goliathresearch.com](https://omics.goliathresearch.com) (shared GoliathApp platform host). The company site lists live application hosts at [https://www.goliathresearch.com/apps/](https://www.goliathresearch.com/apps/).
+  - [Operator guide: semantic entity pages, views, and dashboards](operator-guide-semantic-ui.md) — signing in, navigating `/app/entities/omics/*`, filtering, editing, and entity dashboards
   - [Site parameters](architecture/site-parameters.md) — typed `omics/SiteParameters` document, field sources, and config overlay precedence
   - [Semantic layer](architecture/semantic-layer.md) — `omics/*` classes, action methods, and verifiers
   - [Release, deploy, and worker enrollment](operators/release.md) (current release: **2026.10.27**)

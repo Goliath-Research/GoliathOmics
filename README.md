@@ -34,6 +34,7 @@ Choose the path that matches your role:
 *Understand how the system is deployed, scaled, and maintained.*
 
 - **Open the live operator host:** <https://omics.goliathresearch.com> (live application hosts are listed at <https://www.goliathresearch.com/apps/>)
+- **Use the semantic entity UI, views, and dashboards:** [Operator guide: semantic entity pages, views, and dashboards](docs/operator-guide-semantic-ui.md)
 - **Deploy releases and enroll workers:** [Release, deploy, and worker enrollment](docs/operators/release.md) (current release: **2026.10.27**)
 - **Review deployment profiles and distributed execution:** [Deploy targets](docs/deploy-targets.md) and [Deployment & distributed workflow](docs/usage/14-deployment-and-distributed-workflow.md)
 - **Inspect system architecture and component boundaries:** [Dependency direction](docs/architecture/dependencies.md) and [Full documentation index](docs/README.md)
