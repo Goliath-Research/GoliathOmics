@@ -109,6 +109,13 @@ PATIENT_ENTITY = SemanticEntitySpec(
         SemanticAttributeSpec(
             "external_id", "external_id", "string", "detail", (), sensitivity="restricted"
         ),
+        SemanticAttributeSpec(
+            "public_individual_id",
+            "public_individual_id",
+            "string",
+            "list",
+            ("eq", "ilike"),
+        ),
     ),
 )
 

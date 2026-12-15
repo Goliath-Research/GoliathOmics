@@ -184,6 +184,7 @@ const ENTITY_FIELD_MAP: Record<string, Record<string, string>> = {
     "meta_object_id": "metaObjectId",
     "name": "name",
     "patient_id": "patientId",
+    "public_individual_id": "publicIndividualId",
     "race": "race",
     "sex": "sex"
   },

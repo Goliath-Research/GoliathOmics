@@ -41,6 +41,7 @@ DOMAIN_SCHEMA_SCRIPTS=(
   33_omics_erasure_and_restricted_fields.sql
   34_omics_semantic_ui_phase4.sql
   35_omics_semantic_meta_key.sql
+  36_omics_restricted_source_columns.sql
 )
 
 # Legacy sql_pg names (same order); used by release bundles and apply_schema.sh SCRIPTS=.
@@ -80,6 +81,7 @@ DOMAIN_SCHEMA_LEGACY_NAMES=(
   omics_erasure_and_restricted_fields.sql
   omics_semantic_ui_phase4.sql
   omics_semantic_meta_key.sql
+  omics_restricted_source_columns.sql
 )
 
 if ((${#DOMAIN_SCHEMA_SCRIPTS[@]} != ${#DOMAIN_SCHEMA_LEGACY_NAMES[@]})); then

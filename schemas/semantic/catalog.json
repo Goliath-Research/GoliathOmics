@@ -1077,11 +1077,22 @@
           "json_type": "string",
           "role": "detail",
           "sensitivity": "restricted"
+        },
+        {
+          "code": "public_individual_id",
+          "column_name": "public_individual_id",
+          "filterable_ops": [
+            "eq",
+            "ilike"
+          ],
+          "json_type": "string",
+          "role": "list",
+          "sensitivity": "none"
         }
       ],
       "catalog_type_name": null,
       "code": "patient",
-      "content_hash": "38a2eb0c7f6c48a6fc6989f18e5a85fee4fa408c21a374abc41f8b86afbf125c",
+      "content_hash": "74637f68bb81baa472f6e0ee1752513f93fabdbd9b43edfabf92569f926d542b",
       "description": "Clinical patient keyed by Patient Code (institution-assigned code, never a person's name).",
       "display_name": "Patient",
       "meta_class_id": null,
@@ -1112,7 +1123,7 @@
               }
             ],
             "default": null,
-            "description": "Institution external identifier (public archive accession or secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)",
+            "description": "Restricted subject external identifier encrypted via GoliathApp G1 (secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date; use public_individual_id for public archive ids)",
             "title": "External Id"
           },
           "institution_id": {
@@ -1147,6 +1158,19 @@
           "patient_id": {
             "title": "Patient Id",
             "type": "integer"
+          },
+          "public_individual_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Non-restricted public archive individual identifier (e.g. 1000 Genomes / IGSR HG00621), kept separate from restricted external_id",
+            "title": "Public Individual Id"
           },
           "race": {
             "anyOf": [
@@ -4206,7 +4230,7 @@
     },
     "omics.patient.create": {
       "base_namespace": null,
-      "content_hash": "fb6e8f9c742b7f3284687ba722eff109037487805b19c8a2c9898cd821823ea3",
+      "content_hash": "51ca1e64e4d6319365e800be090716df0e59f19aee8d700fc077c135803a24ba",
       "entity_code": "patient",
       "filter_template": null,
       "max_rows": 1,
@@ -4236,7 +4260,7 @@
               }
             ],
             "default": null,
-            "description": "Institution external identifier (public archive accession or secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)",
+            "description": "Restricted subject external identifier encrypted via GoliathApp G1 (secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date; use public_individual_id for public archive ids)",
             "title": "External Id"
           },
           "institution_id": {
@@ -4255,6 +4279,19 @@
             "description": "Patient Code \u2014 the institution-assigned code, never a person's name",
             "title": "Patient Code",
             "type": "string"
+          },
+          "public_individual_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Non-restricted public archive individual identifier (e.g. 1000 Genomes / IGSR HG00621), kept separate from restricted external_id",
+            "title": "Public Individual Id"
           },
           "race": {
             "anyOf": [
@@ -4326,7 +4363,7 @@
               }
             ],
             "default": null,
-            "description": "Institution external identifier (public archive accession or secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)",
+            "description": "Restricted subject external identifier encrypted via GoliathApp G1 (secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date; use public_individual_id for public archive ids)",
             "title": "External Id"
           },
           "institution_id": {
@@ -4361,6 +4398,19 @@
           "patient_id": {
             "title": "Patient Id",
             "type": "integer"
+          },
+          "public_individual_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Non-restricted public archive individual identifier (e.g. 1000 Genomes / IGSR HG00621), kept separate from restricted external_id",
+            "title": "Public Individual Id"
           },
           "race": {
             "anyOf": [
@@ -4414,7 +4464,7 @@
     },
     "omics.patient.list": {
       "base_namespace": null,
-      "content_hash": "4e1ccf53d000169a332e4000c10bf60c579ceb82bf2c69422ac3c9f1a27ecbe7",
+      "content_hash": "f1dce935abd71b018e6b18d8243257376b2aab7d58896d641431df1f1c298cf8",
       "entity_code": "patient",
       "filter_template": null,
       "max_rows": 500,
@@ -4447,6 +4497,18 @@
             ],
             "default": null,
             "title": "Limit"
+          },
+          "public_individual_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Public Individual Id"
           }
         },
         "title": "PatientListParams",
@@ -4479,7 +4541,7 @@
               }
             ],
             "default": null,
-            "description": "Institution external identifier (public archive accession or secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)",
+            "description": "Restricted subject external identifier encrypted via GoliathApp G1 (secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date; use public_individual_id for public archive ids)",
             "title": "External Id"
           },
           "institution_id": {
@@ -4514,6 +4576,19 @@
           "patient_id": {
             "title": "Patient Id",
             "type": "integer"
+          },
+          "public_individual_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Non-restricted public archive individual identifier (e.g. 1000 Genomes / IGSR HG00621), kept separate from restricted external_id",
+            "title": "Public Individual Id"
           },
           "race": {
             "anyOf": [
@@ -4567,7 +4642,7 @@
     },
     "omics.patient.update": {
       "base_namespace": null,
-      "content_hash": "c89e9d9df51539f3fafedce20c727220d4620fbbc4e322fffa315aa0965a4a1a",
+      "content_hash": "fc76f7db8d69459f26baee7ed728db0fdfcf58d67fe9825d7db6b6772329bd42",
       "entity_code": "patient",
       "filter_template": null,
       "max_rows": 1,
@@ -4597,7 +4672,7 @@
               }
             ],
             "default": null,
-            "description": "Institution external identifier (public archive accession or secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)",
+            "description": "Restricted subject external identifier encrypted via GoliathApp G1 (secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date; use public_individual_id for public archive ids)",
             "title": "External Id"
           },
           "institution_id": {
@@ -4628,6 +4703,19 @@
           "patient_id": {
             "title": "Patient Id",
             "type": "integer"
+          },
+          "public_individual_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Non-restricted public archive individual identifier (e.g. 1000 Genomes / IGSR HG00621), kept separate from restricted external_id",
+            "title": "Public Individual Id"
           },
           "race": {
             "anyOf": [
@@ -4699,7 +4787,7 @@
               }
             ],
             "default": null,
-            "description": "Institution external identifier (public archive accession or secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)",
+            "description": "Restricted subject external identifier encrypted via GoliathApp G1 (secondary partner code per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date; use public_individual_id for public archive ids)",
             "title": "External Id"
           },
           "institution_id": {
@@ -4734,6 +4822,19 @@
           "patient_id": {
             "title": "Patient Id",
             "type": "integer"
+          },
+          "public_individual_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Non-restricted public archive individual identifier (e.g. 1000 Genomes / IGSR HG00621), kept separate from restricted external_id",
+            "title": "Public Individual Id"
           },
           "race": {
             "anyOf": [

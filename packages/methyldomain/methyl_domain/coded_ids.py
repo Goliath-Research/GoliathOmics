@@ -265,6 +265,20 @@ def validate_external_id(
     return value
 
 
+def validate_public_individual_id(value: Optional[str]) -> Optional[str]:
+    """Validate an optional non-restricted public archive individual ID (e.g. ``HG00621``)."""
+    if value is None or value == "":
+        return None
+    rule = check_identifier_code(
+        value,
+        pattern_kind="public_archive_accession",
+        strict=False,
+    )
+    if rule is not None:
+        raise CodedIdValidationError(rule)
+    return value
+
+
 def validate_sample_code(value: str, *, strict: Optional[bool] = None) -> str:
     """Validate a workflow ``sampleId`` code (O5). Returns the code or raises."""
     use_strict = _strict_coded_ids_enabled() if strict is None else strict

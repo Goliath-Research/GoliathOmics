@@ -203,6 +203,21 @@ META_CLASS_SPECS: tuple[dict[str, Any], ...] = (
                 "type_kind": "string",
                 "type_schema": {"type": ["string", "null"]},
                 "required": False,
+                "description": (
+                    "Restricted subject external identifier encrypted via GoliathApp G1 "
+                    "(kept separate from non-restricted public_individual_id)."
+                ),
+            },
+            {
+                "name": "public_individual_id",
+                "type_name": "omics/meta/string",
+                "type_kind": "string",
+                "type_schema": {"type": ["string", "null"]},
+                "required": False,
+                "description": (
+                    "Non-restricted public archive individual identifier "
+                    "(e.g. 1000 Genomes / IGSR HG00621), kept separate from restricted external_id."
+                ),
             },
         ],
     },
@@ -434,7 +449,7 @@ def seed(conn) -> int:
                     """,
                     (desc, spec["class_name"], field["name"], desc),
                 )
-        # O24: apply field Sensitivity ('sensitive', never 'restricted') and class AuditReads.
+        # O24 / O11 (G1): apply field Sensitivity ('sensitive' and 'restricted') and class AuditReads.
         cur.execute(
             """
             SELECT EXISTS (
