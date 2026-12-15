@@ -108,7 +108,7 @@ def test_backfill_institution_patient_sample_sets_parent_label(pg_backfill_env: 
     )
     patient_id = _psql(
         f"""
-        INSERT INTO portal."Patients" ("Name", "InstitutionID", "ExternalID")
+        INSERT INTO portal."Patients" ("Name", "InstitutionID", "PublicIndividualID")
         VALUES ('HGTEST-{suffix}', {institution_id}, 'HGTEST-{suffix}')
         RETURNING "ID"
         """,
@@ -151,8 +151,8 @@ def test_o11_patient_mirror_omits_year_born_and_authorized_purge_preserves_ledge
         env,
     )
     patient_id = _psql(
-        f"""INSERT INTO portal."Patients" ("Name", "InstitutionID", "ExternalID", "YearBorn")
-            VALUES ('PAT-{suffix}', {institution_id}, 'EXT-{suffix}', 1978)
+        f"""INSERT INTO portal."Patients" ("Name", "InstitutionID", "PublicIndividualID")
+            VALUES ('PAT-{suffix}', {institution_id}, 'HG00621')
             RETURNING "ID" """,
         env,
     )

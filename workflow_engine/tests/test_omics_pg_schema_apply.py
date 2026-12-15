@@ -158,8 +158,8 @@ def test_o11_record_history_excludes_tier1_columns_and_supports_authorized_purge
     suffix = f"{uuid.uuid4().hex[:4]}X{uuid.uuid4().hex[:3]}".upper()
     inst_id = _psql(f"""INSERT INTO portal."Institutions" ("Name") VALUES ('O11-H-{suffix}') RETURNING "ID" """, env)
     pat_id = _psql(
-        f"""INSERT INTO portal."Patients" ("Name", "InstitutionID", "YearBorn")
-            VALUES ('P-{suffix}', {inst_id}, 1981)
+        f"""INSERT INTO portal."Patients" ("Name", "InstitutionID")
+            VALUES ('P-{suffix}', {inst_id})
             RETURNING "ID" """,
         env,
     )
@@ -170,6 +170,7 @@ def test_o11_record_history_excludes_tier1_columns_and_supports_authorized_purge
         env,
     )
     assert "YearBorn" not in after_doc
+    assert "ExternalID" not in after_doc
 
     # Plant a legacy pre-O11 history row with YearBorn and purge it via the authorized path.
     legacy_hid = int(
