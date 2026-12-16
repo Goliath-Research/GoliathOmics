@@ -49,8 +49,16 @@ from methyl_domain.sample_storage import (
 )
 from methyl_domain.storage_encryption import (
     DEFAULT_CHUNK_SIZE,
+    FORMAT_VERSION,
+    EncryptedObjectManifest,
     LeaseBoundStorageKeySession,
+    StorageKeyProviderRequiredError,
+    StorageKeySession,
+    build_encrypted_manifest,
     encrypt_file_streaming,
+    is_production_storage_mode,
+    is_raw_read_file,
+    resolve_storage_key_session,
 )
 from methyl_domain.storage_secrets import (
     ScopedStorageGrant,
@@ -567,11 +575,11 @@ def _prepare_deid_entry(
     staging_dir: Path,
     determination: Optional[DeidentificationDetermination],
     cpg_policy: Optional[CpgMatrixPolicy],
-    key_session: Optional[LeaseBoundStorageKeySession] = None,
+    key_session: Optional[StorageKeySession] = None,
     subject_code: Optional[str] = None,
     storage_endpoint_name: Optional[str] = None,
     encrypt_chunk_size: int = DEFAULT_CHUNK_SIZE,
-) -> Tuple[ExportedArtifact, Optional[str]]:
+) -> Tuple[ExportedArtifact, Optional[str], Optional[EncryptedObjectManifest]]:
     kind = infer_file_kind(local)
     if kind == "h5" and cpg_policy is not None:
         kind = "matrix"
@@ -598,8 +606,14 @@ def _prepare_deid_entry(
 
     ct_sha: Optional[str] = None
     data_key_id: Optional[str] = None
+    enc_manifest: Optional[EncryptedObjectManifest] = None
     upload_path = staged_path
     meta_sha = pt_sha
+
+    if key_session is None and (kind == "fastq" or is_raw_read_file(local)) and is_production_storage_mode():
+        raise StorageKeyProviderRequiredError(
+            "Production mode requires an active key provider / G3 storage key session before uploading raw read files"
+        )
 
     if key_session is not None:
         eff_subject = validate_patient_code(subject_code or study_code)
@@ -627,6 +641,7 @@ def _prepare_deid_entry(
         ct_sha = enc_res.ciphertext_sha256
         pt_sha = enc_res.plaintext_sha256
         data_key_id = dk_id
+        enc_manifest = build_encrypted_manifest(enc_res, file_kind=kind)
         meta_sha = ct_sha
 
     return (
@@ -640,6 +655,7 @@ def _prepare_deid_entry(
             cpg_policy_version=pol_version,
         ),
         data_key_id,
+        enc_manifest,
     )
 
 
@@ -672,7 +688,8 @@ def archive_sample(
     supports_object_lock: bool = False,
     object_lock_mode: Optional[str] = None,
     locked_until_utc: Optional[datetime] = None,
-    key_session: Optional[LeaseBoundStorageKeySession] = None,
+    key_session: Optional[StorageKeySession] = None,
+    allow_local_dev_keys: bool = False,
     encrypt_chunk_size: int = DEFAULT_CHUNK_SIZE,
     stored_object_registrar: Optional[Callable[[dict[str, Any]], None]] = None,
     now: Optional[datetime] = None,
@@ -698,13 +715,6 @@ def archive_sample(
     skipped: List[str] = []
     manifest_files: List[dict[str, Any]] = []
 
-    use_deid = _is_deid_mode_enabled(deid_mode) or (
-        determination is not None
-        or cpg_policy is not None
-        or gate_ledger is not None
-        or key_session is not None
-    )
-
     entries: List[Tuple[Path, str]] = []
     for local, rel in _artifact_entries(
         sample_dir=sample_path,
@@ -720,148 +730,196 @@ def archive_sample(
             continue
         entries.append((local, rel))
 
-    if use_deid:
-        eff_study_code = study_code or target.prefix.strip("/").split("/")[0] or "STUDY"
-        eff_study_id = study_id if study_id is not None else 0
-        eff_subject_code = validate_patient_code(subject_code or sample_id)
-        eff_endpoint = _destination_endpoint_name(target, storage_endpoint_name)
-        with tempfile.TemporaryDirectory(prefix="goliath-deid-archive-") as tmp_dir_str:
-            staging_dir = Path(tmp_dir_str)
-            deid_pairs: List[Tuple[ExportedArtifact, Optional[str]]] = []
-            for local, _rel in entries:
-                # Only export file kinds in the O14 catalog (drop uncataloged logs/tars).
-                try:
-                    infer_file_kind(local)
-                except DeidExportError:
-                    continue
-                deid_pairs.append(
-                    _prepare_deid_entry(
-                        local=local,
-                        study_code=eff_study_code,
-                        staging_dir=staging_dir,
-                        determination=determination,
-                        cpg_policy=cpg_policy,
-                        key_session=key_session,
-                        subject_code=eff_subject_code,
-                        storage_endpoint_name=eff_endpoint,
-                        encrypt_chunk_size=encrypt_chunk_size,
-                    )
-                )
-
-            deid_artifacts = [art for art, _dk in deid_pairs]
-            ledger = gate_ledger if gate_ledger is not None else GateLedger()
-            intake = admit_intake_batch(
-                study_id=eff_study_id,
-                study_code=eff_study_code,
-                artifacts=deid_artifacts,
-                active_dua=active_dua,
-                determination=determination,
-                ledger=ledger,
+    has_raw_reads = any(is_raw_read_file(local) for local, _rel in entries)
+    eff_key_session: Optional[StorageKeySession] = key_session
+    owns_key_session = False
+    if eff_key_session is None and has_raw_reads:
+        if (
+            (
+                audit_client is not None
+                and worker_id is not None
+                and identity_token
+                and node_execution_id is not None
+                and node_execution_id > 0
+                and hasattr(audit_client, "issue_storage_data_key")
+                and hasattr(audit_client, "release_storage_data_key")
             )
-            if not intake.admitted:
-                raise DeidExportError(intake.reason_code)
-
-            active_grant = _resolve_upload_grant(
-                target,
-                allowed_object_keys=[art.object_key for art in deid_artifacts],
-                grant=grant,
-                grant_broker=grant_broker,
+            or allow_local_dev_keys
+            or is_production_storage_mode()
+        ):
+            eff_key_session, owns_key_session = resolve_storage_key_session(
+                key_session=key_session,
                 audit_client=audit_client,
                 worker_id=worker_id,
                 identity_token=identity_token,
                 node_execution_id=node_execution_id,
-                storage_endpoint_name=eff_endpoint,
-                now=now,
+                allow_local_dev=allow_local_dev_keys,
             )
-            clients = _CloudClients(
-                settings=settings,
-                grant=active_grant,
-                grant_broker=grant_broker,
-                now=now,
-            )
+    elif eff_key_session is not None:
+        eff_key_session, owns_key_session = resolve_storage_key_session(
+            key_session=eff_key_session,
+            allow_local_dev=allow_local_dev_keys,
+        )
 
-            # In deid mode, object keys are already "<study_code>/<uuid4>.<ext>"; upload flat under root.
-            file_base_root = (
-                Path(sample_destination.basePath)
-                if isinstance(sample_destination, FileSampleDestination)
-                else target.local_root
-            )
-            deid_target = UploadTarget(
-                scheme=target.scheme,
-                bucket=target.bucket,
-                container=target.container,
-                account=target.account,
-                prefix="",
-                local_root=file_base_root,
-                s3_dest=target.s3_dest,
-                azure_dest=target.azure_dest,
-            )
-            cpg_policy_versions: List[str] = []
-            stored_objects: List[dict[str, Any]] = []
-            for art, dk_id in deid_pairs:
-                upload_sha = art.ciphertext_sha256 or art.plaintext_sha256
-                did_upload, _ = _upload_one(
-                    art.output_path,
-                    art.object_key,
-                    deid_target,
-                    clients,
-                    local_sha256=upload_sha,
-                    provider_metadata=art.provider_metadata,
+    use_deid = _is_deid_mode_enabled(deid_mode) or (
+        determination is not None
+        or cpg_policy is not None
+        or gate_ledger is not None
+        or eff_key_session is not None
+    )
+
+    try:
+        if use_deid:
+            eff_study_code = study_code or target.prefix.strip("/").split("/")[0] or "STUDY"
+            eff_study_id = study_id if study_id is not None else 0
+            eff_subject_code = validate_patient_code(subject_code or sample_id)
+            eff_endpoint = _destination_endpoint_name(target, storage_endpoint_name)
+            with tempfile.TemporaryDirectory(prefix="goliath-deid-archive-") as tmp_dir_str:
+                staging_dir = Path(tmp_dir_str)
+                deid_triples: List[
+                    Tuple[ExportedArtifact, Optional[str], Optional[EncryptedObjectManifest]]
+                ] = []
+                for local, _rel in entries:
+                    # Only export file kinds in the O14 catalog (drop uncataloged logs/tars).
+                    try:
+                        infer_file_kind(local)
+                    except DeidExportError:
+                        continue
+                    deid_triples.append(
+                        _prepare_deid_entry(
+                            local=local,
+                            study_code=eff_study_code,
+                            staging_dir=staging_dir,
+                            determination=determination,
+                            cpg_policy=cpg_policy,
+                            key_session=eff_key_session,
+                            subject_code=eff_subject_code,
+                            storage_endpoint_name=eff_endpoint,
+                            encrypt_chunk_size=encrypt_chunk_size,
+                        )
+                    )
+
+                deid_artifacts = [art for art, _dk, _mf in deid_triples]
+                ledger = gate_ledger if gate_ledger is not None else GateLedger()
+                intake = admit_intake_batch(
+                    study_id=eff_study_id,
+                    study_code=eff_study_code,
+                    artifacts=deid_artifacts,
+                    active_dua=active_dua,
                     determination=determination,
-                    enforce_deid=True,
+                    ledger=ledger,
+                )
+                if not intake.admitted:
+                    raise DeidExportError(intake.reason_code)
+
+                active_grant = _resolve_upload_grant(
+                    target,
+                    allowed_object_keys=[art.object_key for art in deid_artifacts],
+                    grant=grant,
+                    grant_broker=grant_broker,
                     audit_client=audit_client,
                     worker_id=worker_id,
                     identity_token=identity_token,
                     node_execution_id=node_execution_id,
                     storage_endpoint_name=eff_endpoint,
-                    supports_object_lock=supports_object_lock,
-                    object_lock_mode=object_lock_mode,
-                    locked_until_utc=locked_until_utc,
+                    now=now,
                 )
-                if art.cpg_policy_version:
-                    cpg_policy_versions.append(art.cpg_policy_version)
-                if did_upload:
-                    uploaded.append(art.object_key)
-                else:
-                    skipped.append(art.object_key)
-                record = {
-                    "object_key": art.object_key,
-                    "subject_code": eff_subject_code,
-                    "file_kind": art.file_kind,
-                    "plaintext_sha256": art.plaintext_sha256,
-                    "ciphertext_sha256": art.ciphertext_sha256,
-                    "data_key_id": dk_id,
-                    "size_bytes": art.output_path.stat().st_size,
-                    "locked_until_utc": locked_until_utc.isoformat() if locked_until_utc else None,
-                    "object_lock_mode": (
-                        str(object_lock_mode or "GOVERNANCE").upper()
-                        if supports_object_lock and locked_until_utc is not None
-                        else "NONE"
-                    ),
-                }
-                stored_objects.append(record)
-                if stored_object_registrar is not None:
-                    stored_object_registrar(record)
+                clients = _CloudClients(
+                    settings=settings,
+                    grant=active_grant,
+                    grant_broker=grant_broker,
+                    now=now,
+                )
 
-            return {
-                "sampleId": sample_id,
-                "archiveMode": mode,
-                "rejectReason": reject_reason,
-                "uploadedFiles": uploaded,
-                "skippedFiles": skipped,
-                "remotePrefix": eff_study_code,
-                "uploadedCount": len(uploaded),
-                "skippedCount": len(skipped),
-                "sampleArchived": True,
-                "archiveSkipped": False,
-                "skipReason": None,
-                "missingConfiguration": [],
-                "archiveManifestPath": None,
-                "intakeBatchId": intake.batch_id,
-                "gateRecordCount": len(intake.gate_records),
-                "cpgPolicyVersions": sorted(set(cpg_policy_versions)),
-                "storedObjects": stored_objects,
-            }
+                # In deid mode, object keys are already "<study_code>/<uuid4>.<ext>"; upload flat under root.
+                file_base_root = (
+                    Path(sample_destination.basePath)
+                    if isinstance(sample_destination, FileSampleDestination)
+                    else target.local_root
+                )
+                deid_target = UploadTarget(
+                    scheme=target.scheme,
+                    bucket=target.bucket,
+                    container=target.container,
+                    account=target.account,
+                    prefix="",
+                    local_root=file_base_root,
+                    s3_dest=target.s3_dest,
+                    azure_dest=target.azure_dest,
+                )
+                cpg_policy_versions: List[str] = []
+                stored_objects: List[dict[str, Any]] = []
+                for art, dk_id, enc_manifest in deid_triples:
+                    upload_sha = art.ciphertext_sha256 or art.plaintext_sha256
+                    did_upload, _ = _upload_one(
+                        art.output_path,
+                        art.object_key,
+                        deid_target,
+                        clients,
+                        local_sha256=upload_sha,
+                        provider_metadata=art.provider_metadata,
+                        determination=determination,
+                        enforce_deid=True,
+                        audit_client=audit_client,
+                        worker_id=worker_id,
+                        identity_token=identity_token,
+                        node_execution_id=node_execution_id,
+                        storage_endpoint_name=eff_endpoint,
+                        supports_object_lock=supports_object_lock,
+                        object_lock_mode=object_lock_mode,
+                        locked_until_utc=locked_until_utc,
+                    )
+                    if art.cpg_policy_version:
+                        cpg_policy_versions.append(art.cpg_policy_version)
+                    if did_upload:
+                        uploaded.append(art.object_key)
+                    else:
+                        skipped.append(art.object_key)
+                    record: dict[str, Any] = {
+                        "object_key": art.object_key,
+                        "subject_code": eff_subject_code,
+                        "file_kind": art.file_kind,
+                        "plaintext_sha256": art.plaintext_sha256,
+                        "ciphertext_sha256": art.ciphertext_sha256,
+                        "data_key_id": dk_id,
+                        "size_bytes": art.output_path.stat().st_size,
+                        "locked_until_utc": locked_until_utc.isoformat() if locked_until_utc else None,
+                        "object_lock_mode": (
+                            str(object_lock_mode or "GOVERNANCE").upper()
+                            if supports_object_lock and locked_until_utc is not None
+                            else "NONE"
+                        ),
+                    }
+                    if enc_manifest is not None:
+                        record["format_version"] = FORMAT_VERSION
+                        record["chunk_size"] = enc_manifest.chunk_size
+                        record["encryption_manifest"] = enc_manifest.to_dict()
+                    stored_objects.append(record)
+                    if stored_object_registrar is not None:
+                        stored_object_registrar(record)
+
+                return {
+                    "sampleId": sample_id,
+                    "archiveMode": mode,
+                    "rejectReason": reject_reason,
+                    "uploadedFiles": uploaded,
+                    "skippedFiles": skipped,
+                    "remotePrefix": eff_study_code,
+                    "uploadedCount": len(uploaded),
+                    "skippedCount": len(skipped),
+                    "sampleArchived": True,
+                    "archiveSkipped": False,
+                    "skipReason": None,
+                    "missingConfiguration": [],
+                    "archiveManifestPath": None,
+                    "intakeBatchId": intake.batch_id,
+                    "gateRecordCount": len(intake.gate_records),
+                    "cpgPolicyVersions": sorted(set(cpg_policy_versions)),
+                    "storedObjects": stored_objects,
+                }
+    finally:
+        if owns_key_session and eff_key_session is not None:
+            eff_key_session.close()
 
     eff_endpoint = _destination_endpoint_name(target, storage_endpoint_name)
     active_grant = _resolve_upload_grant(
@@ -1089,9 +1147,11 @@ def upload_h5_files(
         eff_endpoint = _destination_endpoint_name(target, storage_endpoint_name)
         with tempfile.TemporaryDirectory(prefix="goliath-deid-h5-") as tmp_dir_str:
             staging_dir = Path(tmp_dir_str)
-            artifact_pairs: List[Tuple[ExportedArtifact, Optional[str]]] = []
+            artifact_triples: List[
+                Tuple[ExportedArtifact, Optional[str], Optional[EncryptedObjectManifest]]
+            ] = []
             for local in local_files:
-                artifact_pairs.append(
+                artifact_triples.append(
                     _prepare_deid_entry(
                         local=local,
                         study_code=eff_study_code,
@@ -1104,7 +1164,7 @@ def upload_h5_files(
                         encrypt_chunk_size=encrypt_chunk_size,
                     )
                 )
-            artifacts = [art for art, _dk in artifact_pairs]
+            artifacts = [art for art, _dk, _mf in artifact_triples]
             ledger = gate_ledger if gate_ledger is not None else GateLedger()
             intake = admit_intake_batch(
                 study_id=eff_study_id,
@@ -1153,7 +1213,7 @@ def upload_h5_files(
             )
             policy_versions: List[str] = []
             stored_objects: List[dict[str, Any]] = []
-            for art, dk_id in artifact_pairs:
+            for art, dk_id, enc_manifest in artifact_triples:
                 upload_sha = art.ciphertext_sha256 or art.plaintext_sha256
                 did_upload, _ = _upload_one(
                     art.output_path,
@@ -1179,7 +1239,7 @@ def upload_h5_files(
                     uploaded.append(art.object_key)
                 else:
                     skipped.append(art.object_key)
-                record = {
+                record: dict[str, Any] = {
                     "object_key": art.object_key,
                     "subject_code": eff_subject_code,
                     "file_kind": art.file_kind,
@@ -1194,6 +1254,10 @@ def upload_h5_files(
                         else "NONE"
                     ),
                 }
+                if enc_manifest is not None:
+                    record["format_version"] = FORMAT_VERSION
+                    record["chunk_size"] = enc_manifest.chunk_size
+                    record["encryption_manifest"] = enc_manifest.to_dict()
                 stored_objects.append(record)
                 if stored_object_registrar is not None:
                     stored_object_registrar(record)

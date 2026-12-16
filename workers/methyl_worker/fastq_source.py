@@ -12,10 +12,11 @@ import logging
 import os
 import shutil
 import tempfile
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, List, Mapping, Optional, Sequence
+from typing import Any, Callable, Iterator, List, Mapping, Optional, Sequence
 
 from methyl_domain.coded_ids import is_valid_storage_object_key
 from methyl_domain.fastq_storage import (
@@ -28,10 +29,15 @@ from methyl_domain.fastq_storage import (
 from methyl_domain.storage_encryption import (
     DEFAULT_CHUNK_SIZE,
     LeaseBoundStorageKeySession,
+    RawReadFetchProvenance,
+    StorageKeyProviderRequiredError,
+    StorageKeySession,
+    TempDecryptedReadContext,
     assert_not_on_shared_work_mount,
     decrypt_file_streaming,
     is_encrypted_storage_object,
     read_encrypted_header,
+    resolve_storage_key_session,
 )
 from methyl_domain.storage_secrets import (
     ScopedStorageGrant,
@@ -243,6 +249,232 @@ def _emit_read_audit(
     )
 
 
+@dataclass(frozen=True)
+class DecryptedFastqWorkspace:
+    """Scoped local temp directory holding decrypted (or legacy plaintext) FASTQs for one worker task."""
+
+    temp_dir: Path
+    files: List[str]
+    provenance: List[RawReadFetchProvenance]
+
+    @property
+    def legacy_plaintext_keys(self) -> List[str]:
+        return [p.object_key for p in self.provenance if p.is_legacy_plaintext]
+
+
+def download_from_source_with_provenance(
+    source: FastqSourceLocation,
+    dest_dir: Path,
+    *,
+    resolved_config: Mapping[str, Any] | None = None,
+    grant: Optional[ScopedStorageGrant] = None,
+    grant_broker: Optional[Callable[[str, Optional[str]], ScopedStorageGrant]] = None,
+    audit_client: Any = None,
+    worker_id: Optional[int] = None,
+    identity_token: Optional[str] = None,
+    node_execution_id: Optional[int] = None,
+    storage_endpoint_name: Optional[str] = None,
+    key_session: Optional[StorageKeySession] = None,
+    work_root: Optional[Path] = None,
+    now: Optional[datetime] = None,
+) -> List[RawReadFetchProvenance]:
+    """Copy or download all FASTQs for one sample into ``dest_dir`` and return per-file provenance.
+
+    - Encrypted objects (``GLTHENC1``) require an active ``key_session`` (failing closed with
+      ``StorageKeyProviderRequiredError`` if unconfigured) and are stream-decrypted into
+      ``dest_dir`` (refusing shared ``/work``), deleting temporary ciphertext scratch.
+    - Already-stored legacy plaintext objects remain readable for backward compatibility and
+      are explicitly flagged (``is_legacy_plaintext=True`` + warning log without content/keys).
+    """
+    eff_key_session: Optional[StorageKeySession] = key_session
+    owns_key_session = False
+    if (
+        eff_key_session is None
+        and audit_client is not None
+        and worker_id is not None
+        and identity_token
+        and node_execution_id is not None
+        and node_execution_id > 0
+        and hasattr(audit_client, "issue_storage_data_key")
+        and hasattr(audit_client, "release_storage_data_key")
+    ):
+        eff_key_session, owns_key_session = resolve_storage_key_session(
+            audit_client=audit_client,
+            worker_id=worker_id,
+            identity_token=identity_token,
+            node_execution_id=node_execution_id,
+            work_root=work_root,
+        )
+    elif eff_key_session is not None:
+        eff_key_session, owns_key_session = resolve_storage_key_session(
+            key_session=eff_key_session,
+            work_root=work_root,
+        )
+
+    try:
+        if eff_key_session is not None:
+            assert_not_on_shared_work_mount(dest_dir, work_root=work_root)
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        settings = _settings_from_resolved(resolved_config)
+        runtime = _runtime_source_from_model(source)
+        active_grant = _resolve_initial_grant(
+            runtime,
+            grant=grant,
+            grant_broker=grant_broker,
+            audit_client=audit_client,
+            worker_id=worker_id,
+            identity_token=identity_token,
+            node_execution_id=node_execution_id,
+            storage_endpoint_name=storage_endpoint_name,
+            now=now,
+        )
+        clients = _CloudClients(
+            grant=active_grant,
+            grant_broker=grant_broker,
+            now=now,
+        )
+        objects = _list_objects(runtime, clients, settings)
+        if not objects:
+            raise RuntimeError(f"No FASTQ files found at {source.model_dump(mode='json')}")
+
+        def _one(obj: RemoteObject) -> RawReadFetchProvenance:
+            target = dest_dir / obj.name
+            if active_grant is not None:
+                active_grant.assert_usable_for_key(obj.locator, now=now)
+            if should_skip_download(
+                target,
+                obj.size,
+                obj.mtime,
+                mtime_tolerance_s=settings.mtime_tolerance_s,
+            ):
+                logger.info("Skipping unchanged FASTQ %s", target)
+                pt_sha = file_sha256_hex(target)
+                return RawReadFetchProvenance(
+                    object_key=obj.locator,
+                    local_path=str(target),
+                    is_legacy_plaintext=not is_encrypted_storage_object(target),
+                    data_key_id=None,
+                    plaintext_sha256=pt_sha,
+                    ciphertext_sha256=None,
+                    plaintext_size=target.stat().st_size,
+                    ciphertext_size=None,
+                )
+
+            if eff_key_session is not None:
+                assert_not_on_shared_work_mount(target, work_root=work_root)
+                with tempfile.TemporaryDirectory(prefix="goliath-s4-fq-dec-") as scratch_str:
+                    ct_path = Path(scratch_str) / f"{obj.name}.enc"
+                    _fetch_object(runtime, obj, ct_path, clients, settings)
+                    ct_sha = file_sha256_hex(ct_path)
+                    ct_size = ct_path.stat().st_size
+                    if is_encrypted_storage_object(ct_path):
+                        hdr = read_encrypted_header(ct_path)
+                        ep_name = storage_endpoint_name or hdr.storage_endpoint_name
+                        eff_obj_key = _effective_object_key(runtime, obj)
+                        dek = eff_key_session.release_key(
+                            data_key_id=hdr.data_key_id,
+                            storage_endpoint_name=ep_name,
+                            object_key=eff_obj_key,
+                        )
+                        dec_res = decrypt_file_streaming(
+                            ct_path,
+                            target,
+                            data_key=dek,
+                            expected_storage_endpoint_name=ep_name,
+                            expected_object_key=eff_obj_key,
+                            expected_data_key_id=hdr.data_key_id,
+                            work_root=work_root,
+                        )
+                        prov = RawReadFetchProvenance(
+                            object_key=eff_obj_key,
+                            local_path=str(target),
+                            is_legacy_plaintext=False,
+                            data_key_id=hdr.data_key_id,
+                            plaintext_sha256=dec_res.plaintext_sha256,
+                            ciphertext_sha256=ct_sha,
+                            plaintext_size=dec_res.plaintext_size,
+                            ciphertext_size=ct_size,
+                        )
+                    else:
+                        shutil.copyfile(ct_path, target)
+                        logger.warning(
+                            "Legacy plaintext raw read object downloaded without client-side encryption: "
+                            "object_key=%s (flagged as legacy)",
+                            obj.locator,
+                        )
+                        prov = RawReadFetchProvenance(
+                            object_key=obj.locator,
+                            local_path=str(target),
+                            is_legacy_plaintext=True,
+                            data_key_id=None,
+                            plaintext_sha256=ct_sha,
+                            ciphertext_sha256=None,
+                            plaintext_size=ct_size,
+                            ciphertext_size=None,
+                        )
+                _touch_mtime(target, obj.mtime)
+                _emit_read_audit(
+                    audit_client=audit_client,
+                    worker_id=worker_id,
+                    identity_token=identity_token,
+                    node_execution_id=node_execution_id,
+                    runtime=runtime,
+                    object_key=obj.locator,
+                    bytes_transferred=ct_size,
+                    content_sha256=ct_sha,
+                    grant=active_grant,
+                    storage_endpoint_name=storage_endpoint_name,
+                )
+                return prov
+
+            _fetch_object(runtime, obj, target, clients, settings)
+            if is_encrypted_storage_object(target):
+                try:
+                    target.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                raise StorageKeyProviderRequiredError(
+                    f"Encrypted raw read object {obj.locator!r} requires an active key provider / G3 key session to decrypt"
+                )
+            _touch_mtime(target, obj.mtime)
+            pt_sha = file_sha256_hex(target)
+            pt_size = target.stat().st_size
+            logger.warning(
+                "Legacy plaintext raw read object downloaded without client-side encryption: "
+                "object_key=%s (flagged as legacy)",
+                obj.locator,
+            )
+            if audit_client is not None and worker_id is not None and identity_token:
+                _emit_read_audit(
+                    audit_client=audit_client,
+                    worker_id=worker_id,
+                    identity_token=identity_token,
+                    node_execution_id=node_execution_id,
+                    runtime=runtime,
+                    object_key=obj.locator,
+                    bytes_transferred=pt_size,
+                    content_sha256=pt_sha,
+                    grant=active_grant,
+                    storage_endpoint_name=storage_endpoint_name,
+                )
+            return RawReadFetchProvenance(
+                object_key=obj.locator,
+                local_path=str(target),
+                is_legacy_plaintext=True,
+                data_key_id=None,
+                plaintext_sha256=pt_sha,
+                ciphertext_sha256=None,
+                plaintext_size=pt_size,
+                ciphertext_size=None,
+            )
+
+        ordered = sorted(objects, key=lambda item: item.name)
+        return list(run_parallel(ordered, _one, max_workers=settings.max_concurrency))
+    finally:
+        if owns_key_session and eff_key_session is not None:
+            eff_key_session.close()
+
+
 def download_from_source(
     source: FastqSourceLocation,
     dest_dir: Path,
@@ -255,24 +487,15 @@ def download_from_source(
     identity_token: Optional[str] = None,
     node_execution_id: Optional[int] = None,
     storage_endpoint_name: Optional[str] = None,
-    key_session: Optional[LeaseBoundStorageKeySession] = None,
+    key_session: Optional[StorageKeySession] = None,
     work_root: Optional[Path] = None,
     now: Optional[datetime] = None,
 ) -> List[str]:
-    """Copy or download all FASTQs for one sample into ``dest_dir``.
-
-    When ``source`` uses ``authMode='credential_ref'`` (S3/G2), enforces grant expiry and
-    UUID object-key scope on every downloaded object. When ``key_session`` is supplied (S4/G3)
-    or the remote object carries the S4 ciphertext header, decrypts to ``dest_dir`` (refusing
-    shared ``/work``) and deletes temporary ciphertext scratch.
-    """
-    if key_session is not None:
-        assert_not_on_shared_work_mount(dest_dir, work_root=work_root)
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    settings = _settings_from_resolved(resolved_config)
-    runtime = _runtime_source_from_model(source)
-    active_grant = _resolve_initial_grant(
-        runtime,
+    """Copy or download all FASTQs for one sample into ``dest_dir`` (backward-compatible wrapper)."""
+    prov = download_from_source_with_provenance(
+        source,
+        dest_dir,
+        resolved_config=resolved_config,
         grant=grant,
         grant_broker=grant_broker,
         audit_client=audit_client,
@@ -280,91 +503,59 @@ def download_from_source(
         identity_token=identity_token,
         node_execution_id=node_execution_id,
         storage_endpoint_name=storage_endpoint_name,
+        key_session=key_session,
+        work_root=work_root,
         now=now,
     )
-    clients = _CloudClients(
-        grant=active_grant,
-        grant_broker=grant_broker,
-        now=now,
-    )
-    objects = _list_objects(runtime, clients, settings)
-    if not objects:
-        raise RuntimeError(f"No FASTQ files found at {source.model_dump(mode='json')}")
+    return [item.local_path for item in prov]
 
-    def _one(obj: RemoteObject) -> str:
-        target = dest_dir / obj.name
-        if active_grant is not None:
-            active_grant.assert_usable_for_key(obj.locator, now=now)
-        if should_skip_download(
-            target,
-            obj.size,
-            obj.mtime,
-            mtime_tolerance_s=settings.mtime_tolerance_s,
-        ):
-            logger.info("Skipping unchanged FASTQ %s", target)
-            return str(target)
 
-        if key_session is not None:
-            assert_not_on_shared_work_mount(target, work_root=work_root)
-            with tempfile.TemporaryDirectory(prefix="goliath-s4-fq-dec-") as scratch_str:
-                ct_path = Path(scratch_str) / f"{obj.name}.enc"
-                _fetch_object(runtime, obj, ct_path, clients, settings)
-                ct_sha = file_sha256_hex(ct_path)
-                ct_size = ct_path.stat().st_size
-                if is_encrypted_storage_object(ct_path):
-                    hdr = read_encrypted_header(ct_path)
-                    ep_name = storage_endpoint_name or hdr.storage_endpoint_name
-                    dek = key_session.release_key(
-                        data_key_id=hdr.data_key_id,
-                        storage_endpoint_name=ep_name,
-                        object_key=obj.locator.lstrip("/"),
-                    )
-                    decrypt_file_streaming(
-                        ct_path,
-                        target,
-                        data_key=dek,
-                        expected_storage_endpoint_name=ep_name,
-                        expected_object_key=obj.locator.lstrip("/"),
-                        expected_data_key_id=hdr.data_key_id,
-                        work_root=work_root,
-                    )
-                else:
-                    shutil.copyfile(ct_path, target)
-            _touch_mtime(target, obj.mtime)
-            _emit_read_audit(
-                audit_client=audit_client,
-                worker_id=worker_id,
-                identity_token=identity_token,
-                node_execution_id=node_execution_id,
-                runtime=runtime,
-                object_key=obj.locator,
-                bytes_transferred=ct_size,
-                content_sha256=ct_sha,
-                grant=active_grant,
-                storage_endpoint_name=storage_endpoint_name,
-            )
-            return str(target)
+@contextmanager
+def decrypted_fastq_workspace(
+    source: FastqSourceLocation,
+    *,
+    resolved_config: Mapping[str, Any] | None = None,
+    grant: Optional[ScopedStorageGrant] = None,
+    grant_broker: Optional[Callable[[str, Optional[str]], ScopedStorageGrant]] = None,
+    audit_client: Any = None,
+    worker_id: Optional[int] = None,
+    identity_token: Optional[str] = None,
+    node_execution_id: Optional[int] = None,
+    storage_endpoint_name: Optional[str] = None,
+    key_session: Optional[StorageKeySession] = None,
+    base_dir: Optional[Path] = None,
+    work_root: Optional[Path] = None,
+    now: Optional[datetime] = None,
+) -> Iterator[DecryptedFastqWorkspace]:
+    """Decrypt raw read files into an isolated 0700 local temp dir (off /work) and clean up on exit."""
+    with TempDecryptedReadContext(base_dir=base_dir, work_root=work_root) as temp_dir:
+        prov = download_from_source_with_provenance(
+            source,
+            temp_dir,
+            resolved_config=resolved_config,
+            grant=grant,
+            grant_broker=grant_broker,
+            audit_client=audit_client,
+            worker_id=worker_id,
+            identity_token=identity_token,
+            node_execution_id=node_execution_id,
+            storage_endpoint_name=storage_endpoint_name,
+            key_session=key_session,
+            work_root=work_root,
+            now=now,
+        )
+        yield DecryptedFastqWorkspace(
+            temp_dir=temp_dir,
+            files=[item.local_path for item in prov],
+            provenance=prov,
+        )
 
-        _fetch_object(runtime, obj, target, clients, settings)
-        _touch_mtime(target, obj.mtime)
-        if audit_client is not None and worker_id is not None and identity_token:
-            _emit_read_audit(
-                audit_client=audit_client,
-                worker_id=worker_id,
-                identity_token=identity_token,
-                node_execution_id=node_execution_id,
-                runtime=runtime,
-                object_key=obj.locator,
-                bytes_transferred=target.stat().st_size,
-                content_sha256=file_sha256_hex(target),
-                grant=active_grant,
-                storage_endpoint_name=storage_endpoint_name,
-            )
-        return str(target)
 
-    ordered = sorted(objects, key=lambda item: item.name)
-    paths = run_parallel(ordered, _one, max_workers=settings.max_concurrency)
-    return list(paths)
+def _effective_object_key(runtime: FastqSource, obj: RemoteObject) -> str:
+    loc = obj.locator.lstrip("/")
+    if runtime.scheme == "file" and runtime.prefix and "/" not in loc:
+        return f"{runtime.prefix.strip('/')}/{loc}"
+    return loc
 
 
 def _runtime_source_from_model(source: FastqSourceLocation) -> FastqSource:

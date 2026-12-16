@@ -26,6 +26,11 @@ from .sample_restricted import (
     read_sample_meta_decrypted,
     write_sample_restricted_fields,
 )
+from .storage_object_meta import (
+    StoredObjectRegistration,
+    read_stored_object_meta_authorized,
+    register_encrypted_stored_object_meta,
+)
 
 __all__ = [
     "HistoryTableScrubSummary",
@@ -38,11 +43,14 @@ __all__ = [
     "SAMPLE_RESTRICTED_FIELDS",
     "SCRUB_AUDIT_ACTION_CODE",
     "SampleRestrictedMigrationReport",
+    "StoredObjectRegistration",
     "UNSET",
     "migrate_patient_restricted_fields",
     "migrate_sample_restricted_fields",
     "read_patient_meta_decrypted",
     "read_sample_meta_decrypted",
+    "read_stored_object_meta_authorized",
+    "register_encrypted_stored_object_meta",
     "scrub_patient_restricted_history",
     "write_patient_restricted_fields",
     "write_sample_restricted_fields",
