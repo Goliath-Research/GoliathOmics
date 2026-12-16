@@ -13,18 +13,23 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import logging
 import os
 import shutil
 import struct
+import tempfile
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Dict, List, Mapping, Optional, Protocol
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .coded_ids import validate_patient_code, validate_storage_object_key
+
+logger = logging.getLogger(__name__)
 
 MAGIC = b"GLTHENC1"
 FORMAT_VERSION = 1
@@ -36,6 +41,29 @@ DEFAULT_CHUNK_SIZE = 4 * 1024 * 1024
 MIN_CHUNK_SIZE = 1024
 MAX_CHUNK_SIZE = 64 * 1024 * 1024
 _MAX_HEADER_BYTES = 64 * 1024
+
+RAW_READ_FILE_SUFFIXES: tuple[str, ...] = (
+    ".fastq.gz",
+    ".fq.gz",
+    ".fastq",
+    ".fq",
+    ".bam",
+    ".cram",
+)
+
+
+def is_raw_read_file(path_or_name: str | Path) -> bool:
+    """Return True when ``path_or_name`` is a raw read file (FASTQ/FASTQ.gz/BAM/CRAM)."""
+    name = Path(path_or_name).name.lower()
+    return any(name.endswith(sfx) for sfx in RAW_READ_FILE_SUFFIXES)
+
+
+def is_production_storage_mode(env: Optional[Mapping[str, str]] = None) -> bool:
+    """Return True when production fail-closed storage encryption enforcement is active."""
+    source = env if env is not None else os.environ
+    goliath_env = str(source.get("GOLIATH_ENV") or "").strip().lower()
+    real_data = str(source.get("GOLIATH_REAL_DATA_TARGET") or "").strip().lower()
+    return goliath_env in {"production", "prod"} or real_data in {"1", "true", "yes"}
 
 
 class StorageEncryptionError(RuntimeError):
@@ -56,6 +84,107 @@ class StorageKeyDestroyedError(StorageEncryptionError):
 
 class PlaintextWorkMountError(StorageEncryptionError):
     """Raised when code attempts to write plaintext onto the shared /work mount."""
+
+
+class StorageKeyProviderRequiredError(StorageEncryptionError):
+    """Raised when encryption/decryption is required but no authorized key provider is configured."""
+
+
+class StorageKeySession(Protocol):
+    """Minimal protocol shared by LeaseBoundStorageKeySession and non-prod LocalDevStorageKeySession."""
+
+    def issue_key(
+        self,
+        *,
+        storage_endpoint_name: str,
+        object_key: str,
+        subject_code: str,
+    ) -> tuple[str, bytes]: ...
+
+    def release_key(
+        self,
+        *,
+        data_key_id: str,
+        storage_endpoint_name: str,
+        object_key: str,
+    ) -> bytes: ...
+
+    def track_scratch(self, path: Path) -> Path: ...
+
+    def close(self) -> None: ...
+
+
+@dataclass(frozen=True)
+class EncryptedObjectManifest:
+    """Small non-secret manifest recorded alongside encrypted raw read objects and in Meta."""
+
+    format_version: int
+    alg: str
+    data_key_id: str
+    storage_endpoint_name: str
+    object_key: str
+    subject_code: str
+    file_kind: str
+    chunk_size: int
+    chunk_count: int
+    plaintext_size: int
+    ciphertext_size: int
+    plaintext_sha256: str
+    ciphertext_sha256: str
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "format_version": self.format_version,
+            "alg": self.alg,
+            "data_key_id": self.data_key_id,
+            "storage_endpoint_name": self.storage_endpoint_name,
+            "object_key": self.object_key,
+            "subject_code": self.subject_code,
+            "file_kind": self.file_kind,
+            "chunk_size": self.chunk_size,
+            "chunk_count": self.chunk_count,
+            "plaintext_size": self.plaintext_size,
+            "ciphertext_size": self.ciphertext_size,
+            "plaintext_sha256": self.plaintext_sha256,
+            "ciphertext_sha256": self.ciphertext_sha256,
+        }
+
+
+@dataclass(frozen=True)
+class RawReadFetchProvenance:
+    """Provenance for one downloaded raw read object (encrypted or legacy plaintext)."""
+
+    object_key: str
+    local_path: str
+    is_legacy_plaintext: bool
+    data_key_id: Optional[str]
+    plaintext_sha256: str
+    ciphertext_sha256: Optional[str]
+    plaintext_size: int
+    ciphertext_size: Optional[int]
+
+
+def build_encrypted_manifest(
+    enc: EncryptedObjectResult,
+    *,
+    file_kind: str,
+) -> EncryptedObjectManifest:
+    """Construct a serializable manifest from an ``EncryptedObjectResult``."""
+    return EncryptedObjectManifest(
+        format_version=FORMAT_VERSION,
+        alg=ALGORITHM_NAME,
+        data_key_id=enc.data_key_id,
+        storage_endpoint_name=enc.storage_endpoint_name,
+        object_key=enc.object_key,
+        subject_code=enc.subject_code,
+        file_kind=str(file_kind).strip(),
+        chunk_size=enc.chunk_size,
+        chunk_count=enc.chunk_count,
+        plaintext_size=enc.plaintext_size,
+        ciphertext_size=enc.ciphertext_size,
+        plaintext_sha256=enc.plaintext_sha256,
+        ciphertext_sha256=enc.ciphertext_sha256,
+    )
 
 
 @dataclass(frozen=True)
@@ -691,24 +820,254 @@ class LeaseBoundStorageKeySession:
         self._scratch_paths.clear()
 
 
+@dataclass
+class _WrappedDevKey:
+    data_key_id: str
+    storage_endpoint_name: str
+    object_key: str
+    subject_code: str
+    nonce: bytes
+    wrapped_dek: bytes
+
+
+class LocalDevStorageKeySession:
+    """NON-PRODUCTION ONLY in-memory envelope key session for local development and tests.
+
+    Wraps per-file AES-256 DEKs with an ephemeral in-memory KEK (never written to disk,
+    never logged). Fails closed with ``StorageKeyProviderRequiredError`` if instantiated
+    when ``GOLIATH_ENV=production`` or ``GOLIATH_REAL_DATA_TARGET=1``.
+    """
+
+    def __init__(
+        self,
+        *,
+        kek: Optional[bytes] = None,
+        work_root: Optional[Path] = None,
+        env: Optional[Mapping[str, str]] = None,
+    ) -> None:
+        if is_production_storage_mode(env):
+            raise StorageKeyProviderRequiredError(
+                "LocalDevStorageKeySession is forbidden in production / real-data mode; "
+                "configure GoliathApp G3 key provider (OpenBao Transit)"
+            )
+        raw_kek = bytes(kek) if kek is not None else os.urandom(KEY_SIZE_BYTES)
+        _validate_data_key(raw_kek)
+        self._kek_buf = bytearray(raw_kek)
+        self._work_root = work_root
+        self._wrapped_keys: Dict[str, _WrappedDevKey] = {}
+        self._scratch_paths: List[Path] = []
+        self._closed = False
+
+    def __enter__(self) -> LocalDevStorageKeySession:
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.close()
+
+    @property
+    def closed(self) -> bool:
+        return self._closed
+
+    def _assert_open(self) -> None:
+        if self._closed:
+            raise StorageKeyLeaseError("LocalDevStorageKeySession is closed; keys have been zeroed")
+
+    def track_scratch(self, path: Path) -> Path:
+        self._assert_open()
+        resolved = assert_not_on_shared_work_mount(path, work_root=self._work_root)
+        self._scratch_paths.append(resolved)
+        return resolved
+
+    def issue_key(
+        self,
+        *,
+        storage_endpoint_name: str,
+        object_key: str,
+        subject_code: str,
+    ) -> tuple[str, bytes]:
+        self._assert_open()
+        validated_key = validate_storage_object_key(object_key)
+        validated_subject = validate_patient_code(subject_code)
+        dk_id = str(uuid.uuid4())
+        dek = os.urandom(KEY_SIZE_BYTES)
+        nonce = os.urandom(NONCE_SIZE_BYTES)
+        aad = f"local_dev_kek:{storage_endpoint_name}:{validated_key}:{dk_id}".encode("utf-8")
+        wrapped = AESGCM(bytes(self._kek_buf)).encrypt(nonce, dek, aad)
+        self._wrapped_keys[dk_id] = _WrappedDevKey(
+            data_key_id=dk_id,
+            storage_endpoint_name=storage_endpoint_name,
+            object_key=validated_key,
+            subject_code=validated_subject,
+            nonce=nonce,
+            wrapped_dek=wrapped,
+        )
+        return dk_id, dek
+
+    def release_key(
+        self,
+        *,
+        data_key_id: str,
+        storage_endpoint_name: str,
+        object_key: str,
+    ) -> bytes:
+        self._assert_open()
+        validated_key = validate_storage_object_key(object_key)
+        entry = self._wrapped_keys.get(data_key_id)
+        if entry is None:
+            raise StorageKeyDestroyedError(
+                f"Local dev storage data key {data_key_id} not found or destroyed"
+            )
+        if entry.storage_endpoint_name != storage_endpoint_name or entry.object_key != validated_key:
+            raise StorageKeyLeaseError(
+                f"Local dev storage data key {data_key_id} scope mismatch for {validated_key}"
+            )
+        aad = f"local_dev_kek:{storage_endpoint_name}:{validated_key}:{data_key_id}".encode("utf-8")
+        return AESGCM(bytes(self._kek_buf)).decrypt(entry.nonce, entry.wrapped_dek, aad)
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        for idx in range(len(self._kek_buf)):
+            self._kek_buf[idx] = 0
+        self._wrapped_keys.clear()
+        for path in reversed(self._scratch_paths):
+            try:
+                if path.is_dir() and not path.is_symlink():
+                    shutil.rmtree(path, ignore_errors=True)
+                elif path.exists() or path.is_symlink():
+                    path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        self._scratch_paths.clear()
+
+
+def resolve_storage_key_session(
+    *,
+    key_session: Optional[StorageKeySession] = None,
+    audit_client: Any = None,
+    worker_id: Optional[int] = None,
+    identity_token: Optional[str] = None,
+    node_execution_id: Optional[int] = None,
+    work_root: Optional[Path] = None,
+    allow_local_dev: bool = False,
+    env: Optional[Mapping[str, str]] = None,
+) -> tuple[StorageKeySession, bool]:
+    """Resolve an active storage key session, failing closed in production if unconfigured.
+
+    Returns ``(session, owns_session)``. When ``owns_session`` is True, the caller MUST
+    call ``session.close()`` in a ``finally`` block so in-memory DEKs are zeroed.
+    """
+    if key_session is not None:
+        if isinstance(key_session, LocalDevStorageKeySession) and is_production_storage_mode(env):
+            raise StorageKeyProviderRequiredError(
+                "LocalDevStorageKeySession is forbidden in production / real-data mode"
+            )
+        return key_session, False
+
+    if (
+        audit_client is not None
+        and worker_id is not None
+        and identity_token
+        and node_execution_id is not None
+        and node_execution_id > 0
+        and hasattr(audit_client, "issue_storage_data_key")
+        and hasattr(audit_client, "release_storage_data_key")
+    ):
+        return (
+            LeaseBoundStorageKeySession(
+                client=audit_client,
+                worker_id=worker_id,
+                identity_token=identity_token,
+                node_execution_id=node_execution_id,
+                work_root=work_root,
+            ),
+            True,
+        )
+
+    if allow_local_dev and not is_production_storage_mode(env):
+        logger.warning(
+            "Using NON-PRODUCTION LocalDevStorageKeySession (ephemeral in-memory KEK); "
+            "configure GoliathApp G3 key provider for production"
+        )
+        return LocalDevStorageKeySession(work_root=work_root, env=env), True
+
+    raise StorageKeyProviderRequiredError(
+        "No storage key provider / active G3 lease configured; refusing plaintext raw read operation"
+    )
+
+
+class TempDecryptedReadContext:
+    """Context manager creating a 0700 local temp directory (off /work) for decrypted reads.
+
+    Guarantees removal of all decrypted files on context exit (normal or exception).
+    """
+
+    def __init__(
+        self,
+        *,
+        base_dir: Optional[Path] = None,
+        work_root: Optional[Path] = None,
+        prefix: str = "goliath-dec-reads-",
+    ) -> None:
+        self._base_dir = base_dir
+        self._work_root = work_root
+        self._prefix = prefix
+        self._temp_dir: Optional[Path] = None
+
+    @property
+    def temp_dir(self) -> Path:
+        if self._temp_dir is None:
+            raise StorageEncryptionError("TempDecryptedReadContext has not been entered")
+        return self._temp_dir
+
+    def __enter__(self) -> Path:
+        parent = str(self._base_dir) if self._base_dir is not None else None
+        raw_dir = Path(tempfile.mkdtemp(prefix=self._prefix, dir=parent))
+        try:
+            assert_not_on_shared_work_mount(raw_dir, work_root=self._work_root)
+            os.chmod(raw_dir, 0o700)
+        except Exception:
+            shutil.rmtree(raw_dir, ignore_errors=True)
+            raise
+        self._temp_dir = raw_dir
+        return raw_dir
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        if self._temp_dir is not None:
+            shutil.rmtree(self._temp_dir, ignore_errors=True)
+            self._temp_dir = None
+
+
 __all__ = [
     "ALGORITHM_NAME",
     "DEFAULT_CHUNK_SIZE",
     "DecryptedObjectResult",
     "EncryptedObjectHeader",
+    "EncryptedObjectManifest",
     "EncryptedObjectResult",
     "FORMAT_VERSION",
     "KEY_SIZE_BYTES",
     "LeaseBoundStorageKeySession",
+    "LocalDevStorageKeySession",
     "MAGIC",
     "PlaintextWorkMountError",
+    "RAW_READ_FILE_SUFFIXES",
+    "RawReadFetchProvenance",
     "StorageEncryptionError",
     "StorageEncryptionTamperError",
     "StorageKeyDestroyedError",
     "StorageKeyLeaseError",
+    "StorageKeyProviderRequiredError",
+    "StorageKeySession",
+    "TempDecryptedReadContext",
     "assert_not_on_shared_work_mount",
+    "build_encrypted_manifest",
     "decrypt_file_streaming",
     "encrypt_file_streaming",
     "is_encrypted_storage_object",
+    "is_production_storage_mode",
+    "is_raw_read_file",
     "read_encrypted_header",
+    "resolve_storage_key_session",
 ]
