@@ -60,6 +60,7 @@ SCRIPTS=(
   omics_restricted_source_columns.sql
   omics_sample_code_and_restricted_fields.sql
   omics_storage_endpoint_hardening.sql
+  omics_stored_object_reencryption.sql
 )
 
 exec bash "$REPO_ROOT/scripts/apply_domain_schema.sh"
