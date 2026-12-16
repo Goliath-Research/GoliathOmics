@@ -350,10 +350,19 @@ Always rehearse the complete sequence on a disposable **Neon branch** of the tar
    python3 scripts/import_ena_public_samples.py
    python3 scripts/import_ena_public_samples.py --apply
    ```
-6. **Verify invariants:**
+6. **Scrub legacy plaintext copies from history tables (PR-B)** — only **after** step 4 leaves zero live plaintext in both `portal."Patients"` and `"Meta"."ObjValues"` (the script fails closed on `--apply` otherwise). Dry-run first to inspect per-table plaintext counts, then `--apply` to redact `"Meta"."ObjValuesHistory"` and `omics_clinical.record_history` in place (one transaction per table, never deleting whole history rows, replacing each plaintext value with the live `$goliath_enc=v1` envelope when available or `[REDACTED]` otherwise, recomputing and verifying the H1 ledger hash chains, and recording a value-free audit row in `portal.security_admin_audit`):
+   ```bash
+   python3 scripts/scrub_patient_restricted_history.py \
+     --session-token-file /path/to/security-admin.token
+   python3 scripts/scrub_patient_restricted_history.py \
+     --session-token-file /path/to/security-admin.token \
+     --apply
+   ```
+   Re-running with `--apply` is a safe idempotent no-op (`rows_scrubbed: 0`). Because re-chaining updates `portal.ledger_head.last_hash` for any modified ledger, record a fresh external ledger checkpoint (`portal.fn_ledger_checkpoint()`) if external anchors are enabled.
+7. **Verify invariants:**
    - `bash scripts/verify_omics_semantic_fields.sh` exits `0`.
    - The migration JSON report shows `patients_with_plaintext_after: 0`, `live_meta_unencrypted_after: 0`, and `ledger_verify_failures: 0`.
-   - **History rows are intentionally preserved:** This migration does **not** delete or scrub historical rows in `"Meta"."ObjValuesHistory"` or `omics_clinical.record_history`. Any remaining pre-migration plaintext copies in those append-only history tables are counted in `remaining_meta_history_plaintext_rows` and `remaining_record_history_plaintext_rows` so a separate, explicitly approved PR can handle history scrub/tombstone purge.
+   - The history scrub JSON report shows `rows_with_plaintext_after: 0` for both `"Meta"."ObjValuesHistory"` and `omics_clinical.record_history`, and `ledger_verify_failures_all: 0` (`SELECT * FROM portal.fn_ledger_verify_all();` returns 0 rows).
 4. **Restore tenant/study data (W19 step 6):** Restore from PITR or decrypted logical dump into the disposable branch/scratch DB.
 5. **Pre-opening shred replay and integrity verification (W19 step 7, schema owner):**
    - `SELECT portal.sp_replay_shred_ledger();` — re-destroys any `portal.data_key` rows present in `portal.shred_ledger` so subjects erased under O19 remain permanently unreadable (`[SHREDDED]`) even when a backup predates the erasure.
