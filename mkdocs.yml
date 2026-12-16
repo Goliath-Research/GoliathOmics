@@ -29,6 +29,7 @@ nav:
       - Process packs: operators/process-packs.md
       - Lab inventory: operators/lab-inventory.md
       - Copy legacy SamplePrep runs: operators/legacy-run-migration.md
+      - Re-encrypt legacy plaintext FASTQs: operators/reencrypt-legacy-storage-objects.md
       - Import public ENA/SRA samples: operators/ena-public-samples.md
   - Usage:
       - Index: usage/index.md
