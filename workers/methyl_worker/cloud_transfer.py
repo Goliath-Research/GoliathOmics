@@ -87,13 +87,19 @@ def _s3_transfer_config(settings: TransferSettings):
     return TransferConfig(**kwargs) if kwargs else TransferConfig()
 
 
-def _botocore_config(settings: TransferSettings):
+def _botocore_config(settings: TransferSettings, *, addressing_style: str | None = None):
     from botocore.config import Config
 
     retries: dict[str, Any] = {"mode": "adaptive"}
     if settings.max_attempts is not None:
         retries["max_attempts"] = settings.max_attempts
-    return Config(retries=retries)
+    kwargs: dict[str, Any] = {"retries": retries}
+    if addressing_style is not None:
+        style = str(addressing_style).strip().lower()
+        if style not in ("path", "virtual", "auto"):
+            raise ValueError(f"Unsupported S3 addressing_style: {addressing_style!r}")
+        kwargs["s3"] = {"addressing_style": style}
+    return Config(**kwargs)
 
 
 def _resolve_storage_verify(ca_bundle: str | Path | None = None) -> bool | str:
@@ -135,6 +141,7 @@ def build_s3_client(
     endpoint_url: str | None = None,
     settings: TransferSettings | None = None,
     ca_bundle: str | Path | None = None,
+    addressing_style: str | None = None,
     grant: Optional[ScopedStorageGrant] = None,
     grant_broker: Optional[Callable[[str, Optional[str]], ScopedStorageGrant]] = None,
     object_key: Optional[str] = None,
@@ -156,7 +163,15 @@ def build_s3_client(
         now=now,
     )
     verify = _resolve_storage_verify(ca_bundle)
-    client_kwargs: dict[str, Any] = {"config": _botocore_config(settings), "verify": verify}
+    eff_style = addressing_style
+    if eff_style is None and endpoint_url:
+        ep_lower = str(endpoint_url).lower()
+        if "qnap" in ep_lower or "myqnapcloud" in ep_lower:
+            eff_style = "path"
+    client_kwargs: dict[str, Any] = {
+        "config": _botocore_config(settings, addressing_style=eff_style),
+        "verify": verify,
+    }
     if endpoint_url:
         client_kwargs["endpoint_url"] = normalize_s3_endpoint_url(endpoint_url)
     if region:

@@ -47,6 +47,10 @@ from methyl_domain.sample_storage import (
     S3SampleDestination,
     resolve_file_local_root,
 )
+from methyl_domain.storage_endpoint_policy import (
+    StorageEndpointConfig,
+    assert_phi_endpoint_encrypted,
+)
 from methyl_domain.storage_encryption import (
     DEFAULT_CHUNK_SIZE,
     FORMAT_VERSION,
@@ -690,6 +694,7 @@ def archive_sample(
     locked_until_utc: Optional[datetime] = None,
     key_session: Optional[StorageKeySession] = None,
     allow_local_dev_keys: bool = False,
+    endpoint_policy: Optional[StorageEndpointConfig] = None,
     encrypt_chunk_size: int = DEFAULT_CHUNK_SIZE,
     stored_object_registrar: Optional[Callable[[dict[str, Any]], None]] = None,
     now: Optional[datetime] = None,
@@ -769,6 +774,7 @@ def archive_sample(
     )
 
     try:
+        assert_phi_endpoint_encrypted(endpoint_policy, key_session=eff_key_session)
         if use_deid:
             eff_study_code = study_code or target.prefix.strip("/").split("/")[0] or "STUDY"
             eff_study_id = study_id if study_id is not None else 0
