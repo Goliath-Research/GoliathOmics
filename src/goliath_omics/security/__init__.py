@@ -18,6 +18,14 @@ from .restricted_writes import (
     read_patient_meta_decrypted,
     write_patient_restricted_fields,
 )
+from .sample_restricted import (
+    SAMPLE_CLASS_NAME,
+    SAMPLE_RESTRICTED_FIELDS,
+    SampleRestrictedMigrationReport,
+    migrate_sample_restricted_fields,
+    read_sample_meta_decrypted,
+    write_sample_restricted_fields,
+)
 
 __all__ = [
     "HistoryTableScrubSummary",
@@ -26,10 +34,16 @@ __all__ = [
     "PatientRestrictedHistoryScrubReport",
     "PatientRestrictedMigrationReport",
     "REDACTED_HISTORY_MARKER",
+    "SAMPLE_CLASS_NAME",
+    "SAMPLE_RESTRICTED_FIELDS",
     "SCRUB_AUDIT_ACTION_CODE",
+    "SampleRestrictedMigrationReport",
     "UNSET",
     "migrate_patient_restricted_fields",
+    "migrate_sample_restricted_fields",
     "read_patient_meta_decrypted",
+    "read_sample_meta_decrypted",
     "scrub_patient_restricted_history",
     "write_patient_restricted_fields",
+    "write_sample_restricted_fields",
 ]

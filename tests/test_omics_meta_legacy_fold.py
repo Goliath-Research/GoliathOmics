@@ -34,20 +34,24 @@ def folded_env(pg_legacy_reconcile_env: dict[str, str]) -> dict[str, str]:  # no
     env = pg_legacy_reconcile_env
     assert _psql(f"""SELECT count(*) FROM "Meta"."Classes" WHERE "Name" IN ({LEGACY_SQL})""", env) == "5"
     # Production legacy classes repeat their parent's fields (17_* keeps them as subclasses).
+    # Defer per-row view regeneration during the bulk copy to avoid exhausting max_locks_per_transaction.
     _psql(
-        f"""INSERT INTO "Meta"."Fields" ("ClassID", "Name", "TypeID", "Required")
+        f"""BEGIN;
+            SELECT set_config('goliath.meta_defer_view_refresh', 'on', true);
+            INSERT INTO "Meta"."Fields" ("ClassID", "Name", "TypeID", "Required")
             SELECT l."ID", f."Name", f."TypeID", f."Required"
             FROM "Meta"."Classes" l
             JOIN "Meta"."Fields" f ON f."ClassID" = l."ParentID"
             WHERE l."Name" IN ({LEGACY_SQL})
-            ON CONFLICT DO NOTHING""",
+            ON CONFLICT DO NOTHING;
+            COMMIT;""",
         env,
     )
     assert _psql(
         f"""SELECT count(*) FROM "Meta"."Fields" f JOIN "Meta"."Classes" c ON c."ID" = f."ClassID"
             WHERE c."Name" IN ({LEGACY_SQL})""",
         env,
-    ) == "26"
+    ) == "30"
     for name in ("18_omics_study_meta_link.sql", "19_omics_meta_legacy_class_fold.sql"):
         proc = _apply(env, name)
         assert proc.returncode == 0, proc.stderr
@@ -75,7 +79,7 @@ def test_fold_removes_only_the_legacy_classes_views_and_types(folded_env: dict[s
            WHERE c."Name" IN ('omics/Customer','omics/Disease','omics/Institution','omics/LabBatch','omics/Patient','omics/Sample')""",
         env,
     )
-    assert counts == "omics/Customer=3,omics/Disease=3,omics/Institution=6,omics/LabBatch=3,omics/Patient=9,omics/Sample=8"
+    assert counts == "omics/Customer=3,omics/Disease=3,omics/Institution=6,omics/LabBatch=3,omics/Patient=9,omics/Sample=12"
 
 
 def test_reference_fields_are_relations_and_views_keep_integer_columns(folded_env: dict[str, str]) -> None:
@@ -158,7 +162,7 @@ def test_attributes_read_fields_of_their_owning_class(folded_env: dict[str, str]
            WHERE entity IN ('omics.customer','omics.disease','omics.lab_batch','omics.patient','omics.sample')""",
         env,
     )
-    assert per_entity == "omics.customer=3,omics.disease=3,omics.lab_batch=3,omics.patient=9,omics.sample=8"
+    assert per_entity == "omics.customer=3,omics.disease=3,omics.lab_batch=3,omics.patient=9,omics.sample=9"
     proc = subprocess.run(
         ["bash", str(REPO_ROOT / "scripts" / "verify_omics_semantic_fields.sh")],
         env=env,

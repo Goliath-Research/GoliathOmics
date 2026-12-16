@@ -114,10 +114,11 @@ def test_backfill_institution_patient_sample_sets_parent_label(pg_backfill_env: 
         """,
         env,
     )
+    sample_code = f"SMP-{suffix.upper()}"
     sample_id = _psql(
         f"""
-        INSERT INTO portal."Samples" ("SampleName", "PatientID")
-        VALUES ('sample-{suffix}', {patient_id})
+        INSERT INTO portal."Samples" ("SampleCode", "PatientID")
+        VALUES ('{sample_code}', {patient_id})
         RETURNING "ID"
         """,
         env,
@@ -137,7 +138,7 @@ def test_backfill_institution_patient_sample_sets_parent_label(pg_backfill_env: 
     samp_label = _psql(f'SELECT "Label" FROM "Meta"."VOmicsSample" WHERE "ID" = {samp_meta}', env)
     assert inst_label == f"ENA-{suffix}"
     assert pat_label == f"HGTEST-{suffix}"
-    assert samp_label == f"sample-{suffix}"
+    assert samp_label == sample_code
 
 
 def test_o11_patient_mirror_omits_year_born_and_authorized_purge_preserves_ledger_chain(
@@ -157,8 +158,8 @@ def test_o11_patient_mirror_omits_year_born_and_authorized_purge_preserves_ledge
         env,
     )
     sample_id = _psql(
-        f"""INSERT INTO portal."Samples" ("SampleName", "PatientID", "Height", "Weight", "BMI", "Age")
-            VALUES ('SMP-{suffix}', {patient_id}, 175, 72, 23.5, 47)
+        f"""INSERT INTO portal."Samples" ("SampleCode", "PatientID", "BMI")
+            VALUES ('SMP-{suffix}', {patient_id}, 23.5)
             RETURNING "ID" """,
         env,
     )

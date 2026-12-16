@@ -181,6 +181,7 @@ class SequencingRunRow(BaseModel):
     run_accession: Optional[str] = None
     fastq_count: Optional[int] = None
     ingested_at_utc: Optional[str] = None
+    sample_code: Optional[str] = None
 
 
 class SequencingRunListParams(BaseModel):
@@ -208,6 +209,7 @@ class AlignmentResultRow(BaseModel):
     output_dir: Optional[str] = None
     qc_metrics_path: Optional[str] = None
     completed_at_utc: Optional[str] = None
+    sample_code: Optional[str] = None
 
 
 class AlignmentResultListParams(BaseModel):
@@ -264,6 +266,7 @@ class SampleRow(BaseModel):
     bmi: Optional[float] = None
     stage: Optional[str] = None
     meta_object_id: Optional[int] = None
+    sample_code: Optional[str] = None
 
 
 class SampleListParams(BaseModel):
@@ -273,6 +276,7 @@ class SampleListParams(BaseModel):
     customer_id: Optional[int] = None
     disease_id: Optional[int] = None
     group_id: Optional[int] = None
+    sample_code: Optional[str] = None
     limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
@@ -344,6 +348,7 @@ class SampleCreatePayload(BaseModel):
     patient_id: int
     customer_id: Optional[int] = None
     disease_id: Optional[int] = None
+    sample_code: Optional[str] = None
     sample_name: Optional[str] = None
     age: Optional[int] = None
     bmi: Optional[float] = None

@@ -8,6 +8,7 @@
   "samples": [
     {
       "run_accession": "SRR28293403",
+      "sample_code": "SAMN40381571",
       "sample_name": "canary-SRR28293403-linear-subset",
       "ena_sample_title": "WGBS-HG00621-Rep1",
       "ena_sample_accession": "SAMN40381571",

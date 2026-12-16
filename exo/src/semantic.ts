@@ -56,16 +56,36 @@ interface RelationDispatchSpec {
 }
 
 const RESTRICTED_FIELDS_BY_ENTITY: Record<string, readonly string[]> = {
+  "omics.alignment_result": [
+    "sample_name"
+  ],
   "omics.patient": [
     "external_id",
     "year_born"
+  ],
+  "omics.sample": [
+    "age",
+    "sample_name"
+  ],
+  "omics.sequencing_run": [
+    "sample_name"
   ]
 };
 
 const RESTRICTED_FIELDS_BY_CLASS: Record<string, readonly string[]> = {
+  "omics/AlignmentResult": [
+    "sample_name"
+  ],
   "omics/Patient": [
     "external_id",
     "year_born"
+  ],
+  "omics/Sample": [
+    "age",
+    "sample_name"
+  ],
+  "omics/SequencingRun": [
+    "sample_name"
   ]
 };
 
@@ -125,8 +145,8 @@ const ENTITY_FIELD_MAP: Record<string, Record<string, string>> = {
     "completed_at_utc": "completedAtUtc",
     "output_dir": "outputDir",
     "qc_metrics_path": "qcMetricsPath",
+    "sample_code": "sampleCode",
     "sample_id": "sampleId",
-    "sample_name": "sampleName",
     "sequencing_run_id": "sequencingRunId",
     "source_node_execution_id": "sourceNodeExecutionId",
     "study_id": "studyId",
@@ -189,14 +209,13 @@ const ENTITY_FIELD_MAP: Record<string, Record<string, string>> = {
     "sex": "sex"
   },
   "omics.sample": {
-    "age": "age",
     "bmi": "bmi",
     "customer_id": "customerId",
     "disease_id": "diseaseId",
     "meta_object_id": "metaObjectId",
     "patient_id": "patientId",
+    "sample_code": "sampleCode",
     "sample_id": "sampleId",
-    "sample_name": "sampleName",
     "stage": "stage"
   },
   "omics.sequencing_run": {
@@ -204,8 +223,8 @@ const ENTITY_FIELD_MAP: Record<string, Record<string, string>> = {
     "ingested_at_utc": "ingestedAtUtc",
     "lab_batch_id": "labBatchId",
     "run_accession": "runAccession",
+    "sample_code": "sampleCode",
     "sample_id": "sampleId",
-    "sample_name": "sampleName",
     "sequencing_run_id": "sequencingRunId",
     "source_node_execution_id": "sourceNodeExecutionId",
     "study_id": "studyId",
