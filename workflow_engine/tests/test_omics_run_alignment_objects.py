@@ -91,7 +91,7 @@ def run_env(pg_schema_applied: dict[str, str]) -> dict[str, Any]:  # noqa: F811
         for key in ("fetch", "align", "qc")
     }
     _org, scope_id = _q(env, f"SELECT * FROM portal.sp_organization_create('RunAlign org {suffix}')").split("|")
-    patient = _q(env, f"""INSERT INTO portal."Patients" ("Name", "ExternalID") VALUES ('test-patient-{suffix}', 'TP-{suffix}') RETURNING "ID" """)
+    patient = _q(env, f"""INSERT INTO portal."Patients" ("Name", "PublicIndividualID") VALUES ('test-patient-{suffix}', 'TP-{suffix}') RETURNING "ID" """)
     sample_name = f"test-sample-{suffix}"
     sample_id = int(_q(env, f"""INSERT INTO portal."Samples" ("PatientID", "SampleName") VALUES ({patient}, '{sample_name}') RETURNING "ID" """))
     study_id = int(_q(env, f"""INSERT INTO cfg.study (name, content_hash, document_json)

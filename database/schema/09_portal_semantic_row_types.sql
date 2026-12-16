@@ -100,8 +100,8 @@ END $$;
 DO $$
 DECLARE
   v_typname constant text := 'omics_patient_row';
-  v_desired text[] := ARRAY['patient_id', 'name', 'institution_id', 'sex', 'year_born', 'race', 'ethnicity', 'external_id', 'meta_object_id'];
-  v_desired_types text[] := ARRAY['integer', 'text', 'integer', 'text', 'integer', 'text', 'text', 'text', 'integer'];
+  v_desired text[] := ARRAY['patient_id', 'name', 'institution_id', 'sex', 'year_born', 'race', 'ethnicity', 'external_id', 'meta_object_id', 'public_individual_id'];
+  v_desired_types text[] := ARRAY['integer', 'text', 'integer', 'text', 'integer', 'text', 'text', 'text', 'integer', 'text'];
   v_existing text[];
   v_i int;
 BEGIN
@@ -123,7 +123,8 @@ BEGIN
   race text,
   ethnicity text,
   external_id text,
-  meta_object_id integer
+  meta_object_id integer,
+  public_individual_id text
     );
   ELSIF v_existing = v_desired THEN
     NULL;
@@ -150,7 +151,8 @@ BEGIN
   race text,
   ethnicity text,
   external_id text,
-  meta_object_id integer
+  meta_object_id integer,
+  public_individual_id text
     );
   END IF;
 END $$;

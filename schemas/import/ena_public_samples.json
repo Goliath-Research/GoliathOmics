@@ -28,7 +28,8 @@
       },
       "patient": {
         "name": "HG00621",
-        "external_id": "HG00621",
+        "public_individual_id": "HG00621",
+        "external_id": null,
         "sex": "M",
         "year_born": null,
         "race": null,
@@ -39,10 +40,14 @@
             "source_url": "https://www.ebi.ac.uk/biosamples/samples/SAME123082",
             "note": "BioSample name; ENA XML SUBMITTER_ID; SAMN40381571 cell line / source_name; ENA sample_title WGBS-HG00621-Rep1"
           },
-          "external_id": {
+          "public_individual_id": {
             "value": "HG00621",
             "source_url": "https://www.ebi.ac.uk/biosamples/samples/SAME123082",
-            "note": "1000 Genomes / IGSR individual id (BioSample name, ENA SUBMITTER_ID)"
+            "note": "Non-restricted 1000 Genomes / IGSR individual id (BioSample name, ENA SUBMITTER_ID)"
+          },
+          "external_id": {
+            "value": null,
+            "note": "Restricted subject external identifier (encrypted via GoliathApp G1); kept null for public ENA/1000 Genomes cohorts (use public_individual_id)."
           },
           "sex": {
             "value": "M",

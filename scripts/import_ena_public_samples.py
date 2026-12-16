@@ -6,9 +6,12 @@ and its public source URL. This script does not invent demographic values.
 It only imports accessions that are already referenced by cfg.study,
 wf.workflow_instance, wf.instance_extension, or wf.scope_variable.
 
-Institution is upserted by name (ENA). Patients are upserted by ExternalID
-(the public individual id, e.g. HG00621). Samples are upserted by SampleName
-(the run's existing sample id, e.g. canary-SRR28293403-linear-subset).
+Institution is upserted by name (ENA). Patients are upserted by PublicIndividualID
+(the non-restricted public individual id, e.g. HG00621; falling back to
+(InstitutionID, Name) so pre-migration rows update in place). Restricted fields
+(external_id, year_born) are refused on public manifests (fail closed). Samples
+are upserted by SampleName (the run's existing sample id, e.g.
+canary-SRR28293403-linear-subset).
 
 Official write path: omics_clinical.fn_semantic_institution_create,
 fn_semantic_patient_create / fn_semantic_patient_update,
@@ -33,7 +36,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from methyl_domain.coded_ids import validate_external_id, validate_patient_code
+from methyl_domain.coded_ids import validate_patient_code, validate_public_individual_id
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MANIFEST = REPO_ROOT / "schemas/import/ena_public_samples.json"
@@ -106,17 +109,23 @@ def load_manifest(path: Path) -> dict[str, Any]:
         if not sample.get("run_accession") or not sample.get("sample_name"):
             raise SystemExit("each sample needs run_accession and sample_name")
         patient = sample.get("patient") or {}
-        if not patient.get("external_id") or not patient.get("name"):
-            raise SystemExit("each patient needs name (Patient Code) and external_id")
+        if not patient.get("public_individual_id") or not patient.get("name"):
+            raise SystemExit("each patient needs name (Patient Code) and public_individual_id")
+        for restricted in ("external_id", "year_born"):
+            if patient.get(restricted) not in (None, ""):
+                raise SystemExit(
+                    f"refusing to import restricted field {restricted!r} via public ENA importer "
+                    "(use GoliathApp G1 encrypted write path for restricted subject fields)"
+                )
         validate_patient_code(str(patient["name"]), strict=False)
-        validate_external_id(str(patient["external_id"]), purpose="public_archive_accession")
-        for field in ("race", "ethnicity", "year_born"):
+        validate_public_individual_id(str(patient["public_individual_id"]))
+        for field in ("race", "ethnicity"):
             if patient.get(field) not in (None, ""):
                 src = (patient.get("field_sources") or {}).get(field) or {}
                 if src.get("value") not in (None, ""):
                     continue
                 raise SystemExit(
-                    f"{field} is set on {patient.get('external_id')} without a sourced value"
+                    f"{field} is set on {patient.get('public_individual_id')} without a sourced value"
                 )
     return data
 
@@ -174,21 +183,32 @@ def upsert_institution(cur, user_id: int, name: str) -> tuple[int, str]:
 
 
 def upsert_patient(cur, user_id: int, institution_id: int, patient: dict[str, Any]) -> tuple[int, str]:
-    ext = patient["external_id"]
-    payload = {
+    for restricted in ("external_id", "year_born"):
+        if patient.get(restricted) not in (None, ""):
+            raise ValueError(
+                f"refusing to write restricted field {restricted!r} via public ENA importer"
+            )
+    pub_id = patient["public_individual_id"]
+    payload: dict[str, Any] = {
         "name": patient["name"],
         "institution_id": institution_id,
         "sex": patient.get("sex") or None,
-        "year_born": patient.get("year_born"),
         "race": patient.get("race") or None,
         "ethnicity": patient.get("ethnicity") or None,
-        "external_id": ext,
+        "public_individual_id": pub_id,
     }
     row = _one(
         cur,
-        'SELECT "ID" FROM portal."Patients" WHERE "ExternalID" = %(ext)s ORDER BY "ID" LIMIT 1',
-        {"ext": ext},
+        'SELECT "ID" FROM portal."Patients" WHERE "PublicIndividualID" = %(pub_id)s ORDER BY "ID" LIMIT 1',
+        {"pub_id": pub_id},
     )
+    if not row:
+        row = _one(
+            cur,
+            'SELECT "ID" FROM portal."Patients" '
+            'WHERE "InstitutionID" = %(inst_id)s AND "Name" = %(name)s ORDER BY "ID" LIMIT 1',
+            {"inst_id": institution_id, "name": patient["name"]},
+        )
     if row:
         payload["patient_id"] = int(row[0])
         out = _one(
@@ -333,18 +353,19 @@ def main(argv: list[str] | None = None) -> int:
                     )
                     continue
                 patient = sample["patient"]
-                # Refuse to write unsourced demographics.
-                for field in ("race", "ethnicity", "year_born"):
+                # Refuse to write unsourced demographics or restricted subject fields.
+                for field in ("race", "ethnicity", "year_born", "external_id"):
                     if patient.get(field) not in (None, ""):
-                        raise SystemExit(f"refusing to write unsourced or unexpected {field}")
+                        raise SystemExit(f"refusing to write unsourced or restricted {field}")
                 patient_id, pstatus = upsert_patient(cur, user_id, inst_id, patient)
                 report["patients"].append(
                     {
                         "patient_id": patient_id,
                         "name": patient["name"],
-                        "external_id": patient["external_id"],
+                        "public_individual_id": patient["public_individual_id"],
+                        "external_id": None,
                         "sex": patient.get("sex"),
-                        "year_born": patient.get("year_born"),
+                        "year_born": None,
                         "race": patient.get("race"),
                         "ethnicity": patient.get("ethnicity"),
                         "institution_id": inst_id,
@@ -358,7 +379,7 @@ def main(argv: list[str] | None = None) -> int:
                     "run_accession": sample["run_accession"],
                     "ena_sample_title": sample.get("ena_sample_title"),
                     "sources": sample.get("sources"),
-                    "patient_external_id": patient["external_id"],
+                    "patient_public_individual_id": patient["public_individual_id"],
                     "field_sources": patient.get("field_sources"),
                     "igsr_population": patient.get("igsr_population"),
                 }

@@ -204,7 +204,7 @@ Use this when you have **two clones**: GoliathApp at the **same SHA** you intend
 
    This applies `database/schema/` in [`scripts/domain_schema_order.sh`](../../scripts/domain_schema_order.sh) order (mirror of `workflow_engine/sql_pg/apply_schema.sh`).
 
-   **Shared platform host (optional):** after GoliathApp DDL and at least one organization scope, run GoliathApp `seed_platform_nav_tree.sql`, then apply Omics domain DDL (files **15**–**16** register `omics/*` Meta subclasses of `platform/*` and dynamic `/app/entities/omics/*` NavTree + `portal.semantic_nav_binding`; file **31** `31_omics_storage_inventory_and_integrity.sql` registers `omics/StorageVendor`, `omics/StorageLocation`, and `omics/StoredObject`; file **32** `32_omics_storage_monitoring_and_retention.sql` registers `omics/ProviderLogSource`, `omics/StorageReconciliation`, `omics/StorageRetentionPolicy`, S8 non-logging store policies, and S9 Tier-2 content scans; file **34** `34_omics_semantic_ui_phase4.sql` seeds `Meta.MetaLinks` / `portal.semantic_relation`, typed `study.request_start` action binding, `omics_clinical.fn_resolve_*_meta_id` Meta-ID relation resolvers, semantic list/start functions, and SSE `platform/EntityDashboardTemplate` bindings; file **35** `35_omics_semantic_meta_key.sql` exposes `meta_object_id`, registers `role = 'meta_key'` for the 6 legacy-keyed entities `customer`, `disease`, `patient`, `sample`, `lab_batch`, and `institution`, and resolves Meta-backed relation attributes/filters to target Meta object IDs, returning `NULL` when unmapped), then run `python3 -m goliath_omics.seed.meta_classes` (`goliath-omics-seed-meta-classes`) and `python3 -m goliath_omics.seed.semantic_catalog` (`goliath-omics-seed-semantic`). In addition to the semantic registry, `goliath_omics.seed.semantic_catalog` idempotently seeds the omics saved views (`platform/OperatorView`) and the **Omics operations** dashboard (`platform/Dashboard`) into `portal.operator_view`, `portal.operator_dashboard`, `portal.operator_dashboard_widget`, and their Meta sync maps (`portal.fn_operator_view_sync_meta` / `portal.fn_operator_dashboard_sync_meta`) for every existing active organization scope in `"RBAC"."Scopes"` — never inventing tenants, scopes, or users (re-run `python3 -m goliath_omics.seed.views_dashboards` or `python3 -m goliath_omics.seed.semantic_catalog` after provisioning a new organization scope). Legacy clinical rows only become editable and traversable by Meta relation ID in `/app/entities/omics/*` once mirrored into scoped Meta objects (`./scripts/omics_meta_backfill.sh <entity> --enable-dual-write`, `omics_clinical.sp_meta_mirror_study`, or entry through the UI) so `meta_object_id` and link tables (`study_meta_link`, `wf_meta_object_link`) are populated. CI pins the App baseline at [`.goliath/goliathapp_portal_baseline.ref`](../../.goliath/goliathapp_portal_baseline.ref) (`9db13b3e96e980c810f1a99ef91fc7a3d6559f81`).
+   **Shared platform host (optional):** after GoliathApp DDL and at least one organization scope, run GoliathApp `seed_platform_nav_tree.sql`, then apply Omics domain DDL (files **15**–**16** register `omics/*` Meta subclasses of `platform/*` and dynamic `/app/entities/omics/*` NavTree + `portal.semantic_nav_binding`; file **31** `31_omics_storage_inventory_and_integrity.sql` registers `omics/StorageVendor`, `omics/StorageLocation`, and `omics/StoredObject`; file **32** `32_omics_storage_monitoring_and_retention.sql` registers `omics/ProviderLogSource`, `omics/StorageReconciliation`, `omics/StorageRetentionPolicy`, S8 non-logging store policies, and S9 Tier-2 content scans; file **34** `34_omics_semantic_ui_phase4.sql` seeds `Meta.MetaLinks` / `portal.semantic_relation`, typed `study.request_start` action binding, `omics_clinical.fn_resolve_*_meta_id` Meta-ID relation resolvers, semantic list/start functions, and SSE `platform/EntityDashboardTemplate` bindings; file **35** `35_omics_semantic_meta_key.sql` exposes `meta_object_id`, registers `role = 'meta_key'` for the 6 legacy-keyed entities `customer`, `disease`, `patient`, `sample`, `lab_batch`, and `institution`, and resolves Meta-backed relation attributes/filters to target Meta object IDs, returning `NULL` when unmapped; file **36** `36_omics_restricted_source_columns.sql` adds non-restricted `PublicIndividualID`, enforces fail-closed G1 source encryption on `portal."Patients"."ExternalID"` and `"YearBorn"`, and preserves existing G1 ciphertexts during `sp_meta_mirror_patient`), then run `python3 -m goliath_omics.seed.meta_classes` (`goliath-omics-seed-meta-classes`) and `python3 -m goliath_omics.seed.semantic_catalog` (`goliath-omics-seed-semantic`). In addition to the semantic registry, `goliath_omics.seed.semantic_catalog` idempotently seeds the omics saved views (`platform/OperatorView`) and the **Omics operations** dashboard (`platform/Dashboard`) into `portal.operator_view`, `portal.operator_dashboard`, `portal.operator_dashboard_widget`, and their Meta sync maps (`portal.fn_operator_view_sync_meta` / `portal.fn_operator_dashboard_sync_meta`) for every existing active organization scope in `"RBAC"."Scopes"` — never inventing tenants, scopes, or users (re-run `python3 -m goliath_omics.seed.views_dashboards` or `python3 -m goliath_omics.seed.semantic_catalog` after provisioning a new organization scope). Legacy clinical rows only become editable and traversable by Meta relation ID in `/app/entities/omics/*` once mirrored into scoped Meta objects (`./scripts/omics_meta_backfill.sh <entity> --enable-dual-write`, `omics_clinical.sp_meta_mirror_study`, or entry through the UI) so `meta_object_id` and link tables (`study_meta_link`, `wf_meta_object_link`) are populated. CI pins the App baseline at [`.goliath/goliathapp_portal_baseline.ref`](../../.goliath/goliathapp_portal_baseline.ref) (`9db13b3e96e980c810f1a99ef91fc7a3d6559f81`).
 
 3. Continue from **Path A** steps 4–8 (roles, cfg sync, `seed_action_catalog.py`, `deploy_workflow_definitions.sh`, optional semantic seeds).
 
@@ -284,10 +284,76 @@ GoliathOmics follows GoliathApp's `docs/security/backup-and-restore-runbook.md` 
    - `python3 "$GOLIATH_APP_SQL_DIR/seed_action_catalog.py" --use-db`
    - `psql -v ON_ERROR_STOP=1 -f "$GOLIATH_APP_SQL_DIR/seed_platform_nav_tree.sql"`
 3. **GoliathOmics domain schema & seeds (W19 step 5):**
-   - `bash scripts/apply_domain_schema.sh` (or `scripts/apply_omics_schema.sh` for release bundles; applies `database/schema/01_*` through `33_*` in `scripts/domain_schema_order.sh` order)
+   - `bash scripts/apply_domain_schema.sh` (or `scripts/apply_omics_schema.sh` for release bundles; applies `database/schema/01_*` through `36_*` in `scripts/domain_schema_order.sh` order)
    - `python3 -m goliath_omics.seed.meta_classes`
    - `python3 -m goliath_omics.seed.semantic_catalog`
    - For full runtime population, also run `scripts/sync_cfg_profiles_and_action_catalog.py`, `workflow_engine/sql_pg/seed_action_catalog.py --use-db`, and `scripts/deploy_workflow_definitions.sh`.
+
+---
+
+## Encrypting Patient Restricted Fields at the Source (HIPAA O11 / G1)
+
+`portal."Patients"."ExternalID"` and `portal."Patients"."YearBorn"` are retired legacy plaintext columns. As of `database/schema/36_omics_restricted_source_columns.sql`:
+
+- **Fail-closed source protection:** Trigger `trg_patients_forbid_plaintext_restricted` refuses any SQL `INSERT` or `UPDATE` attempting to write non-null plaintext into `portal."Patients"."ExternalID"` or `"YearBorn"` (while allowing migration updates that set them to `NULL`). `omics_clinical.fn_semantic_patient_create` and `fn_semantic_patient_update` likewise fail closed (`GS400`, `restricted_field_requires_g1_encryption`) if non-null `external_id` or `year_born` is passed.
+- **Sanctioned G1 encrypted write/read path:** Restricted values are written exclusively through GoliathApp's G1 machinery (`goliath_app.security.meta_fields.meta_obj_update_encrypted` / `goliath_omics.security.restricted_writes.write_patient_restricted_fields`), storing `$goliath_enc=v1` AES-256-GCM ciphertext envelopes in `"Meta"."ObjValues"` with per-subject DEKs (`subject_ref = Patients.Name`) wrapped by the configured `KeyProvider` (OpenBao Transit in production). Readers without `meta.restricted.read` receive `[REDACTED]` via `meta_obj_get_decrypted` (`portal.sp_session_can_decrypt_restricted`) and `NULL` from semantic list views; authorized readers decrypt through the sanctioned path. `omics_clinical.sp_meta_mirror_patient` preserves existing `$goliath_enc=v1` envelopes whenever non-restricted columns are mirrored.
+- **Separate public archive ID:** Public individual identifiers (such as ENA / 1000 Genomes `HG00621`) are stored in the non-restricted column `portal."Patients"."PublicIndividualID"` and Meta field `omics/Patient.public_individual_id` (`Sensitivity = 'none'`). `scripts/import_ena_public_samples.py` writes `public_individual_id` only and refuses manifests with non-null `external_id` or `year_born`.
+
+### Required Production Key Configuration (Prerequisite Before Migration)
+
+Production currently has **no** `portal.data_key` rows and **no** `platform/KeyProvider` objects configured. Because both the migration and runtime restricted-field writers fail closed without a production-approved KEK (G8 refuses `LocalKeyProvider` when `GOLIATH_ENV=production`), configure OpenBao Transit **before** running the migration on production:
+
+1. **Provision OpenBao Transit KEK:** Enable the Transit secrets engine (default mount `transit`) on the production OpenBao instance, create an `aes256-gcm96` key (default `goliath-kek`), and apply an AppRole policy granting `transit/encrypt/<key>`, `transit/decrypt/<key>`, and `transit/rewrap/<key>`.
+2. **Register key provider metadata:** Record a `platform/OpenBaoKeyProvider` object in Meta for the production environment (following GoliathApp's G8 OpenBao runbook).
+3. **Export OpenBao client environment variables** on the host/operator environment running the migration and portal/gateway services (secrets must live in `0600` files, never inline variables):
+   - `GOLIATH_ENV=production`
+   - `GOLIATH_KEY_PROVIDER=openbao`
+   - `GOLIATH_OPENBAO_ADDR=https://<openbao-host>:8200`
+   - `GOLIATH_OPENBAO_CACERT=/path/to/openbao-ca.pem`
+   - `GOLIATH_OPENBAO_AUTH=approle`
+   - `GOLIATH_OPENBAO_ROLE_ID=<approle-role-id>`
+   - `GOLIATH_OPENBAO_SECRET_ID_FILE=/path/to/approle-secret-id` (`chmod 600`)
+   - `GOLIATH_OPENBAO_TRANSIT_MOUNT=transit` (optional override)
+   - `GOLIATH_OPENBAO_TRANSIT_KEY=goliath-kek` (optional override)
+4. **RBAC permissions:** Ensure only authorized clinical roles hold `meta.restricted.read`, and obtain an active portal security-admin session token (`platform.security.admin`, `meta.object.read`, `meta.object.write`, `meta.restricted.read`) for the target organization scope in a `0600` file.
+
+### Exact Apply and Migration Order (Rehearse on a Neon Branch First)
+
+Always rehearse the complete sequence on a disposable **Neon branch** of the target database before applying to production:
+
+1. **Apply Omics domain schema** (adds `PublicIndividualID`, fail-closed trigger & semantic procs, and ciphertext-preserving `sp_meta_mirror_patient`):
+   ```bash
+   export PGHOST=... PGPORT=5432 PGDATABASE=... PGUSER=... PGPASSWORD=...
+   export PGSSLMODE=verify-full PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt
+   bash scripts/apply_domain_schema.sh
+   ```
+2. **Seed Meta classes & field sensitivities** (registers `omics/Patient.public_individual_id` and reaffirms `Sensitivity = 'restricted'` on `external_id` and `year_born`):
+   ```bash
+   python3 -m goliath_omics.seed.meta_classes
+   ```
+3. **Seed semantic catalog, views, and dashboards** (adds `public_individual_id` to `portal.semantic_attribute` and updates `omics.patient` schemas):
+   ```bash
+   python3 -m goliath_omics.seed.semantic_catalog
+   ```
+4. **Run the idempotent restricted-field migration** (dry-run first to inspect plaintext counts and verify OpenBao Transit KEK connectivity, then `--apply` to encrypt existing `portal."Patients"` plaintext and any legacy unencrypted live `"Meta"."ObjValues"` rows and `NULL` the legacy SQL columns):
+   ```bash
+   python3 scripts/migrate_patient_restricted_fields.py \
+     --session-token-file /path/to/security-admin.token \
+     --require-key-provider
+   python3 scripts/migrate_patient_restricted_fields.py \
+     --session-token-file /path/to/security-admin.token \
+     --apply
+   ```
+   Re-running with `--apply` is a safe idempotent no-op (`patients_migrated: 0`, `live_meta_rows_migrated: 0`).
+5. **Re-run the ENA public samples importer (when public ENA/1000 Genomes rows exist)** so `PublicIndividualID` (e.g. `HG00621`) is populated in place without creating duplicate patients:
+   ```bash
+   python3 scripts/import_ena_public_samples.py
+   python3 scripts/import_ena_public_samples.py --apply
+   ```
+6. **Verify invariants:**
+   - `bash scripts/verify_omics_semantic_fields.sh` exits `0`.
+   - The migration JSON report shows `patients_with_plaintext_after: 0`, `live_meta_unencrypted_after: 0`, and `ledger_verify_failures: 0`.
+   - **History rows are intentionally preserved:** This migration does **not** delete or scrub historical rows in `"Meta"."ObjValuesHistory"` or `omics_clinical.record_history`. Any remaining pre-migration plaintext copies in those append-only history tables are counted in `remaining_meta_history_plaintext_rows` and `remaining_record_history_plaintext_rows` so a separate, explicitly approved PR can handle history scrub/tombstone purge.
 4. **Restore tenant/study data (W19 step 6):** Restore from PITR or decrypted logical dump into the disposable branch/scratch DB.
 5. **Pre-opening shred replay and integrity verification (W19 step 7, schema owner):**
    - `SELECT portal.sp_replay_shred_ledger();` — re-destroys any `portal.data_key` rows present in `portal.shred_ledger` so subjects erased under O19 remain permanently unreadable (`[SHREDDED]`) even when a backup predates the erasure.

@@ -271,6 +271,7 @@ module SemanticRuntime {
     metaObjectId: Int?
     name: String
     patientId: Int
+    publicIndividualId: String?
     race: String?
     sex: String?
     @access(false) yearBorn: Int?

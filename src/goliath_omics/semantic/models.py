@@ -9,8 +9,13 @@ from pydantic import BaseModel, ConfigDict, Field
 PATIENT_CODE_TITLE = "Patient Code"
 PATIENT_CODE_DESCRIPTION = "Patient Code — the institution-assigned code, never a person's name"
 EXTERNAL_ID_DESCRIPTION = (
-    "Institution external identifier (public archive accession or secondary partner code "
-    "per Institution.ExternalIdPurpose; never a personal name, MRN, SSN, phone, email, or date)"
+    "Restricted subject external identifier encrypted via GoliathApp G1 "
+    "(secondary partner code per Institution.ExternalIdPurpose; never a personal name, "
+    "MRN, SSN, phone, email, or date; use public_individual_id for public archive ids)"
+)
+PUBLIC_INDIVIDUAL_ID_DESCRIPTION = (
+    "Non-restricted public archive individual identifier (e.g. 1000 Genomes / IGSR HG00621), "
+    "kept separate from restricted external_id"
 )
 
 
@@ -58,12 +63,16 @@ class PatientRow(BaseModel):
     ethnicity: Optional[str] = None
     external_id: Optional[str] = Field(default=None, description=EXTERNAL_ID_DESCRIPTION)
     meta_object_id: Optional[int] = None
+    public_individual_id: Optional[str] = Field(
+        default=None, description=PUBLIC_INDIVIDUAL_ID_DESCRIPTION
+    )
 
 
 class PatientListParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     institution_id: Optional[int] = None
+    public_individual_id: Optional[str] = None
     limit: Optional[int] = Field(default=None, ge=1, le=500)
 
 
@@ -77,6 +86,9 @@ class PatientWritePayload(BaseModel):
     race: Optional[str] = None
     ethnicity: Optional[str] = None
     external_id: Optional[str] = Field(default=None, description=EXTERNAL_ID_DESCRIPTION)
+    public_individual_id: Optional[str] = Field(
+        default=None, description=PUBLIC_INDIVIDUAL_ID_DESCRIPTION
+    )
 
 
 class PatientUpdatePayload(BaseModel):
@@ -92,6 +104,9 @@ class PatientUpdatePayload(BaseModel):
     race: Optional[str] = None
     ethnicity: Optional[str] = None
     external_id: Optional[str] = Field(default=None, description=EXTERNAL_ID_DESCRIPTION)
+    public_individual_id: Optional[str] = Field(
+        default=None, description=PUBLIC_INDIVIDUAL_ID_DESCRIPTION
+    )
 
 
 class LabBatchRow(BaseModel):
