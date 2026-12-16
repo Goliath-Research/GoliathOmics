@@ -232,12 +232,26 @@ def upsert_sample(
     sample: dict[str, Any],
     provenance: dict[str, Any],
 ) -> tuple[int, str]:
-    name = sample["sample_name"]
+    del provenance  # portal."Samples"."Extras" is restricted (G1); public ENA importer never writes plaintext Extras.
+    for restricted in ("age", "height", "weight"):
+        if sample.get(restricted) not in (None, ""):
+            raise ValueError(
+                f"refusing to write restricted sample field {restricted!r} via public ENA importer"
+            )
+    code = (sample.get("sample_code") or sample.get("ena_sample_accession") or "").strip()
+    if not code:
+        raise ValueError("public ENA sample requires non-empty sample_code or ena_sample_accession")
     row = _one(
         cur,
-        'SELECT "ID" FROM portal."Samples" WHERE "SampleName" = %(name)s ORDER BY "ID" LIMIT 1',
-        {"name": name},
+        'SELECT "ID" FROM portal."Samples" WHERE "SampleCode" = %(code)s ORDER BY "ID" LIMIT 1',
+        {"code": code},
     )
+    if not row:
+        row = _one(
+            cur,
+            'SELECT "ID" FROM portal."Samples" WHERE "PatientID" = %(pid)s ORDER BY "ID" LIMIT 1',
+            {"pid": patient_id},
+        )
     created = "existing"
     if not row:
         out = _one(
@@ -245,7 +259,7 @@ def upsert_sample(
             "SELECT sample_id FROM omics_clinical.fn_semantic_sample_create(%(user)s, %(payload)s::jsonb)",
             {
                 "user": user_id,
-                "payload": json.dumps({"patient_id": patient_id, "sample_name": name}),
+                "payload": json.dumps({"patient_id": patient_id, "sample_code": code}),
             },
         )
         sample_id = int(out[0])
@@ -253,13 +267,10 @@ def upsert_sample(
     else:
         sample_id = int(row[0])
         cur.execute(
-            'UPDATE portal."Samples" SET "PatientID" = %(pid)s WHERE "ID" = %(sid)s AND "PatientID" IS DISTINCT FROM %(pid)s',
-            {"pid": patient_id, "sid": sample_id},
+            'UPDATE portal."Samples" SET "PatientID" = %(pid)s, "SampleCode" = %(code)s '
+            'WHERE "ID" = %(sid)s AND ("PatientID" IS DISTINCT FROM %(pid)s OR "SampleCode" IS DISTINCT FROM %(code)s)',
+            {"pid": patient_id, "code": code, "sid": sample_id},
         )
-    cur.execute(
-        'UPDATE portal."Samples" SET "Extras" = COALESCE("Extras", \'{}\'::jsonb) || %(prov)s::jsonb WHERE "ID" = %(sid)s',
-        {"prov": json.dumps({"ena_public_provenance": provenance}), "sid": sample_id},
-    )
     return sample_id, created
 
 

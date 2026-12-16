@@ -159,8 +159,8 @@ END $$;
 DO $$
 DECLARE
   v_typname constant text := 'omics_sample_row';
-  v_desired text[] := ARRAY['sample_id', 'patient_id', 'customer_id', 'disease_id', 'sample_name', 'age', 'bmi', 'stage', 'meta_object_id'];
-  v_desired_types text[] := ARRAY['integer', 'integer', 'integer', 'integer', 'text', 'numeric', 'double precision', 'text', 'integer'];
+  v_desired text[] := ARRAY['sample_id', 'patient_id', 'customer_id', 'disease_id', 'sample_name', 'age', 'bmi', 'stage', 'meta_object_id', 'sample_code'];
+  v_desired_types text[] := ARRAY['integer', 'integer', 'integer', 'integer', 'text', 'double precision', 'double precision', 'text', 'integer', 'text'];
   v_existing text[];
   v_i int;
 BEGIN
@@ -182,7 +182,8 @@ BEGIN
   age numeric,
   bmi double precision,
   stage text,
-  meta_object_id integer
+  meta_object_id integer,
+  sample_code text
     );
   ELSIF v_existing = v_desired THEN
     NULL;
@@ -209,7 +210,8 @@ BEGIN
   age numeric,
   bmi double precision,
   stage text,
-  meta_object_id integer
+  meta_object_id integer,
+  sample_code text
     );
   END IF;
 END $$;
@@ -322,8 +324,8 @@ END $$;
 DO $$
 DECLARE
   v_typname constant text := 'omics_sequencing_run_row';
-  v_desired text[] := ARRAY['sequencing_run_id', 'source_node_execution_id', 'workflow_instance_id', 'sample_name', 'sample_id', 'study_id', 'lab_batch_id', 'run_accession', 'fastq_count', 'ingested_at_utc'];
-  v_desired_types text[] := ARRAY['integer', 'integer', 'integer', 'text', 'integer', 'integer', 'integer', 'text', 'integer', 'text'];
+  v_desired text[] := ARRAY['sequencing_run_id', 'source_node_execution_id', 'workflow_instance_id', 'sample_name', 'sample_id', 'study_id', 'lab_batch_id', 'run_accession', 'fastq_count', 'ingested_at_utc', 'sample_code'];
+  v_desired_types text[] := ARRAY['integer', 'integer', 'integer', 'text', 'integer', 'integer', 'integer', 'text', 'integer', 'text', 'text'];
   v_existing text[];
   v_i int;
 BEGIN
@@ -346,7 +348,8 @@ BEGIN
   lab_batch_id integer,
   run_accession text,
   fastq_count integer,
-  ingested_at_utc text
+  ingested_at_utc text,
+  sample_code text
     );
   ELSIF v_existing = v_desired THEN
     NULL;
@@ -374,15 +377,16 @@ BEGIN
   lab_batch_id integer,
   run_accession text,
   fastq_count integer,
-  ingested_at_utc text
+  ingested_at_utc text,
+  sample_code text
     );
   END IF;
 END $$;
 DO $$
 DECLARE
   v_typname constant text := 'omics_alignment_result_row';
-  v_desired text[] := ARRAY['alignment_result_id', 'source_node_execution_id', 'workflow_instance_id', 'sample_name', 'sample_id', 'study_id', 'sequencing_run_id', 'aligner_action', 'align_engine', 'bam_path', 'output_dir', 'qc_metrics_path', 'completed_at_utc'];
-  v_desired_types text[] := ARRAY['integer', 'integer', 'integer', 'text', 'integer', 'integer', 'integer', 'text', 'text', 'text', 'text', 'text', 'text'];
+  v_desired text[] := ARRAY['alignment_result_id', 'source_node_execution_id', 'workflow_instance_id', 'sample_name', 'sample_id', 'study_id', 'sequencing_run_id', 'aligner_action', 'align_engine', 'bam_path', 'output_dir', 'qc_metrics_path', 'completed_at_utc', 'sample_code'];
+  v_desired_types text[] := ARRAY['integer', 'integer', 'integer', 'text', 'integer', 'integer', 'integer', 'text', 'text', 'text', 'text', 'text', 'text', 'text'];
   v_existing text[];
   v_i int;
 BEGIN
@@ -408,7 +412,8 @@ BEGIN
   bam_path text,
   output_dir text,
   qc_metrics_path text,
-  completed_at_utc text
+  completed_at_utc text,
+  sample_code text
     );
   ELSIF v_existing = v_desired THEN
     NULL;
@@ -439,7 +444,8 @@ BEGIN
   bam_path text,
   output_dir text,
   qc_metrics_path text,
-  completed_at_utc text
+  completed_at_utc text,
+  sample_code text
     );
   END IF;
 END $$;

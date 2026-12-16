@@ -206,6 +206,7 @@ OMICS_SAVED_VIEWS: tuple[SavedViewSpec, ...] = (
         semantic_request_code="omics.sequencing_run.list",
         columns=(
             SavedViewColumnSpec("sequencing_run_id", "Run ID", "number"),
+            SavedViewColumnSpec("sample_code", "Sample Code", "text"),
             SavedViewColumnSpec("run_accession", "Accession", "text"),
             SavedViewColumnSpec("study_id", "Study ID", "number"),
             SavedViewColumnSpec("sample_id", "Sample ID", "number"),
@@ -235,6 +236,7 @@ OMICS_SAVED_VIEWS: tuple[SavedViewSpec, ...] = (
         semantic_request_code="omics.alignment_result.list",
         columns=(
             SavedViewColumnSpec("alignment_result_id", "Alignment ID", "number"),
+            SavedViewColumnSpec("sample_code", "Sample Code", "text"),
             SavedViewColumnSpec("sequencing_run_id", "Run ID", "number"),
             SavedViewColumnSpec("study_id", "Study ID", "number"),
             SavedViewColumnSpec("sample_id", "Sample ID", "number"),
@@ -264,6 +266,7 @@ OMICS_SAVED_VIEWS: tuple[SavedViewSpec, ...] = (
         semantic_request_code="omics.sample.list",
         columns=(
             SavedViewColumnSpec("sample_id", "Sample ID", "number"),
+            SavedViewColumnSpec("sample_code", "Sample Code", "text"),
             SavedViewColumnSpec("patient_id", "Patient ID", "number"),
             SavedViewColumnSpec("customer_id", "Customer ID", "number"),
             SavedViewColumnSpec("disease_id", "Disease ID", "number"),

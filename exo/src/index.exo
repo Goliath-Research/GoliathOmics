@@ -192,8 +192,9 @@ module SemanticRuntime {
     completedAtUtc: String?
     outputDir: String?
     qcMetricsPath: String?
+    sampleCode: String?
     sampleId: Int?
-    sampleName: String?
+    @access(false) sampleName: String?
     sequencingRunId: Int?
     sourceNodeExecutionId: Int?
     studyId: Int?
@@ -280,14 +281,15 @@ module SemanticRuntime {
   }
 
   type OmicsSampleEntity {
-    age: Float?
+    @access(false) age: Float?
     bmi: Float?
     customerId: Int?
     diseaseId: Int?
     metaObjectId: Int?
     patientId: Int?
+    sampleCode: String?
     sampleId: Int
-    sampleName: String?
+    @access(false) sampleName: String?
     stage: String?
     alignmentResults: Vector<OmicsAlignmentResultEntity>?
     customer: OmicsCustomerEntity?
@@ -303,8 +305,9 @@ module SemanticRuntime {
     ingestedAtUtc: String?
     labBatchId: Int?
     runAccession: String?
+    sampleCode: String?
     sampleId: Int?
-    sampleName: String?
+    @access(false) sampleName: String?
     sequencingRunId: Int
     sourceNodeExecutionId: Int?
     studyId: Int?

@@ -363,6 +363,25 @@ Always rehearse the complete sequence on a disposable **Neon branch** of the tar
    - `bash scripts/verify_omics_semantic_fields.sh` exits `0`.
    - The migration JSON report shows `patients_with_plaintext_after: 0`, `live_meta_unencrypted_after: 0`, and `ledger_verify_failures: 0`.
    - The history scrub JSON report shows `rows_with_plaintext_after: 0` for both `"Meta"."ObjValuesHistory"` and `omics_clinical.record_history`, and `ledger_verify_failures_all: 0` (`SELECT * FROM portal.fn_ledger_verify_all();` returns 0 rows).
+
+### Sample Identifiers (`SampleCode`), Restricted Quasi-Identifiers, and Duplicate Consolidation (PR-C)
+
+As part of the same HIPAA-aligned safeguards (`database/schema/37_omics_sample_code_and_restricted_fields.sql`):
+
+- **Non-identifying `SampleCode`:** `portal."Samples"."SampleCode"` (`NOT NULL`, `UNIQUE`, default `omics_clinical.fn_generate_sample_code()` producing CSPRNG O22-compliant `SMP-<2 letters><6 base32>` codes) is exposed as `sample_code` (`Sensitivity = 'none'`) on `omics/Sample`, `omics/SequencingRun`, and `omics/AlignmentResult`, used as Meta `Label`, semantic list/filter identifier, workflow join key, and `portal.sp_list_group_sample_names` output.
+- **Restricted `omics/Sample` fields (G1):** `sample_name` (may embed MRN/initials/partner identifiers), `age`, `height`, `weight` (quasi-identifiers), and `extras` (unstructured free-form JSONB that may carry notes or dates) are classified `Sensitivity = 'restricted'`. Trigger `trg_samples_forbid_plaintext_restricted` and `omics_clinical.fn_semantic_sample_create` fail closed (`GS400`) on any plaintext write into `portal."Samples"."SampleName"`, `"Age"`, `"Height"`, `"Weight"`, or `"Extras"`; all 5 columns are excluded from `omics_clinical.record_history`; `v_sample` and `fn_semantic_sample_list` return `NULL` for restricted columns; and authorized writes/reads go through `goliath_omics.security.sample_restricted` (`write_sample_restricted_fields` / `read_sample_meta_decrypted`). `bmi` and `stage` remain `Sensitivity = 'sensitive'` (read-audited clinical attributes for cohort stratification).
+- **Duplicate `sample_name` consolidation:** `omics/SequencingRun.sample_name` and `omics/AlignmentResult.sample_name` (which duplicated `omics/Sample.sample_name`) are marked deprecated (`Required = false`, `Sensitivity = 'restricted'`). `sp_sequencing_run_record`, `sp_alignment_result_record`, and their semantic list functions stop writing/reading the duplicate and use `sample_code` + `sample_id` instead.
+- **Idempotent Sample migration (dry-run default):** After configuring OpenBao Transit KEK and applying schema `37_*`, run:
+  ```bash
+  python3 scripts/migrate_sample_restricted_fields.py \
+    --session-token-file /path/to/security-admin.token \
+    --require-key-provider
+  python3 scripts/migrate_sample_restricted_fields.py \
+    --session-token-file /path/to/security-admin.token \
+    --apply
+  ```
+  `--apply` encrypts existing `portal."Samples"` plaintext and any unencrypted live `"Meta"."ObjValues"` rows, `NULL`s the retired SQL columns, and consolidates duplicate `sample_name` values on `omics/SequencingRun` and `omics/AlignmentResult` into `sample_code` (clearing `sample_name` on those objects). Re-running is an idempotent no-op.
+- **Future removal of deprecated duplicate `sample_name` fields (owner-approved only):** `37_omics_sample_code_and_restricted_fields.sql` intentionally does **not** drop the deprecated Meta fields or delete historical data. Once live migration is verified and the database owner gives explicit approval, `scripts/drop_deprecated_sample_name_duplicates.py` (dry-run default; `--apply` requires both `--owner-approved` and `--confirm-drop-deprecated-sample-name`, and fails closed if any non-null values remain) removes the deprecated `"Meta"."Fields"` entries on `omics/SequencingRun` and `omics/AlignmentResult` and refreshes their views.
 4. **Restore tenant/study data (W19 step 6):** Restore from PITR or decrypted logical dump into the disposable branch/scratch DB.
 5. **Pre-opening shred replay and integrity verification (W19 step 7, schema owner):**
    - `SELECT portal.sp_replay_shred_ledger();` — re-destroys any `portal.data_key` rows present in `portal.shred_ledger` so subjects erased under O19 remain permanently unreadable (`[SHREDDED]`) even when a backup predates the erasure.

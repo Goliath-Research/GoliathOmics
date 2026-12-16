@@ -199,10 +199,11 @@ SAMPLE_ENTITY = SemanticEntitySpec(
             "filter",
             ("eq",),
         ),
+        SemanticAttributeSpec("sample_code", "sample_code", "string", "list", ("eq", "ilike")),
         SemanticAttributeSpec(
-            "sample_name", "sample_name", "string", "list", ("ilike",), sensitivity="sensitive"
+            "sample_name", "sample_name", "string", "detail", (), sensitivity="restricted"
         ),
-        SemanticAttributeSpec("age", "age", "number", "detail", (), sensitivity="sensitive"),
+        SemanticAttributeSpec("age", "age", "number", "detail", (), sensitivity="restricted"),
         SemanticAttributeSpec("bmi", "bmi", "number", "detail", (), sensitivity="sensitive"),
         SemanticAttributeSpec("stage", "stage", "string", "detail", (), sensitivity="sensitive"),
     ),
@@ -273,8 +274,9 @@ SEQUENCING_RUN_ENTITY = SemanticEntitySpec(
         SemanticAttributeSpec(
             "workflow_instance_id", "workflow_instance_id", "integer", "filter", ("eq",)
         ),
+        SemanticAttributeSpec("sample_code", "sample_code", "string", "list", ("eq", "ilike")),
         SemanticAttributeSpec(
-            "sample_name", "sample_name", "string", "list", ("ilike",), sensitivity="sensitive"
+            "sample_name", "sample_name", "string", "detail", (), sensitivity="restricted"
         ),
         SemanticAttributeSpec("sample_id", "sample_id", "integer", "filter", ("eq",)),
         SemanticAttributeSpec("study_id", "study_id", "integer", "filter", ("eq",)),
@@ -306,8 +308,9 @@ ALIGNMENT_RESULT_ENTITY = SemanticEntitySpec(
         SemanticAttributeSpec(
             "workflow_instance_id", "workflow_instance_id", "integer", "filter", ("eq",)
         ),
+        SemanticAttributeSpec("sample_code", "sample_code", "string", "list", ("eq", "ilike")),
         SemanticAttributeSpec(
-            "sample_name", "sample_name", "string", "list", ("ilike",), sensitivity="sensitive"
+            "sample_name", "sample_name", "string", "detail", (), sensitivity="restricted"
         ),
         SemanticAttributeSpec("sample_id", "sample_id", "integer", "filter", ("eq",)),
         SemanticAttributeSpec("study_id", "study_id", "integer", "filter", ("eq",)),

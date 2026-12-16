@@ -75,7 +75,7 @@ def test_fold_removes_only_the_legacy_classes_views_and_types(folded_env: dict[s
            WHERE c."Name" IN ('omics/Customer','omics/Disease','omics/Institution','omics/LabBatch','omics/Patient','omics/Sample')""",
         env,
     )
-    assert counts == "omics/Customer=3,omics/Disease=3,omics/Institution=6,omics/LabBatch=3,omics/Patient=9,omics/Sample=8"
+    assert counts == "omics/Customer=3,omics/Disease=3,omics/Institution=6,omics/LabBatch=3,omics/Patient=9,omics/Sample=12"
 
 
 def test_reference_fields_are_relations_and_views_keep_integer_columns(folded_env: dict[str, str]) -> None:
@@ -158,7 +158,7 @@ def test_attributes_read_fields_of_their_owning_class(folded_env: dict[str, str]
            WHERE entity IN ('omics.customer','omics.disease','omics.lab_batch','omics.patient','omics.sample')""",
         env,
     )
-    assert per_entity == "omics.customer=3,omics.disease=3,omics.lab_batch=3,omics.patient=9,omics.sample=8"
+    assert per_entity == "omics.customer=3,omics.disease=3,omics.lab_batch=3,omics.patient=9,omics.sample=9"
     proc = subprocess.run(
         ["bash", str(REPO_ROOT / "scripts" / "verify_omics_semantic_fields.sh")],
         env=env,
