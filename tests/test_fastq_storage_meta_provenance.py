@@ -212,3 +212,113 @@ def test_encrypted_fastq_meta_registration_and_authorized_read_audit(
                 (reg.meta_obj_id,),
             )
             assert int(cur.fetchone()[0]) >= 1
+
+
+def test_qnap_storage_endpoint_hardening_constraints_and_meta(pg_storage_meta_env: dict[str, str]) -> None:
+    """PR-E: QNAP S3-compatible endpoint hardening via omics/StorageLocation Meta & CHECKs."""
+    with _connect(pg_storage_meta_env) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT omics_clinical.sp_storage_vendor_upsert(
+                    'qnap-test-vendor', 'QNAP On-Prem NAS', 'signed', now(), %s, ''
+                )
+                """,
+                ("d" * 64,),
+            )
+            vendor_id = int(cur.fetchone()[0])
+
+            cur.execute(
+                """
+                SELECT omics_clinical.sp_storage_location_upsert(
+                    'qnap-test-phi', 'QNAP Test PHI Long-Term', %s, 's3_compatible', 1::smallint,
+                    'https://qnap-test.local:9000', 'goliath-omics-raw-phi', 'us-east-1',
+                    NULL, NULL, NULL, true, true, true, now(), 'ACTIVE'
+                )
+                """,
+                (vendor_id,),
+            )
+            loc_id = int(cur.fetchone()[0])
+
+            cur.execute(
+                """
+                SELECT omics_clinical.sp_storage_location_configure_hardening(
+                    p_location_id := %s,
+                    p_addressing_style := 'path',
+                    p_data_classification := 'phi',
+                    p_require_client_side_encryption := TRUE,
+                    p_key_provider_ref := 'openbao-transit-primary',
+                    p_credential_env_prefix := 'QNAP_S3',
+                    p_ca_bundle_env_var := 'QNAP_S3_CA_BUNDLE',
+                    p_study_prefix_template := '{study_code}/'
+                )
+                """,
+                (loc_id,),
+            )
+            assert int(cur.fetchone()[0]) == loc_id
+
+            cur.execute(
+                """
+                SELECT addressing_style, data_classification, require_client_side_encryption,
+                       key_provider_ref, credential_env_prefix, ca_bundle_env_var, study_prefix_template
+                  FROM omics_clinical.storage_location
+                 WHERE location_code = 'qnap-test-phi'
+                """
+            )
+            row = cur.fetchone()
+            assert row == (
+                "path",
+                "phi",
+                True,
+                "openbao-transit-primary",
+                "QNAP_S3",
+                "QNAP_S3_CA_BUNDLE",
+                "{study_code}/",
+            )
+
+            # Verify no new platform/* classes were created for storage hardening
+            cur.execute(
+                """
+                SELECT count(*) FROM "Meta"."Classes"
+                 WHERE "Name" = 'omics/StorageLocation'
+                """
+            )
+            assert int(cur.fetchone()[0]) == 1
+
+            # Non-HTTPS s3_compatible endpoint must be rejected by DB CHECK constraint
+            cur.execute("SAVEPOINT sp_http")
+            with pytest.raises(psycopg.errors.CheckViolation):
+                cur.execute(
+                    """
+                    UPDATE omics_clinical.storage_location
+                       SET endpoint = 'http://qnap-test.local:9000'
+                     WHERE location_code = 'qnap-test-phi'
+                    """
+                )
+            cur.execute("ROLLBACK TO SAVEPOINT sp_http")
+
+            # PHI endpoint with encryption disabled must be rejected by DB CHECK constraint
+            cur.execute("SAVEPOINT sp_phi_no_enc")
+            with pytest.raises(psycopg.errors.CheckViolation):
+                cur.execute(
+                    """
+                    UPDATE omics_clinical.storage_location
+                       SET require_client_side_encryption = FALSE
+                     WHERE location_code = 'qnap-test-phi'
+                    """
+                )
+            cur.execute("ROLLBACK TO SAVEPOINT sp_phi_no_enc")
+
+            # PHI endpoint without key_provider_ref must be rejected by DB CHECK constraint
+            cur.execute("SAVEPOINT sp_phi_no_kp")
+            with pytest.raises(psycopg.errors.CheckViolation):
+                cur.execute(
+                    """
+                    UPDATE omics_clinical.storage_location
+                       SET key_provider_ref = NULL
+                     WHERE location_code = 'qnap-test-phi'
+                    """
+                )
+            cur.execute("ROLLBACK TO SAVEPOINT sp_phi_no_kp")
+        conn.commit()
+

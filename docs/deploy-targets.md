@@ -196,3 +196,39 @@ Option 3 (Goliath-held identity vault + de-identified external storage) uses a *
 - **BAA-covered hosting and backups only:** The Identity Vault database, its automated backups, PITR snapshots, and any disposable restore-drill branches **must** live exclusively on BAA-covered infrastructure (e.g. Neon Scale with a signed BAA or PostgreSQL on a BAA-covered host). External object storage (Backblaze B2, myQNAPcloud) and RunPod workers remain strictly Tier 2 (coded, de-identified, encrypted) and never connect to the Identity Vault database.
 - **Separate encryption keys & OpenBao mount (G8):** Provision a dedicated OpenBao Transit mount and KEK for the Identity Vault database, separate from the results-tier KEK and policy (`goliath-gateway.hcl`), so compromise or rotation of Tier-2 keys cannot unwrap Tier-1 vault DEKs.
 - **Hard separation from results-tier & legacy databases:** Never apply `database/vault_schema/` to the results-tier database (`GoliathOmics_v2`) or the legacy read-only `GoliathOmics` database. Both `scripts/apply_identity_vault_schema.sh` and `01_omics_identity_vault.sql` refuse databases containing `omics_clinical` or protected database names. Never touch live production databases without explicit owner approval and a Neon backup branch.
+
+## QNAP S3-compatible endpoint hardening & manual operator checklist (PR-E)
+
+QNAP S3-compatible object storage used for raw reads (`FASTQ`/`BAM`/`CRAM`) is registered and enforced through the existing `omics/StorageLocation` Meta class (`database/schema/38_omics_storage_endpoint_hardening.sql`, no new `platform/*` classes) and `packages/methyldomain/methyl_domain/storage_endpoint_policy.py` as part of our HIPAA-aligned safeguards:
+
+- **TLS-only (`verify-full`) with custom CA support:** `endpoint` must use `https://` (enforced by DB CHECK constraint and `validate_endpoint_policy`). Self-signed or internal enterprise QNAP certificates are verified via an explicit CA bundle path referenced by env-var name (`ca_bundle_env_var`, default `QNAP_S3_CA_BUNDLE`, or `GOLIATH_STORAGE_CA_BUNDLE`). Disabling TLS verification is refused.
+- **Path-style addressing:** QNAP endpoints enforce `addressing_style = 'path'` (`s3={"addressing_style": "path"}` in `workers/methyl_worker/cloud_transfer.py`).
+- **Credentials referenced by env-var or secret-file name only:** Per-environment least-privilege QNAP credentials are referenced solely by env-var name (`QNAP_S3_ACCESS_KEY_ID`, `QNAP_S3_SECRET_ACCESS_KEY`, or `QNAP_S3_CREDENTIALS_FILE` pointing to a mode-`0600` JSON/dotenv secret file) or GoliathApp `cfg.credential` / short-lived grant brokering. Secret values are never stored in git, deploy profiles, Meta, or logs.
+- **Per-study bucket/prefix layout:** `study_prefix_template` (default `{study_code}/`) isolates objects by validated study code (`study_object_prefix`), rejecting path traversal.
+- **Fail-closed PHI key-provider binding:** Endpoints with `data_classification = 'phi'` must have `require_client_side_encryption = true` and a non-empty `key_provider_ref` (enforced by DB CHECK constraint and `assert_phi_endpoint_encrypted`). `workers/methyl_worker/sample_archive.py` refuses to upload to a PHI-class endpoint unless an active PR-D `StorageKeySession` (`GLTHENC1` AES-256-GCM) is bound.
+
+### Official verification script (`scripts/verify_storage_endpoint.py`)
+
+Run in read-only dry-run mode (default) to verify TLS, credential presence by env-var/file name (never printing values), and vendor S3 API capabilities (`head_bucket`, versioning, Object Lock, SSE):
+
+```bash
+python3 scripts/verify_storage_endpoint.py \
+  --endpoint-url https://<qnap-s3-host>:<port> \
+  --bucket <bucket-name> \
+  --location-code goliath-qnap-longterm \
+  --key-provider-ref openbao-transit-primary \
+  --study-code TST01
+```
+
+To verify end-to-end `GLTHENC1` ciphertext round-trip against a non-production staging bucket, pass `--write-probe` (writes a single tiny synthetic FASTQ under `_goliath_verify_probe/<study_code>/<uuid>.fastq`, verifies `GLTHENC1` header and round-trip SHA-256, and deletes **only** that probe object in a `finally` block). Never run `--write-probe` against production data prefixes without operator approval.
+
+### Manual QNAP-side operator settings (outside code)
+
+Because QNAP QuObjects / myQNAPcloud administration is managed outside this repository, the operator must apply and verify the following settings on the QNAP console before storing real study data:
+
+1. **Bucket policy denying non-TLS (`aws:SecureTransport = false`):** Attach a bucket policy that explicitly denies `s3:*` on `arn:aws:s3:::<bucket>` and `arn:aws:s3:::<bucket>/*` whenever `aws:SecureTransport` is `false`.
+2. **TLS certificate & cipher hygiene:** Configure a valid TLS certificate (CA-signed or internal PKI whose root CA is distributed via `QNAP_S3_CA_BUNDLE`) and disable plain HTTP listeners on the S3 service port.
+3. **Bucket versioning:** Enable versioning on the study bucket so accidental overwrites or deletes remain recoverable during incident response.
+4. **Object Lock / retention:** Enable S3 Object Lock (WORM retention in Governance or Compliance mode) where supported by the QNAP firmware/QuObjects version, matching the study's `omics/StorageRetentionPolicy`. Where Object Lock is unavailable on the QNAP tier, document the compensating backup/immutability control and verify `scripts/verify_storage_endpoint.py` output.
+5. **Least-privilege per-environment access keys:** Create separate IAM/access keys per environment (`dev`, `staging`, `prod`) scoped exclusively to the target bucket and study prefix (`s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` restricted to probe/retention workflows, `s3:ListBucket` on that bucket only — never admin or cross-bucket keys), store them only in the environment's secret manager / `0600` secret file, and rotate on schedule.
+6. **Server-side encryption & access logging:** Enable QNAP server-side encryption at rest (as defense-in-depth beneath PR-D client-side `GLTHENC1` encryption) and route S3 access logs to an isolated bucket/share unreachable by workers (S6/S8).
