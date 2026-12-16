@@ -34,20 +34,24 @@ def folded_env(pg_legacy_reconcile_env: dict[str, str]) -> dict[str, str]:  # no
     env = pg_legacy_reconcile_env
     assert _psql(f"""SELECT count(*) FROM "Meta"."Classes" WHERE "Name" IN ({LEGACY_SQL})""", env) == "5"
     # Production legacy classes repeat their parent's fields (17_* keeps them as subclasses).
+    # Defer per-row view regeneration during the bulk copy to avoid exhausting max_locks_per_transaction.
     _psql(
-        f"""INSERT INTO "Meta"."Fields" ("ClassID", "Name", "TypeID", "Required")
+        f"""BEGIN;
+            SELECT set_config('goliath.meta_defer_view_refresh', 'on', true);
+            INSERT INTO "Meta"."Fields" ("ClassID", "Name", "TypeID", "Required")
             SELECT l."ID", f."Name", f."TypeID", f."Required"
             FROM "Meta"."Classes" l
             JOIN "Meta"."Fields" f ON f."ClassID" = l."ParentID"
             WHERE l."Name" IN ({LEGACY_SQL})
-            ON CONFLICT DO NOTHING""",
+            ON CONFLICT DO NOTHING;
+            COMMIT;""",
         env,
     )
     assert _psql(
         f"""SELECT count(*) FROM "Meta"."Fields" f JOIN "Meta"."Classes" c ON c."ID" = f."ClassID"
             WHERE c."Name" IN ({LEGACY_SQL})""",
         env,
-    ) == "26"
+    ) == "30"
     for name in ("18_omics_study_meta_link.sql", "19_omics_meta_legacy_class_fold.sql"):
         proc = _apply(env, name)
         assert proc.returncode == 0, proc.stderr
