@@ -11,7 +11,7 @@ Options:
   --release-version VER       Deploy bundle id (SemVer, e.g. 2026.6.1)
   --methyl-pipeline-version VER  MethylPipeline release version (SemVer)
   --goliath-extractor-version VER GoliathExtractor Universal Package version (SemVer)
-  --goliath-align-version VER Jammy GoliathAlign host runtime version (SemVer; GitHub Release)
+  --goliath-align-version VER Resolute (Ubuntu 26.04) GoliathAlign host runtime version (SemVer; GitHub Release)
   --methyl-pipeline-dir PATH  Local MethylPipeline release tree (wheels/, runtime-bundle/, lockfile)
   --output DIR                Output bundle directory (default: /work/goliath/releases/<release-version>)
   --skip-goliath-extractor-download  Skip GitHub download (tarballs already in output)
@@ -139,10 +139,10 @@ if [[ "$SKIP_GA_DL" -eq 0 ]]; then
     --release-dir "$OUTPUT" \
     --organization "$ORG"
 fi
-GA_TB="$OUTPUT/goliath-align-host-linux-amd64-jammy.tar.gz"
+GA_TB="$OUTPUT/goliath-align-host-linux-amd64-resolute.tar.gz"
 [[ -f "$GA_TB" ]] || die "Missing $GA_TB"
 bash "$SCRIPT_DIR/check_goliath_align_host.sh" --tarball "$GA_TB" \
-  || die "GoliathAlign jammy host runtime failed the offline ubuntu:22.04 help gate"
+  || die "GoliathAlign resolute host runtime failed the offline ubuntu:26.04 help gate"
 
 # The MethylPipeline release carries GoliathApp's sql_pg scripts
 # (goliathapp-sql/). Check them before they become part of the deploy bundle.
@@ -189,7 +189,7 @@ for arch in ("aarch64", "amd64"):
         "goliath_extractor": name,
         "sha256": sha256_file(path),
     }
-ga_name = "goliath-align-host-linux-amd64-jammy.tar.gz"
+ga_name = "goliath-align-host-linux-amd64-resolute.tar.gz"
 ga_path = out / ga_name
 artifacts["amd64"]["goliath_align_host"] = ga_name
 artifacts["amd64"]["goliath_align_host_sha256"] = sha256_file(ga_path)

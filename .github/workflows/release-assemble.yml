@@ -16,7 +16,7 @@ on:
         required: true
         type: string
       goliathAlignVersion:
-        description: GoliathAlign jammy host runtime GitHub Release version
+        description: GoliathAlign resolute (Ubuntu 26.04) host runtime GitHub Release version
         required: true
         type: string
 
@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   assemble:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v6
 
@@ -105,6 +105,6 @@ jobs:
           else
             gh release create "$TAG" \
               --title "GoliathOmics ${{ inputs.releaseVersion }}" \
-              --notes "Assembled MethylPipeline ${{ inputs.methylPipelineVersion }} + GoliathExtractor ${{ inputs.goliathExtractorVersion }} + GoliathAlign ${{ inputs.goliathAlignVersion }} (jammy host)." \
+              --notes "Assembled MethylPipeline ${{ inputs.methylPipelineVersion }} + GoliathExtractor ${{ inputs.goliathExtractorVersion }} + GoliathAlign ${{ inputs.goliathAlignVersion }} (resolute host)." \
               "$TARBALL" "$SBOM"
           fi

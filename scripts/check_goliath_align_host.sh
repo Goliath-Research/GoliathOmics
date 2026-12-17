@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prove the jammy GoliathAlign host runtime runs offline in stock ubuntu:22.04.
+# Prove the resolute GoliathAlign host runtime runs offline in stock ubuntu:26.04.
 #
 #   check_goliath_align_host.sh --tarball FILE
 
@@ -49,12 +49,12 @@ done
 PROBE
 chmod +x "$WORK/probe.sh"
 
-info "pulling ubuntu:22.04 for offline help gate"
-"$RT" pull ubuntu:22.04 >/dev/null
+info "pulling ubuntu:26.04 for offline help gate"
+"$RT" pull ubuntu:26.04 >/dev/null
 info "running methylGrapher help + subcommand probes (--network none)"
 "$RT" run --rm --network none --user 0 \
   -v "$WORK/goliath-align:/opt/goliath-align:ro" \
   -v "$WORK/probe.sh:/probe.sh:ro" \
-  ubuntu:22.04 bash /probe.sh \
-  || die "host runtime does not run methylGrapher help offline in ubuntu:22.04"
-info "OK: jammy host runtime help works offline"
+  ubuntu:26.04 bash /probe.sh \
+  || die "host runtime does not run methylGrapher help offline in ubuntu:26.04"
+info "OK: resolute host runtime help works offline"

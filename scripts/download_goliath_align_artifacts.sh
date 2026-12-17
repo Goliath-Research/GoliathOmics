@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Download the jammy GoliathAlign host runtime tarball into a release directory.
+# Download the resolute (Ubuntu 26.04) GoliathAlign host runtime tarball into a release directory.
 #
 #   scripts/download_goliath_align_artifacts.sh --version VER --release-dir DIR
 #
-# Asset: goliath-align-host-linux-amd64-jammy.tar.gz from GoliathAlign GitHub Releases.
+# Asset: goliath-align-host-linux-amd64-resolute.tar.gz from GoliathAlign GitHub Releases.
 
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,7 +34,7 @@ mkdir -p "$RELEASE_DIR"
 OWNER="${ORG#https://github.com/}"; OWNER="${OWNER#http://github.com/}"; OWNER="${OWNER%%/*}"
 [[ -n "$OWNER" ]] || OWNER="Goliath-Research"
 REPO="${REPO:-${OWNER}/GoliathAlign}"
-ASSET="goliath-align-host-linux-amd64-jammy.tar.gz"
+ASSET="goliath-align-host-linux-amd64-resolute.tar.gz"
 command -v gh >/dev/null || die "gh is required"
 info "Downloading $ASSET from $REPO v${VERSION}"
 gh release download "v${VERSION}" --repo "$REPO" --pattern "$ASSET" --dir "$RELEASE_DIR" --clobber
