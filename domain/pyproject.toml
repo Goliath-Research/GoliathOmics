@@ -28,10 +28,12 @@ dev = ["pytest>=8,<9"]
 [project.scripts]
 goliath-omics-semantic-export = "goliath_omics.semantic.export:main"
 goliath-omics-seed-semantic = "goliath_omics.seed.semantic_catalog:main"
+goliath-omics-seed-views = "goliath_omics.seed.views_dashboards:main"
 goliath-omics-seed-meta-classes = "goliath_omics.seed.meta_classes:main"
 goliath-omics-seed-nav = "goliath_omics.seed.nav_tree:main"
 goliath-omics-seed-meta-action-methods = "goliath_omics.seed.meta_action_methods:main"
 goliath-omics-seed-config-document-types = "goliath_omics.seed.config_document_types:main"
+goliath-omics-migrate-restricted = "goliath_omics.security.migration:main"
 
 [project.entry-points."goliath.action_catalogs"]
 omics = "goliath_omics.actions.catalog:ACTION_CATALOG"
@@ -42,6 +44,7 @@ packages = [
   "goliath_omics.actions",
   "goliath_omics.semantic",
   "goliath_omics.seed",
+  "goliath_omics.security",
   "goliath_omics.inv",
 ]
 
@@ -50,4 +53,5 @@ packages = [
 "goliath_omics.actions" = "../src/goliath_omics/actions"
 "goliath_omics.semantic" = "../src/goliath_omics/semantic"
 "goliath_omics.seed" = "../src/goliath_omics/seed"
+"goliath_omics.security" = "../src/goliath_omics/security"
 "goliath_omics.inv" = "../src/goliath_omics/inv"

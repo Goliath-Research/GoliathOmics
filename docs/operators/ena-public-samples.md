@@ -9,8 +9,10 @@ The script does **not** invent clinical facts. Every written field is recorded w
 | Row | Idempotent key | Official write |
 |---|---|---|
 | Institution named `ENA` (European Nucleotide Archive) | `portal."Institutions"."Name"` | `omics_clinical.fn_semantic_institution_create` |
-| Patient (the donor, e.g. `HG00621`) | `portal."Patients"."ExternalID"` | `fn_semantic_patient_create` / `fn_semantic_patient_update` |
+| Patient (Patient Code — the institution-assigned code, never a person's name; e.g. `HG00621`) | `portal."Patients"."PublicIndividualID"` (non-restricted public archive individual id; falls back to `(InstitutionID, Name)` on pre-migration rows) | `fn_semantic_patient_create` / `fn_semantic_patient_update` |
 | Sample (the existing run sample id) | `portal."Samples"."SampleName"` | `fn_semantic_sample_create`; `Samples.Extras` holds provenance |
+
+`Patients.Name` holds the **Patient Code** (never a personal name) and `Patients.PublicIndividualID` holds the non-restricted public archive individual ID (e.g. `HG00621`; validated against O22 PHI deny-patterns and `public_archive_accession` format). Restricted fields (`external_id`, `year_born`) are kept separate (encrypted at the source via GoliathApp G1) and are refused if supplied in a public ENA manifest. Before importing into a real database, ensure the `ENA` institution has an active `omics/InstitutionCodeAttestation` (O23).
 
 `Samples.CustomerID` is left null (public archive data; there is no commercial customer). The patient's `InstitutionID` points at ENA. The study `SamplePrep_e2e_clara_linear_canary` and its runs already store the sample id string; the new `portal."Samples"` row uses that same name.
 

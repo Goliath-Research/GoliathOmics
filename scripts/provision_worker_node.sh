@@ -35,6 +35,7 @@ Options:
   --enable-systemd         Install methyl-worker units
   --capability NAME
   --detect-capabilities
+  --profile KIND           cloud (default) or on_prem (HIPAA O16: enforces no RunPod/storage secrets, no keepalive/Jupyter/sshd, HTTPS-only API, SHA-256+SBOM release verification, and locked O9 egress enforce mode)
   --skip-preflight
   --skip-host-setup        Join mode only: do not run setup_host.sh / bootstrap
   --skip-verify            Do not run verify_e2e_node.sh
@@ -79,6 +80,7 @@ PREPARE_ONLY=0
 FINISH_ENROLL=0
 CAPABILITY=""
 DETECT_CAPABILITIES=0
+WORKER_PROFILE="${GOLIATH_WORKER_PROFILE:-cloud}"
 SKIP_PREFLIGHT=0
 SKIP_HOST_SETUP=0
 SKIP_VERIFY=0
@@ -109,6 +111,7 @@ while [[ $# -gt 0 ]]; do
     --enable-systemd) ENABLE_SYSTEMD=1; shift ;;
     --capability) CAPABILITY="${2:-}"; shift 2 ;;
     --detect-capabilities) DETECT_CAPABILITIES=1; shift ;;
+    --profile) WORKER_PROFILE="${2:-}"; shift 2 ;;
     --skip-preflight) SKIP_PREFLIGHT=1; shift ;;
     --skip-host-setup) SKIP_HOST_SETUP=1; shift ;;
     --skip-verify) SKIP_VERIFY=1; shift ;;
@@ -160,6 +163,44 @@ case "$JOIN_MODE" in
   *) die "Invalid --join-mode: $JOIN_MODE (use auto|join|first)" ;;
 esac
 
+case "$WORKER_PROFILE" in
+  cloud) ;;
+  on_prem|on-prem|onprem) WORKER_PROFILE="on_prem" ;;
+  *) die "Invalid --profile: $WORKER_PROFILE (use cloud|on_prem)" ;;
+esac
+
+validate_on_prem_provision() {
+  [[ "$WORKER_PROFILE" == "on_prem" ]] || return 0
+  echo "=== On-prem profile validation (HIPAA O16) ==="
+  local key val
+  for key in RUNPOD_API_KEY RUNPOD_SECRET_KEY RUNPOD_POD_ID GOLIATH_START_KEEPALIVE JUPYTER_TOKEN B2_ACCESS_KEY_ID B2_SECRET_ACCESS_KEY LONGTERM_ACCESS_KEY_ID LONGTERM_SECRET_ACCESS_KEY; do
+    val="${!key:-}"
+    if [[ -n "$val" ]]; then
+      die "on_prem profile refuses ${key} in worker environment (no RunPod, keepalive, Jupyter, or Goliath-held storage secrets)"
+    fi
+  done
+  for key in JUPYTER_ENABLE GOLIATH_ENABLE_SSHD GOLIATH_EGRESS_POLICY_DISABLED GOLIATH_EGRESS_BYPASS; do
+    val="${!key:-}"
+    case "${val,,}" in
+      1|true|yes|on)
+        die "on_prem profile refuses ${key}=${val}"
+        ;;
+    esac
+  done
+  local egress_mode="${GOLIATH_EGRESS_POLICY_MODE:-enforce}"
+  if [[ "${egress_mode,,}" != "enforce" ]]; then
+    die "on_prem profile requires GOLIATH_EGRESS_POLICY_MODE=enforce (got: ${egress_mode})"
+  fi
+  local live_api="${WORKER_API_BASE:-${METHYL_API_BASE:-}}"
+  if [[ -n "$live_api" && "$live_api" != https://* ]]; then
+    die "on_prem profile requires HTTPS WORKER_API_BASE (got: ${live_api})"
+  fi
+  export GOLIATH_WORKER_PROFILE="on_prem"
+  export GOLIATH_EGRESS_POLICY_MODE="enforce"
+  echo "on_prem: no RunPod/Goliath storage secrets, no inbound services, HTTPS-only outbound, O9 egress enforce locked on"
+}
+validate_on_prem_provision
+
 if [[ "$PREPARE_ONLY" -eq 1 && "$FINISH_ENROLL" -eq 1 ]]; then
   die "Use either --prepare-only or --finish-enroll, not both"
 fi
@@ -200,6 +241,14 @@ require_local_scratch() {
   run bash "$scratch_check"
 }
 require_local_scratch
+
+verify_on_prem_release_bundle() {
+  [[ "$WORKER_PROFILE" == "on_prem" ]] || return 0
+  echo "=== Verify release SHA-256 and SBOM (O16/O3) ==="
+  local py_path="${REPO_ROOT}/packages/methyldomain${PYTHONPATH:+:$PYTHONPATH}"
+  run env PYTHONPATH="$py_path" python3 -m methyl_domain.release_verify --release-dir "$RELEASE_DIR"
+}
+verify_on_prem_release_bundle
 
 resolve_venv_python() {
   local cand

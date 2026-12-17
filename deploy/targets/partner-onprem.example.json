@@ -1,0 +1,82 @@
+{
+  "name": "partner-onprem",
+  "rollouts_environment": "partner-onprem-example",
+  "deployment_kind": "on_prem",
+  "real_data": true,
+  "on_prem": {
+    "partner_site_code": "PARTNER-SITE-A",
+    "allowed_source_cidrs": [
+      "203.0.113.0/28"
+    ],
+    "ip_bind_opt_out": false,
+    "egress_policy_mode": "enforce",
+    "release_host": "https://releases.goliathresearch.com",
+    "verify_release_sha256": true,
+    "verify_release_sbom": true,
+    "partner_storage": {
+      "auth_mode": "workload_identity",
+      "endpoint": "https://storage.partner.example.org",
+      "coded_paths_only": true
+    },
+    "inbound_services": {
+      "sshd": false,
+      "jupyter": false,
+      "keepalive": false
+    },
+    "runpod_secrets": false
+  },
+  "gateway": {
+    "install_root": "/opt/goliath-gateway",
+    "env_file": "/opt/goliath-gateway/env/gateway.env",
+    "user": "goliath",
+    "bind_host": "127.0.0.1",
+    "port": 8080,
+    "public_base_url": "https://gateway.goliathresearch.com/v1",
+    "tls": {
+      "mode": "external",
+      "domain": "gateway.goliathresearch.com"
+    },
+    "db_login": "gateway_role"
+  },
+  "workers": [
+    {
+      "name": "partner-site-worker-1",
+      "self_provision": true,
+      "provider": "on_prem",
+      "arch": "amd64",
+      "gpu": true,
+      "install_root": "/opt/goliath-worker"
+    }
+  ],
+  "runtime": {
+    "root": "/opt/goliath-worker",
+    "pull_parabricks": false
+  },
+  "database": {
+    "kind": "postgres",
+    "host": "db.goliathresearch.example",
+    "port": 5432,
+    "dbname": "GoliathOmics",
+    "user": "goliath_admin",
+    "password": "secret:GOLIATH_DB_ADMIN_PASSWORD",
+    "sslmode": "verify-full",
+    "gateway_role": {
+      "user": "goliath_gateway",
+      "password": "secret:GOLIATH_GATEWAY_DB_PASSWORD"
+    }
+  },
+  "shared_storage": {
+    "provider": "partner_storage",
+    "auth_mode": "workload_identity",
+    "storage_location_ref": "partner-site-a-storage",
+    "endpoint": "https://storage.partner.example.org"
+  },
+  "long_term_storage": {
+    "provider": "none"
+  },
+  "schema": {
+    "goliathapp": "per-release",
+    "apply": "none"
+  },
+  "dual_activation": true
+}

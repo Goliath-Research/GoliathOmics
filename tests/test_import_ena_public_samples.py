@@ -37,7 +37,8 @@ def test_manifest_records_sources_and_leaves_unknown_fields_empty() -> None:
     assert sample["sample_name"] == "canary-SRR28293403-linear-subset"
     assert sample["ena_sample_title"] == "WGBS-HG00621-Rep1"
     patient = sample["patient"]
-    assert patient["external_id"] == "HG00621"
+    assert patient["public_individual_id"] == "HG00621"
+    assert patient["external_id"] is None
     assert patient["name"] == "HG00621"
     assert patient["sex"] == "M"
     assert patient["year_born"] is None
@@ -47,6 +48,37 @@ def test_manifest_records_sources_and_leaves_unknown_fields_empty() -> None:
     assert "biosamples/samples/SAME123082" in sex_src
     assert patient["igsr_population"]["value"] == "Han Chinese South"
     assert "internationalgenome.org" in patient["igsr_population"]["source_url"]
+
+
+def test_load_manifest_fails_closed_on_restricted_fields(tmp_path: Path) -> None:
+    mod = _load_script()
+    for restricted_field, value in (("external_id", "EXT-999"), ("year_born", 1980)):
+        data = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        data["samples"][0]["patient"][restricted_field] = value
+        bad = tmp_path / f"bad_{restricted_field}.json"
+        bad.write_text(json.dumps(data), encoding="utf-8")
+        try:
+            mod.load_manifest(bad)
+        except SystemExit as exc:
+            assert restricted_field in str(exc)
+        else:
+            raise AssertionError(f"expected SystemExit for restricted field {restricted_field}")
+
+
+def test_upsert_patient_fails_closed_on_restricted_fields() -> None:
+    mod = _load_script()
+    for restricted_field, value in (("external_id", "EXT-999"), ("year_born", 1980)):
+        patient = {
+            "name": "HG00621",
+            "public_individual_id": "HG00621",
+            restricted_field: value,
+        }
+        try:
+            mod.upsert_patient(None, 1, 1, patient)
+        except ValueError as exc:
+            assert restricted_field in str(exc)
+        else:
+            raise AssertionError(f"expected ValueError for restricted field {restricted_field}")
 
 
 def test_load_manifest_rejects_unsourced_race() -> None:

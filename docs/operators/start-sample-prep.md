@@ -40,7 +40,7 @@ methyl-study-start drain-requests --limit 1
 # or: python workflow_engine/admin/study_start.py drain-requests --limit 1
 ```
 
-`drain-requests` claims the row, runs `finalize_instance_context` against materialized `/work`, and calls `portal.sp_create_and_start_instance`. Schedule or rerun drain until the request status is `succeeded`.
+`drain-requests` claims the row, runs `finalize_instance_context` against materialized `/work`, checks study DUA and consent authorization (`omics/Study.CheckAuthorization` / `omics_clinical.fn_study_check_authorization` when `GOLIATH_REQUIRE_STUDY_AUTH=1` or `GOLIATH_REAL_DATA_TARGET=1`, HIPAA O12), and calls `portal.sp_create_and_start_instance`. Schedule or rerun drain until the request status is `succeeded`.
 
 This path **replaces** `methyl-study-start sample-prep-start` for manual test starts. CI smokes may still call the admin CLI directly; that bypasses the queue but uses the same bake/start SQL inside Python.
 

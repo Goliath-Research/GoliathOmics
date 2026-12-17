@@ -150,6 +150,48 @@ def test_clinical_record_history_records_changes(pg_schema_applied: dict[str, st
         assert _psql("SELECT count(*) FROM portal.fn_ledger_verify('omics_clinical.record_history')", env) == "0"
 
 
+def test_o11_record_history_excludes_tier1_columns_and_supports_authorized_purge(
+    pg_schema_applied: dict[str, str],
+) -> None:
+    """HIPAA O11: record_history scrubs O10 tier-1 columns and authorized purge keeps fn_ledger_verify_all() at 0."""
+    env = pg_schema_applied
+    suffix = f"{uuid.uuid4().hex[:4]}X{uuid.uuid4().hex[:3]}".upper()
+    inst_id = _psql(f"""INSERT INTO portal."Institutions" ("Name") VALUES ('O11-H-{suffix}') RETURNING "ID" """, env)
+    pat_id = _psql(
+        f"""INSERT INTO portal."Patients" ("Name", "InstitutionID")
+            VALUES ('P-{suffix}', {inst_id})
+            RETURNING "ID" """,
+        env,
+    )
+    after_doc = _psql(
+        f"""SELECT after_doc::text FROM omics_clinical.record_history
+            WHERE table_name = 'portal.Patients' AND row_key = jsonb_build_object('ID', {pat_id})
+            ORDER BY history_id DESC LIMIT 1""",
+        env,
+    )
+    assert "YearBorn" not in after_doc
+    assert "ExternalID" not in after_doc
+
+    # Plant a legacy pre-O11 history row with YearBorn and purge it via the authorized path.
+    legacy_hid = int(
+        _psql(
+            f"""INSERT INTO omics_clinical.record_history (table_name, row_key, op, after_doc)
+                VALUES (
+                  'portal.Patients',
+                  jsonb_build_object('ID', {pat_id}),
+                  'update',
+                  jsonb_build_object('ID', {pat_id}, 'YearBorn', 1981)
+                )
+                RETURNING history_id""",
+            env,
+        )
+    )
+    _psql("SELECT * FROM omics_clinical.sp_record_history_purge_tier1('o11_schema_apply_test', 1)", env)
+    assert _psql(f"SELECT count(*) FROM omics_clinical.record_history WHERE history_id = {legacy_hid}", env) == "0"
+    if _psql("SELECT to_regprocedure('portal.fn_ledger_verify_all()') IS NOT NULL", env) == "t":
+        assert _psql("SELECT count(*) FROM portal.fn_ledger_verify_all()", env) == "0"
+
+
 # --- Every timestamp is stored as UTC, whatever the session time zone (21_omics_utc_timestamps.sql) ---
 
 NON_UTC_ZONES = ("America/New_York", "Asia/Kolkata", "Pacific/Kiritimati")

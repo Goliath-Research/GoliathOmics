@@ -2,15 +2,34 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
+from methyl_domain.storage_encryption import (
+    MAGIC,
+    LeaseBoundStorageKeySession,
+    PlaintextWorkMountError,
+    StorageEncryptionTamperError,
+    StorageKeyDestroyedError,
+    StorageKeyLeaseError,
+    decrypt_file_streaming,
+    encrypt_file_streaming,
+    is_encrypted_storage_object,
+)
 from methyl_domain.storage_secrets import (
+    ScopedStorageGrant,
+    StorageGrantExpiredError,
+    StorageGrantRequiredError,
+    StorageGrantScopeError,
     apply_node_credential_cache,
     read_node_credential_cache,
+    request_short_lived_storage_grant,
     resolve_secret_payload,
     write_encrypted_secret_file,
     write_node_credential_cache,
@@ -18,7 +37,10 @@ from methyl_domain.storage_secrets import (
 from methyl_domain.storage_transfer_config import StorageTransferStepConfig
 from methyl_worker.cloud_transfer import (
     TransferSettings,
+    azure_upload_blob,
     download_to_path_safe,
+    file_sha256_hex,
+    s3_upload_file,
     should_skip_s3_upload,
 )
 
@@ -61,9 +83,8 @@ def test_should_skip_s3_multipart_etag_without_checksum_does_not_skip(
     assert should_skip_s3_upload(client, bucket="b", key="k", local=local) is False
 
 
-def test_should_skip_s3_single_part_etag_md5(tmp_path: Path) -> None:
-    import hashlib
-
+def test_should_skip_s3_md5_etag_only_does_not_skip(tmp_path: Path) -> None:
+    """HIPAA S5: MD5 / single-part ETag is never trusted for upload skip."""
     local = tmp_path / "f.bin"
     payload = b"abcdef"
     local.write_bytes(payload)
@@ -72,6 +93,20 @@ def test_should_skip_s3_single_part_etag_md5(tmp_path: Path) -> None:
     client.head_object.return_value = {
         "ContentLength": len(payload),
         "ETag": f'"{etag}"',
+    }
+    assert should_skip_s3_upload(client, bucket="b", key="k", local=local) is False
+
+
+def test_should_skip_s3_matches_sha256_checksum_header(tmp_path: Path) -> None:
+    local = tmp_path / "f.bin"
+    payload = b"sha256-header-payload"
+    local.write_bytes(payload)
+    sha_b64 = base64.b64encode(hashlib.sha256(payload).digest()).decode("ascii")
+    client = MagicMock()
+    client.head_object.return_value = {
+        "ContentLength": len(payload),
+        "ETag": '"deadbeef-4"',
+        "ChecksumSHA256": sha_b64,
     }
     assert should_skip_s3_upload(client, bucket="b", key="k", local=local) is True
 
@@ -171,18 +206,26 @@ def test_azure_download_passes_max_concurrency(tmp_path: Path) -> None:
     assert target.read_bytes() == b"data"
 
 
-def test_should_skip_s3_multipart_with_metadata_md5(tmp_path: Path) -> None:
+def test_should_skip_s3_multipart_with_metadata_sha256(tmp_path: Path) -> None:
     local = tmp_path / "f.bin"
     payload = b"multipart-payload"
     local.write_bytes(payload)
-    md5 = __import__("hashlib").md5(payload).hexdigest()
+    sha = hashlib.sha256(payload).hexdigest()
     client = MagicMock()
     client.head_object.return_value = {
         "ContentLength": len(payload),
         "ETag": '"deadbeef-4"',
-        "Metadata": {"md5": md5},
+        "Metadata": {"content-sha256": sha},
     }
     assert should_skip_s3_upload(client, bucket="b", key="k", local=local) is True
+
+    # Tampered/mismatched SHA-256 must NOT skip.
+    client.head_object.return_value["Metadata"]["content-sha256"] = "0" * 64
+    assert should_skip_s3_upload(client, bucket="b", key="k", local=local) is False
+
+    # MD5-only metadata must NOT skip under S5.
+    client.head_object.return_value["Metadata"] = {"md5": hashlib.md5(payload).hexdigest()}
+    assert should_skip_s3_upload(client, bucket="b", key="k", local=local) is False
 
 
 def test_node_credential_cache_updates_on_hash_change(tmp_path: Path, monkeypatch) -> None:
@@ -246,8 +289,8 @@ def test_resolve_secret_payload_refreshes_cache(tmp_path: Path, monkeypatch) -> 
     assert read_node_credential_cache("goliath-archive-keys", cache_dir=cache_dir)[0] == "deadbeef"
 
 
-def test_credential_ref_raises_clear_no_issuer_error() -> None:
-    with pytest.raises(RuntimeError, match=r"no issuer yet \(G2\)"):
+def test_credential_ref_fails_closed_without_grant_broker() -> None:
+    with pytest.raises(StorageGrantRequiredError, match="POST /v1/workers/storage/credentials"):
         resolve_secret_payload(
             {
                 "authMode": "credential_ref",
@@ -255,6 +298,237 @@ def test_credential_ref_raises_clear_no_issuer_error() -> None:
                 "credentialName": "b2",
             }
         )
+
+
+def test_scoped_storage_grant_expiry_and_key_scope(tmp_path: Path) -> None:
+    uuid_key = "STU1/a1b2c3d4-e5f6-4a7b-8c9d-e0f1a2b3c4d5.fastq.gz"
+    other_key = "STU1/b2c3d4e5-f6a7-4b8c-9d0e-f1a2b3c4d5e6.fastq.gz"
+    base_time = datetime(2026, 12, 12, 18, 0, 0, tzinfo=timezone.utc)
+
+    broker_client = MagicMock()
+    broker_client.request_storage_credentials.return_value = {
+        "storage_endpoint_name": "goliath-b2-new-data",
+        "provider": "s3",
+        "bucket_or_container": "goliath-omics",
+        "object_prefix": "STU1/",
+        "credentials": {
+            "access_key_id": "TEMP_AKIA",
+            "secret_access_key": "TEMP_SECRET",
+            "session_token": "TEMP_TOKEN",
+        },
+        "lease_duration_seconds": 120,
+        "correlation_id": "corr-s3-ab1c",
+        "audit_id": 77,
+    }
+    grant = request_short_lived_storage_grant(
+        broker_client,
+        worker_id=9,
+        identity_token="tok-abc",
+        storage_endpoint_name="goliath-b2-new-data",
+        node_execution_id=42,
+        allowed_object_keys=[uuid_key],
+        now=base_time,
+    )
+    assert isinstance(grant, ScopedStorageGrant)
+    assert grant.correlation_id == "corr-s3-ab1c"
+
+    resolved = resolve_secret_payload(
+        {"authMode": "credential_ref", "storageEndpointName": "goliath-b2-new-data"},
+        grant=grant,
+        object_key=uuid_key,
+        now=base_time + timedelta(seconds=60),
+    )
+    assert resolved["authMode"] == "explicit_keys"
+    assert resolved["accessKeyId"] == "TEMP_AKIA"
+    assert resolved["sessionToken"] == "TEMP_TOKEN"
+
+    # Unusable outside its scoped UUID key.
+    with pytest.raises(StorageGrantScopeError):
+        resolve_secret_payload(
+            {"authMode": "credential_ref", "storageEndpointName": "goliath-b2-new-data"},
+            grant=grant,
+            object_key=other_key,
+            now=base_time + timedelta(seconds=60),
+        )
+
+    # Unusable at or after expiry.
+    with pytest.raises(StorageGrantExpiredError):
+        resolve_secret_payload(
+            {"authMode": "credential_ref", "storageEndpointName": "goliath-b2-new-data"},
+            grant=grant,
+            object_key=uuid_key,
+            now=base_time + timedelta(seconds=120),
+        )
+
+    # Never written to node-local credential cache.
+    cache_dir = tmp_path / "cred-cache"
+    apply_node_credential_cache(
+        {
+            "authMode": "credential_ref",
+            "credentialName": "goliath-b2-new-data",
+            "contentHash": "abc123",
+        },
+        cache_dir=cache_dir,
+    )
+    assert read_node_credential_cache("goliath-b2-new-data", cache_dir=cache_dir) is None
+
+
+def test_s5_s3_and_azure_upload_sha256_and_object_lock(tmp_path: Path) -> None:
+    local = tmp_path / "sample.fastq.gz"
+    local.write_bytes(b"@r1\nACGT\n+\nIIII\n")
+    expected_sha = file_sha256_hex(local)
+    retain_until = datetime(2027, 1, 1, 0, 0, 0, tzinfo=timezone.utc)
+
+    s3 = MagicMock()
+    got_sha = s3_upload_file(
+        s3,
+        bucket="goliath-omics",
+        key="STU1/a1b2c3d4-e5f6-4a7b-8c9d-e0f1a2b3c4d5.fastq.gz",
+        local=local,
+        supports_object_lock=True,
+        object_lock_mode="COMPLIANCE",
+        locked_until_utc=retain_until,
+    )
+    assert got_sha == expected_sha
+    extra = s3.upload_file.call_args.kwargs["ExtraArgs"]
+    assert extra["Metadata"]["content-sha256"] == expected_sha
+    assert extra["ChecksumAlgorithm"] == "SHA256"
+    assert extra["ObjectLockMode"] == "COMPLIANCE"
+    assert extra["ObjectLockRetainUntilDate"] == retain_until
+
+    blob = MagicMock()
+    got_az_sha = azure_upload_blob(
+        blob,
+        local,
+        supports_object_lock=True,
+        locked_until_utc=retain_until + timedelta(days=30),
+    )
+    assert got_az_sha == expected_sha
+    az_kwargs = blob.upload_blob.call_args.kwargs
+    assert az_kwargs["metadata"]["content-sha256"] == expected_sha
+    assert "content_settings" not in az_kwargs
+    assert az_kwargs["immutability_policy"]["expiry_time"] == retain_until + timedelta(days=30)
+
+
+def test_s4_streaming_chunked_aes256_gcm_roundtrip_tamper_and_work_guard(tmp_path: Path) -> None:
+    plain = tmp_path / "reads.fastq"
+    payload = (b"@r1\nACGTACGTACGTACGT\n+\nIIIIIIIIIIIIIIII\n") * 200
+    plain.write_bytes(payload)
+    ct_file = tmp_path / "reads.fastq.enc"
+    dec_file = tmp_path / "reads.dec.fastq"
+    key = b"\x11" * 32
+    obj_key = "STU1/a1b2c3d4-e5f6-4a7b-8c9d-e0f1a2b3c4d5.fastq"
+
+    enc = encrypt_file_streaming(
+        plain,
+        ct_file,
+        data_key=key,
+        data_key_id="11111111-2222-4333-8444-555555555555",
+        storage_endpoint_name="goliath-b2-new-data",
+        object_key=obj_key,
+        subject_code="SUBJ-AB1C",
+        chunk_size=1024,
+    )
+    assert enc.chunk_count > 3
+    assert enc.plaintext_sha256 != enc.ciphertext_sha256
+    assert is_encrypted_storage_object(ct_file)
+    ct_bytes = ct_file.read_bytes()
+    assert ct_bytes.startswith(MAGIC)
+    assert b"ACGTACGTACGTACGT" not in ct_bytes
+
+    dec = decrypt_file_streaming(
+        ct_file,
+        dec_file,
+        data_key=key,
+        expected_storage_endpoint_name="goliath-b2-new-data",
+        expected_object_key=obj_key,
+        expected_data_key_id="11111111-2222-4333-8444-555555555555",
+        expected_ciphertext_sha256=enc.ciphertext_sha256,
+        expected_plaintext_sha256=enc.plaintext_sha256,
+    )
+    assert dec_file.read_bytes() == payload
+    assert dec.plaintext_sha256 == enc.plaintext_sha256
+    assert dec.ciphertext_sha256 == enc.ciphertext_sha256
+
+    # Bit-flip tamper detection
+    tampered = tmp_path / "tampered.enc"
+    mut = bytearray(ct_bytes)
+    mut[-10] ^= 0xFF
+    tampered.write_bytes(bytes(mut))
+    with pytest.raises(StorageEncryptionTamperError):
+        decrypt_file_streaming(
+            tampered,
+            tmp_path / "bad.fastq",
+            data_key=key,
+            expected_storage_endpoint_name="goliath-b2-new-data",
+            expected_object_key=obj_key,
+        )
+
+    # Truncation detection
+    truncated = tmp_path / "truncated.enc"
+    truncated.write_bytes(ct_bytes[:-50])
+    with pytest.raises(StorageEncryptionTamperError):
+        decrypt_file_streaming(
+            truncated,
+            tmp_path / "trunc.fastq",
+            data_key=key,
+            expected_storage_endpoint_name="goliath-b2-new-data",
+            expected_object_key=obj_key,
+        )
+
+    # Plaintext never written to shared /work mount
+    fake_work = tmp_path / "work"
+    fake_work.mkdir()
+    with pytest.raises(PlaintextWorkMountError):
+        decrypt_file_streaming(
+            ct_file,
+            fake_work / "samples" / "reads.fastq",
+            data_key=key,
+            expected_storage_endpoint_name="goliath-b2-new-data",
+            expected_object_key=obj_key,
+            work_root=fake_work,
+        )
+
+    # LeaseBoundStorageKeySession: zeroes keys & deletes scratch on exit, translates destroyed/lease errors
+    fake_client = MagicMock()
+    exp_iso = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat().replace("+00:00", "Z")
+    fake_client.issue_storage_data_key.return_value = {
+        "data_key_id": "22222222-3333-4444-8555-666666666666",
+        "data_key_b64": base64.b64encode(key).decode("ascii"),
+        "lease_expires_at_utc": exp_iso,
+        "subject_ref": "SUBJ-AB1C",
+    }
+    scratch_file = tmp_path / "local-scratch" / "tmp.fastq"
+    scratch_file.parent.mkdir()
+    scratch_file.write_bytes(b"scratch")
+    with LeaseBoundStorageKeySession(
+        client=fake_client,
+        worker_id=7,
+        identity_token="tok-ab1c",
+        node_execution_id=101,
+        work_root=fake_work,
+    ) as ks:
+        dk_id, raw_k = ks.issue_key(
+            storage_endpoint_name="goliath-b2-new-data",
+            object_key=obj_key,
+            subject_code="SUBJ-AB1C",
+        )
+        assert raw_k == key
+        ks.track_scratch(scratch_file)
+        held_buf = ks._keys[dk_id].key_buf
+        # Expired lease refuses active key retrieval
+        with pytest.raises(StorageKeyLeaseError):
+            ks.get_active_key(dk_id, now=datetime.now(timezone.utc) + timedelta(hours=1))
+        # Destroyed key translates to StorageKeyDestroyedError
+        fake_client.release_storage_data_key.side_effect = RuntimeError("HTTP 410 DATA_KEY_DESTROYED")
+        with pytest.raises(StorageKeyDestroyedError):
+            ks.release_key(
+                data_key_id=dk_id,
+                storage_endpoint_name="goliath-b2-new-data",
+                object_key=obj_key,
+            )
+    assert all(b == 0 for b in held_buf)
+    assert not scratch_file.exists()
 
 
 def test_storage_endpoints_enforce_tls_only(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

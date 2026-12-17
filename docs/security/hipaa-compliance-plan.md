@@ -918,7 +918,7 @@ the stated fallback.
 Depends on: OD3.
 
 - **Goal:** every clinical column has an approved purpose and destination.
-- **Touch:** a new decision page `docs/security/clinical-minimum-necessary.md` (linked from this plan),
+- **Touch:** a new decision page [Clinical minimum-necessary review (O10)](clinical-minimum-necessary.md) (`docs/security/clinical-minimum-necessary.md`),
   `database/schema/01_portal_clinical_schema.sql:119-189` (read only).
 - **Do:** table per column: tier 1 only, results tier as-is, results tier generalized, or dropped. Starting
   proposal: `Patients.Name` stays as the patient code (O21–O23); `ExternalID` keeps only the purpose O22

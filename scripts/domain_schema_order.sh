@@ -28,6 +28,23 @@ DOMAIN_SCHEMA_SCRIPTS=(
   20_omics_clinical_record_history.sql
   21_omics_utc_timestamps.sql
   22_omics_run_alignment_objects.sql
+  23_omics_field_sensitivity_and_audit.sql
+  24_omics_identifier_code_policy.sql
+  25_omics_consent_and_dua.sql
+  26_omics_results_intake.sql
+  27_omics_file_kinds_and_deid.sql
+  28_omics_egress_policy.sql
+  29_omics_history_cleanup.sql
+  30_omics_remote_admin_session.sql
+  31_omics_storage_inventory_and_integrity.sql
+  32_omics_storage_monitoring_and_retention.sql
+  33_omics_erasure_and_restricted_fields.sql
+  34_omics_semantic_ui_phase4.sql
+  35_omics_semantic_meta_key.sql
+  36_omics_restricted_source_columns.sql
+  37_omics_sample_code_and_restricted_fields.sql
+  38_omics_storage_endpoint_hardening.sql
+  39_omics_stored_object_reencryption.sql
 )
 
 # Legacy sql_pg names (same order); used by release bundles and apply_schema.sh SCRIPTS=.
@@ -54,6 +71,23 @@ DOMAIN_SCHEMA_LEGACY_NAMES=(
   omics_clinical_record_history.sql
   omics_utc_timestamps.sql
   omics_run_alignment_objects.sql
+  omics_field_sensitivity_and_audit.sql
+  omics_identifier_code_policy.sql
+  omics_consent_and_dua.sql
+  omics_results_intake.sql
+  omics_file_kinds_and_deid.sql
+  omics_egress_policy.sql
+  omics_history_cleanup.sql
+  omics_remote_admin_session.sql
+  omics_storage_inventory_and_integrity.sql
+  omics_storage_monitoring_and_retention.sql
+  omics_erasure_and_restricted_fields.sql
+  omics_semantic_ui_phase4.sql
+  omics_semantic_meta_key.sql
+  omics_restricted_source_columns.sql
+  omics_sample_code_and_restricted_fields.sql
+  omics_storage_endpoint_hardening.sql
+  omics_stored_object_reencryption.sql
 )
 
 if ((${#DOMAIN_SCHEMA_SCRIPTS[@]} != ${#DOMAIN_SCHEMA_LEGACY_NAMES[@]})); then

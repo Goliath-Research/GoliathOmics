@@ -64,7 +64,8 @@ def _q(env: dict[str, str], sql: str) -> str:
 @pytest.fixture(scope="module")
 def run_env(pg_schema_applied: dict[str, str]) -> dict[str, Any]:  # noqa: F811
     env = pg_schema_applied
-    suffix = uuid.uuid4().hex[:8]
+    # Insert a non-digit separator so patient/external codes can never trigger O22 reject_mrn_digit_run (6+ digits).
+    suffix = f"{uuid.uuid4().hex[:4]}X{uuid.uuid4().hex[:3]}"
     for action in ("sample.download_fastq", "sample.parabricks_fq2bam", "sample.methyl_qc"):
         _q(env, f"INSERT INTO wf.workflow_action (action_name) SELECT '{action}' "
                 f"WHERE NOT EXISTS (SELECT 1 FROM wf.workflow_action WHERE action_name = '{action}')")
@@ -90,14 +91,14 @@ def run_env(pg_schema_applied: dict[str, str]) -> dict[str, Any]:  # noqa: F811
         for key in ("fetch", "align", "qc")
     }
     _org, scope_id = _q(env, f"SELECT * FROM portal.sp_organization_create('RunAlign org {suffix}')").split("|")
-    patient = _q(env, f"""INSERT INTO portal."Patients" ("Name", "ExternalID") VALUES ('test-patient-{suffix}', 'TP-{suffix}') RETURNING "ID" """)
-    sample_name = f"test-sample-{suffix}"
-    sample_id = int(_q(env, f"""INSERT INTO portal."Samples" ("PatientID", "SampleName") VALUES ({patient}, '{sample_name}') RETURNING "ID" """))
+    patient = _q(env, f"""INSERT INTO portal."Patients" ("Name", "PublicIndividualID") VALUES ('test-patient-{suffix}', 'TP-{suffix}') RETURNING "ID" """)
+    sample_code = f"SMP-RN{suffix.upper()}"
+    sample_id = int(_q(env, f"""INSERT INTO portal."Samples" ("PatientID", "SampleCode") VALUES ({patient}, '{sample_code}') RETURNING "ID" """))
     study_id = int(_q(env, f"""INSERT INTO cfg.study (name, content_hash, document_json)
                               VALUES ('RunAlign study {suffix}', md5('{suffix}'), '{{}}'::jsonb) RETURNING id"""))
     _q(env, f"SELECT omics_clinical.sp_meta_mirror_study({study_id}, {scope_id})")
     return {"env": env, "version_id": version_id, "nodes": nodes, "scope_id": int(scope_id),
-            "sample_name": sample_name, "sample_id": sample_id, "study_id": study_id}
+            "sample_name": sample_code, "sample_id": sample_id, "study_id": study_id}
 
 
 def _instance(ctx: dict[str, Any], *, link_study: bool = True) -> int:
@@ -268,19 +269,16 @@ def test_a_writer_error_never_fails_the_engine(run_env: dict[str, Any]) -> None:
 
 
 def test_an_ambiguous_sample_name_is_not_linked(run_env: dict[str, Any]) -> None:
-    """Two samples share a SampleName (e.g. in different tenants): the run keeps the name but no
-    sample relation, rather than guessing one."""
+    """An unrecognised sample_code (not present in portal.Samples) records sample_code on the run
+    without guessing a sample_id relation or writing deprecated sample_name."""
     ctx = run_env
     env = ctx["env"]
-    name = f"{ctx['sample_name']}-dup"
-    patient = _q(env, f"""SELECT "PatientID" FROM portal."Samples" WHERE "ID" = {ctx['sample_id']}""")
-    for _ in range(2):
-        _q(env, f"""INSERT INTO portal."Samples" ("PatientID", "SampleName") VALUES ({patient}, '{name}')""")
+    code = f"{ctx['sample_name']}X"
     inst = _instance(ctx)
-    fetch = _step(ctx, inst, "fetch", {"sampleId": name, "fastqFiles": [f"/work/samples/{name}/SRR1_1.fastq.gz"]},
-                  input_json={"sampleId": name})
+    fetch = _step(ctx, inst, "fetch", {"sampleId": code, "fastqFiles": [f"/work/samples/{code}/SRR1_1.fastq.gz"]},
+                  input_json={"sampleId": code})
     obj = _obj(env, fetch, "omics/SequencingRun")
     assert obj
     doc = _doc(env, obj)
-    assert doc["sample_name"] == name and "sample_id" not in doc
+    assert doc["sample_code"] == code and "sample_id" not in doc and "sample_name" not in doc
     assert doc["study_id"] == ctx["study_id"]

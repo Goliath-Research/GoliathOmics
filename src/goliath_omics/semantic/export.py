@@ -11,14 +11,21 @@ from typing import Any, Optional, Sequence
 
 from goliath_app.semantic.export import (
     _pg_type_for_field,
+    _resolve_attribute_sensitivity,
     _row_type_sync_block,
     _schema_id,
     content_hash_for,
     export_row_types_sql,
+    relation_payload,
+    resolve_catalog_relations,
 )
 from goliath_app.semantic.spec import SemanticEntitySpec, SemanticRequestSpec
 
-from goliath_omics.semantic.catalog import SEMANTIC_CATALOG, SEMANTIC_REQUESTS
+from goliath_omics.semantic.catalog import (
+    SEMANTIC_CATALOG,
+    SEMANTIC_RELATIONS,
+    SEMANTIC_REQUESTS,
+)
 
 
 def _row_type_name(entity: SemanticEntitySpec) -> str:
@@ -58,6 +65,10 @@ def _align_omics_row_type_sql(sql: str) -> str:
         .replace(
             "ARRAY['integer', 'integer', 'integer', 'integer', 'text', 'double precision', 'double precision', 'text']",
             "ARRAY['integer', 'integer', 'integer', 'integer', 'text', 'numeric', 'double precision', 'text']",
+        )
+        .replace(
+            "ARRAY['integer', 'integer', 'integer', 'integer', 'text', 'double precision', 'double precision', 'text', 'integer']",
+            "ARRAY['integer', 'integer', 'integer', 'integer', 'text', 'numeric', 'double precision', 'text', 'integer']",
         )
         .replace("qty_on_hand double precision", "qty_on_hand numeric")
         .replace("unit_cost double precision", "unit_cost numeric")
@@ -122,6 +133,17 @@ def export_catalog_document() -> dict[str, Any]:
     entities: dict[str, Any] = {}
     for entity in SEMANTIC_CATALOG:
         row_schema = entity.row_model.model_json_schema(mode="serialization")
+        attrs_payload = [
+            {
+                "code": a.code,
+                "column_name": a.column_name,
+                "json_type": a.json_type,
+                "role": a.role,
+                "filterable_ops": list(a.filterable_ops),
+                "sensitivity": _resolve_attribute_sensitivity(a, row_schema),
+            }
+            for a in entity.attributes
+        ]
         entity_hash = content_hash_for(
             {
                 "namespace": entity.namespace,
@@ -131,7 +153,7 @@ def export_catalog_document() -> dict[str, Any]:
                 "meta_class_name": entity.meta_class_name,
                 **({"owner_class_name": entity.owner_class_name} if entity.owner_class_name else {}),
                 "row_schema": row_schema,
-                "attributes": [a.__dict__ for a in entity.attributes],
+                "attributes": attrs_payload,
             }
         )
         entities[f"{entity.namespace}.{entity.code}"] = {
@@ -149,16 +171,7 @@ def export_catalog_document() -> dict[str, Any]:
             "catalog_type_name": None,
             "row_type": f"portal.{_row_type_name(entity)}",
             "row_schema": row_schema,
-            "attributes": [
-                {
-                    "code": a.code,
-                    "column_name": a.column_name,
-                    "json_type": a.json_type,
-                    "role": a.role,
-                    "filterable_ops": list(a.filterable_ops),
-                }
-                for a in entity.attributes
-            ],
+            "attributes": attrs_payload,
         }
 
     catalog_entities = {e.code: e for e in SEMANTIC_CATALOG}
@@ -204,8 +217,15 @@ def export_catalog_document() -> dict[str, Any]:
             "base_namespace": req.base_namespace,
         }
 
+    resolved_relations = resolve_catalog_relations(entities, SEMANTIC_RELATIONS)
+    relations: dict[str, Any] = {
+        f"{rel.source_entity}.{rel.code}": relation_payload(rel)
+        for rel in resolved_relations
+    }
+
     return {
         "entities": entities,
+        "relations": relations,
         "requests": requests,
         "row_types_sql": export_omics_row_types_sql(),
     }

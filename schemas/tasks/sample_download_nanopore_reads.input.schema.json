@@ -221,6 +221,7 @@
               "account_key": "#/$defs/AzureAccountKeyCredentials",
               "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
               "connection_string": "#/$defs/AzureConnectionStringCredentials",
+              "credential_ref": "#/$defs/CredentialRefCredentials",
               "default_credential": "#/$defs/AzureDefaultCredentialCredentials",
               "encrypted_file": "#/$defs/EncryptedFileCredentials"
             },
@@ -235,6 +236,9 @@
             },
             {
               "$ref": "#/$defs/AzureDefaultCredentialCredentials"
+            },
+            {
+              "$ref": "#/$defs/CredentialRefCredentials"
             },
             {
               "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -363,6 +367,104 @@
         "secretName"
       ],
       "title": "AzureKeyVaultCredentials",
+      "type": "object"
+    },
+    "CredentialRefCredentials": {
+      "additionalProperties": false,
+      "description": "Platform-brokered short-lived storage grant reference (HIPAA S3 / GoliathApp G2).\n\nCarries no long-lived keys. Workers request a short-lived, task-scoped grant\nthrough ``POST /v1/workers/storage/credentials`` for the task's UUID keys only.",
+      "properties": {
+        "allowedObjectKeys": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional closed allow-list of task UUID object keys.",
+          "title": "Allowedobjectkeys"
+        },
+        "auditRequired": {
+          "default": true,
+          "description": "Report every transfer to POST /v1/workers/storage/audit.",
+          "title": "Auditrequired",
+          "type": "boolean"
+        },
+        "authMode": {
+          "const": "credential_ref",
+          "default": "credential_ref",
+          "title": "Authmode",
+          "type": "string"
+        },
+        "contentHash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contenthash"
+        },
+        "credentialName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Credentialname"
+        },
+        "credentialVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Credentialversion"
+        },
+        "storageEndpointName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "GoliathApp cfg.storage_endpoint name bound to the leased task.",
+          "title": "Storageendpointname"
+        },
+        "storageLocationRef": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "omics/StorageLocation location_code (HIPAA S1).",
+          "title": "Storagelocationref"
+        }
+      },
+      "title": "CredentialRefCredentials",
       "type": "object"
     },
     "EncryptedFileCredentials": {
@@ -651,6 +753,7 @@
           "discriminator": {
             "mapping": {
               "azure_key_vault": "#/$defs/AzureKeyVaultCredentials",
+              "credential_ref": "#/$defs/CredentialRefCredentials",
               "encrypted_file": "#/$defs/EncryptedFileCredentials",
               "explicit_keys": "#/$defs/S3ExplicitKeysCredentials",
               "instance_profile": "#/$defs/S3InstanceProfileCredentials"
@@ -663,6 +766,9 @@
             },
             {
               "$ref": "#/$defs/S3InstanceProfileCredentials"
+            },
+            {
+              "$ref": "#/$defs/CredentialRefCredentials"
             },
             {
               "$ref": "#/$defs/AzureKeyVaultCredentials"
@@ -889,6 +995,7 @@
       "type": "string"
     },
     "sampleId": {
+      "maxLength": 64,
       "title": "Sampleid",
       "type": "string"
     },

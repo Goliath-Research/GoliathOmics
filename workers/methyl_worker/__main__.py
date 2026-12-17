@@ -11,6 +11,11 @@ import sys
 from pathlib import Path
 from typing import Any, Optional
 
+from methyl_domain.egress_policy import (
+    OnPremConfigurationError,
+    validate_on_prem_worker_startup,
+)
+
 from .capabilities import (
     OMNIBUS_WILDCARD,
     assert_node_can_serve_capability,
@@ -154,6 +159,12 @@ def _add_poll_args(parser: argparse.ArgumentParser) -> None:
 
 
 def _run_poll_cli(args: argparse.Namespace) -> int:
+    try:
+        validate_on_prem_worker_startup(os.environ, api_base=args.api_base)
+    except OnPremConfigurationError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
     if args.worker_id <= 0 or not args.worker_token:
         print(
             "Set --worker-id and --worker-token (or WORKER_ID / WORKER_TOKEN env vars)",
@@ -199,6 +210,12 @@ def _run_poll_cli(args: argparse.Namespace) -> int:
 
 
 def _run_enroll_cli(args: argparse.Namespace) -> int:
+    try:
+        validate_on_prem_worker_startup(os.environ, api_base=args.api_base)
+    except OnPremConfigurationError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
     if not args.cluster_key or not args.external_worker_key:
         print("Set --cluster and --key (or CLUSTER_KEY / WORKER_KEY)", file=sys.stderr)
         return 2

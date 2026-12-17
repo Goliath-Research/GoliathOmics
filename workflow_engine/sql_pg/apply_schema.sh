@@ -20,6 +20,7 @@ source "$REPO_ROOT/scripts/domain_schema_order.sh"
 
 # Listed explicitly so scripts/bundle_omics_sql.py can parse apply order (must match
 # DOMAIN_SCHEMA_LEGACY_NAMES in domain_schema_order.sh).
+# shellcheck disable=SC2034
 SCRIPTS=(
   portal_clinical_schema.sql
   portal_sample_extras_schema.sql
@@ -43,6 +44,23 @@ SCRIPTS=(
   omics_clinical_record_history.sql
   omics_utc_timestamps.sql
   omics_run_alignment_objects.sql
+  omics_field_sensitivity_and_audit.sql
+  omics_identifier_code_policy.sql
+  omics_consent_and_dua.sql
+  omics_results_intake.sql
+  omics_file_kinds_and_deid.sql
+  omics_egress_policy.sql
+  omics_history_cleanup.sql
+  omics_remote_admin_session.sql
+  omics_storage_inventory_and_integrity.sql
+  omics_storage_monitoring_and_retention.sql
+  omics_erasure_and_restricted_fields.sql
+  omics_semantic_ui_phase4.sql
+  omics_semantic_meta_key.sql
+  omics_restricted_source_columns.sql
+  omics_sample_code_and_restricted_fields.sql
+  omics_storage_endpoint_hardening.sql
+  omics_stored_object_reencryption.sql
 )
 
 exec bash "$REPO_ROOT/scripts/apply_domain_schema.sh"

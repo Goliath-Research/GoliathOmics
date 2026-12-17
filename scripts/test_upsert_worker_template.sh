@@ -47,6 +47,20 @@ assert body["startSsh"] is False
 assert body["env"]["WORKER_API_BASE"] == "https://gateway.goliathresearch.com/v1"
 assert "GOLIATH_GATEWAY_CA_PEM" not in body["env"]
 assert "NGC_API_KEY" in body["env"]
+assert body["env"]["GOLIATH_SHARED_STORAGE_LOCATION_REF"] == "goliath-b2-new-data"
+assert body["env"]["GOLIATH_LONGTERM_STORAGE_LOCATION_REF"] == "goliath-qnap-longterm"
+for forbidden in (
+    "B2_ACCESS_KEY_ID",
+    "B2_SECRET_ACCESS_KEY",
+    "LONGTERM_ACCESS_KEY_ID",
+    "LONGTERM_SECRET_ACCESS_KEY",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "GH_TOKEN",
+    "GITHUB_TOKEN",
+    "CURSOR_API_KEY",
+):
+    assert forbidden not in body["env"], f"HIPAA S3 forbids {forbidden} in worker template env"
 blob = json.dumps(body)
 assert "45.76" not in blob
 assert "rest.runpod.io" not in blob

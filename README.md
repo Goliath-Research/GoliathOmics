@@ -34,9 +34,13 @@ Choose the path that matches your role:
 *Understand how the system is deployed, scaled, and maintained.*
 
 - **Open the live operator host:** <https://omics.goliathresearch.com> (live application hosts are listed at <https://www.goliathresearch.com/apps/>)
+- **Use the semantic entity UI, views, and dashboards:** [Operator guide: semantic entity pages, views, and dashboards](docs/operator-guide-semantic-ui.md)
 - **Deploy releases and enroll workers:** [Release, deploy, and worker enrollment](docs/operators/release.md) (current release: **2026.10.27**)
 - **Review deployment profiles and distributed execution:** [Deploy targets](docs/deploy-targets.md) and [Deployment & distributed workflow](docs/usage/14-deployment-and-distributed-workflow.md)
 - **Inspect system architecture and component boundaries:** [Dependency direction](docs/architecture/dependencies.md) and [Full documentation index](docs/README.md)
+- **Review security & HIPAA safeguards:** [Security & HIPAA overview](docs/security/index.md), [HIPAA implementation status](docs/security/hipaa-status.md), and the [Production rollout guide](docs/security/production-rollout-guide.md)
+
+> **Security notice:** GoliathOmics and GoliathApp are **built with HIPAA-aligned safeguards** (field-level AES-256-GCM envelope encryption, client-side `GLTHENC1` raw-read encryption with lease-bound keys, read auditing on clinical Meta classes, and fail-closed production key-provider checks). This statement describes technical architecture only and **is not a HIPAA compliance claim or certification**. Full HIPAA compliance requires completing the gated rollout steps in the [Production rollout guide](docs/security/production-rollout-guide.md) plus organizational and legal controls: written risk analysis, policies/procedures and officer designations, workforce training, and executed vendor/partner BAAs, DUAs, and Expert Determinations.
 
 ---
 

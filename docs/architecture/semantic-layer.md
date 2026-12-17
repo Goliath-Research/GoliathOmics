@@ -227,15 +227,53 @@ After GoliathApp and Omics SQL apply, **`scripts/apply_gateway_db_roles.sh`** se
 
 Workers **do not** receive database connection strings; they talk to the gateway over HTTPS only.
 
+## Semantic UI Phase 4: Child-App Adoption (GoliathApp `9db13b3e`)
+
+GoliathOmics adopts GoliathApp Semantic UI Phases 1–3 and the generic entity UI resilience fixes (`9db13b3e96e980c810f1a99ef91fc7a3d6559f81`) purely through PostgreSQL metadata, Python specs, and generated Exograph files — with zero omics-specific code in GoliathApp:
+
+1. **Entities, attributes & HIPAA G1 sensitivity (`src/goliath_omics/semantic/catalog.py`):**
+   Registers all 12 `omics.*` entities — including `omics.study`, `omics.lab_batch`, `omics.sequencing_run`, and `omics.alignment_result` — along with list and typed write requests (`omics.study.list`, `omics.study.request_start`, `omics.lab_batch.list`, `omics.sequencing_run.list`, `omics.alignment_result.list`). All 13 `*ListParams` models declare `limit: Optional[int]` (`1..500`) alongside GoliathApp's reserved `limit` validation. PHI/identifier attributes carry explicit `sensitivity`: `omics.patient.external_id` and `omics.patient.year_born` are `'restricted'` (HIPAA O10/O11 G1); `patient.{name,sex,race,ethnicity}`, `sample.{sample_name,age,bmi,stage}`, `sequencing_run.sample_name`, and `alignment_result.sample_name` are `'sensitive'` (O24); `alignment_result.{bam_path,output_dir,qc_metrics_path}` are `'internal'`.
+2. **Legacy-keyed Meta object key convention (`meta_object_id`, `role = 'meta_key'`):**
+   `database/schema/35_omics_semantic_meta_key.sql` and `src/goliath_omics/semantic/catalog.py` expose `meta_object_id` (`"MetaObjectID"`, `NULL` when unmapped) from `omics_clinical.fn_semantic_{customer,disease,patient,sample,lab_batch,institution}_list` and register `meta_object_id` in `portal.semantic_attribute` with `role = 'meta_key'`. GoliathApp's `/app/entities/omics/*` UI and `PATCH` handler resolve the real `"Meta"."Objs"."ID"` from `meta_object_id` before calling `portal.sp_session_meta_obj_update`. Legacy rows whose `meta_object_id` is `NULL` remain read-only in the UI until they are mirrored into scoped Meta objects — either via `./scripts/omics_meta_backfill.sh <entity> --enable-dual-write` or by creating/entering records through the UI. Direct Meta-backed entities (`study`, `sequencing_run`, `alignment_result`) already return `v."ID"` as their key.
+3. **Relation graph (`Meta.MetaLinks` + `portal.semantic_relation`) & Meta-ID relation convention:**
+   `database/schema/34_omics_semantic_ui_phase4.sql` and `goliath-omics-seed-semantic` seed bidirectional `MetaLinks` and `portal.semantic_relation` rows across `Customer -> Study -> Patient/Sample -> LabBatch -> SequencingRun -> AlignmentResult` (plus `Institution`, `Disease`, and `Lab`) with cardinality, hierarchy, join attributes, navigation roles, and allowed workflow transitions.
+   - **Meta-ID relation attributes and filters:** Every relation attribute and filter parameter exposed by `omics.*.list` whose target entity is Meta-backed carries and filters by the target record's **Meta object ID (`"Meta"."Objs"."ID"`)** rather than legacy/internal keys — resolved via `omics_clinical.study_meta_link` (`study_id`), `omics_clinical.wf_meta_object_link` (`sequencing_run_id`), and `portal.*."MetaObjectID"` (`sample_id`, `lab_batch_id`, `customer_id`, `patient_id`, `disease_id`, `parent_id`, `institution_id`) using the `omics_clinical.fn_resolve_*_meta_id` helpers. Unresolvable or unmirrored relations return `NULL` rather than falling back to legacy/internal IDs. `portal.semantic_relation` join attributes (`source_attribute_code` / `target_attribute_code`) match these Meta IDs (`study_id`, `sequencing_run_id`, and `meta_object_id` on legacy-keyed entities), while non-Meta targets (`omics.lab.lab_id`, `core.organization.organization_id`) keep their native keys.
+4. **Dynamic `/app/entities` navigation & typed actions (`portal.semantic_nav_binding`, `portal.semantic_action_binding`):**
+   `database/schema/16_omics_portal_host_nav.sql` replaces the legacy hand-written `/app/omics/*` nav with dynamic `/app/entities/omics/<entity_code>` nodes bound in `portal.semantic_nav_binding`. `34_omics_semantic_ui_phase4.sql` registers `study.request_start` as a typed `wf.workflow_action` + `omics/Study.request_study_start` Meta method + `portal.semantic_action_binding` wrapping `portal.sp_request_study_start` with zero raw JSON inputs.
+5. **Auto-generated branching guided workflows & SSE entity dashboards:**
+   `portal.sp_session_generate_guided_workflow` / `sp_session_start_guided_workflow` synthesize a branching guided flow (`IF`/`SWITCH`/`FOREACH`/`WAIT_EVENT`) directly from `omics.study` relations and `study.request_start` while stripping all G1 `'restricted'` fields. `34_omics_semantic_ui_phase4.sql` binds four `platform/EntityDashboardTemplate` objects (`omics_study_operations`, `omics_lab_batch_operations`, `omics_sequencing_run_operations`, `omics_alignment_result_operations`) with `RefreshMode = 'sse'` for real-time run/analysis monitoring.
+6. **Seeded operator saved views & dashboards (`platform/OperatorView`, `platform/Dashboard`):**
+   `goliath_omics.seed.views_dashboards` (invoked automatically by `python3 -m goliath_omics.seed.semantic_catalog`, or standalone via `python3 -m goliath_omics.seed.views_dashboards` / `goliath-omics-seed-views`) idempotently populates seven scope-visible omics saved views over existing declared `omics.*.list` requests (**Studies**, **Runs per study**, **Sequencing runs by study**, **Alignment results by run**, **Samples**, **Lab batches**, **Customers**) and the **Omics operations** 4-panel dashboard (**Studies by state**, **Runs per study**, **Recent sequencing runs**, **Recent alignment results by engine**) in `portal.operator_view`, `portal.operator_dashboard`, and `portal.operator_dashboard_widget`, syncing their backing `platform/OperatorView` and `platform/Dashboard` Meta objects via `portal.fn_operator_view_sync_meta` and `portal.fn_operator_dashboard_sync_meta`. All views omit `'sensitive'`, `'restricted'`, and `'internal'` attributes (such as `sample_name` and alignment storage paths), use only declared filter parameters with bounded `limit` (`1..500`), and seed only for existing active organization scopes in `"RBAC"."Scopes"` without inventing tenants or users.
+7. **Merged Exograph façade (`exo/`):**
+   `exo/src/index.exo` and `exo/src/semantic.ts` are generated from the merged GoliathApp + GoliathOmics catalogs and checked for drift in CI:
+
+```bash
+goliath-omics-semantic-export \
+  --catalog schemas/semantic/catalog.json \
+  -o database/schema/09_portal_semantic_row_types.sql
+
+goliath-exograph-gen \
+  --catalog /path/to/GoliathApp/schemas/semantic/catalog.json \
+  --catalog schemas/semantic/catalog.json \
+  --out exo
+
+goliath-exograph-gen \
+  --catalog /path/to/GoliathApp/schemas/semantic/catalog.json \
+  --catalog schemas/semantic/catalog.json \
+  --out exo --check
+```
+
 ## Operator checklist
 
 ### New environment
 
 1. Apply GoliathApp SQL from the release bundle (`apply_goliathapp_schema.sh`).
-2. Apply Omics domain SQL (`apply_omics_schema.sh`).
-3. Set `GOLIATH_GATEWAY_DB_PASSWORD` / `GOLIATH_PORTAL_DB_PASSWORD` and run `apply_gateway_db_roles.sh` (or full `deploy_target.sh --component schema`).
-4. Run catalog sync (deploy) or manually: `seed_action_catalog.py --use-db`, then `deploy_workflow_definitions.sh`, then cfg sync if needed.
-5. Enroll workers; poll path opens gateway sessions automatically.
+2. Run GoliathApp `seed_platform_nav_tree.sql` (for shared platform host deployments).
+3. Apply Omics domain SQL (`apply_omics_schema.sh` or `scripts/apply_domain_schema.sh`, files `01_*`–`35_*`).
+4. Set `GOLIATH_GATEWAY_DB_PASSWORD` / `GOLIATH_PORTAL_DB_PASSWORD` and run `apply_gateway_db_roles.sh` (or full `deploy_target.sh --component schema`).
+5. Run catalog sync (deploy) or manually: `seed_action_catalog.py --use-db`, then `deploy_workflow_definitions.sh`, then cfg sync if needed.
+6. Populate Semantic UI metadata (no patient/customer rows): `goliath-omics-seed-meta-classes`, `goliath-omics-seed-semantic` (registers entities, sensitivity, relations, requests, nav & action bindings, plus scope-visible omics saved views and the **Omics operations** dashboard for existing active organization scopes), and `goliath-omics-seed-meta-action-methods`.
+7. Enroll workers; poll path opens gateway sessions automatically.
 
 ### Legacy database first P1b upgrade
 

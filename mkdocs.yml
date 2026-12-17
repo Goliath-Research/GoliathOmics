@@ -23,11 +23,13 @@ nav:
       - Database population (PostgreSQL): architecture/database-population.md
       - Sample preparation tooling: architecture/sample-prep-tooling.md
   - Operators:
+      - Semantic UI operator guide: operator-guide-semantic-ui.md
       - Start a SamplePrep instance: operators/start-sample-prep.md
       - Release, deploy, and enrollment: operators/release.md
       - Process packs: operators/process-packs.md
       - Lab inventory: operators/lab-inventory.md
       - Copy legacy SamplePrep runs: operators/legacy-run-migration.md
+      - Re-encrypt legacy plaintext FASTQs: operators/reencrypt-legacy-storage-objects.md
       - Import public ENA/SRA samples: operators/ena-public-samples.md
   - Usage:
       - Index: usage/index.md
@@ -50,9 +52,11 @@ nav:
       - Rollouts: rollouts.md
   - Security and HIPAA:
       - Overview: security/index.md
+      - Production rollout guide: security/production-rollout-guide.md
       - GoliathApp inheritance: security/goliathapp-inheritance.md
       - HIPAA implementation status: security/hipaa-status.md
       - HIPAA compliance plan: security/hipaa-compliance-plan.md
+      - Clinical minimum-necessary review (O10): security/clinical-minimum-necessary.md
       - Risk analysis & management (Draft): security/program/risk-analysis-and-management.md
       - HIPAA policies & procedures (Draft): security/program/hipaa-policies-and-procedures.md
       - Workforce training & attestation (Draft): security/program/workforce-training-and-attestation.md

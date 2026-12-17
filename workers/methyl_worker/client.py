@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import ssl
+import threading
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -14,6 +15,12 @@ from typing import Any, Dict, Optional
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from methyl_domain.coded_ids import validate_patient_code, validate_storage_object_key
+from methyl_domain.egress_policy import (
+    EgressPolicy,
+    to_code_relative_path,
+    validate_on_prem_worker_startup,
+)
 from methyl_domain.platform_storage import validate_tls_endpoint_url
 
 from .platform_env import resolve_api_base, resolve_arc_env_path
@@ -168,6 +175,34 @@ def _parse_expires_at_utc(raw: Any) -> Optional[datetime]:
     return parsed.astimezone(timezone.utc)
 
 
+def _infer_message_kind_for_path(path: str) -> str:
+    if path == "/workers/tasks/request":
+        return "claim"
+    if path.startswith("/workers/tasks/") and path.endswith("/submit"):
+        return "result"
+    if path.startswith("/workers/tasks/") and path.endswith("/fail"):
+        return "fail_task"
+    if path.startswith("/workers/tasks/") and path.endswith("/heartbeat"):
+        return "heartbeat"
+    if path in {"/workers/enroll", "/workers/session", "/workers/wakes/wait"}:
+        return "enrollment"
+    if path == "/workers/storage/audit":
+        return "storage_audit"
+    if path == "/workers/storage/credentials":
+        return "storage_credentials"
+    if path in {"/workers/storage/data-keys/issue", "/workers/storage/data-keys/release"}:
+        return "storage_data_key"
+    if path == "/workflows/instances":
+        return "workflow_create"
+    if path == "/workers/rollouts/report":
+        return "rollout_report"
+    if path == "/workers/deploy/report":
+        return "deploy_report"
+    if path == "/workers/logs/ship":
+        return "log_shipping"
+    return "unknown"
+
+
 class WorkflowRestClient:
     """REST-only workflow worker client; no direct database access."""
 
@@ -177,6 +212,7 @@ class WorkflowRestClient:
         *,
         timeout_seconds: float = 120.0,
         arc_resource_id: Optional[str] = None,
+        egress_policy: Optional[EgressPolicy] = None,
     ) -> None:
         resolved = resolve_api_base() if base_url is None else validate_tls_endpoint_url(
             base_url, label="gateway API base"
@@ -184,11 +220,34 @@ class WorkflowRestClient:
         self.base_url = resolved
         self.timeout_seconds = timeout_seconds
         self.arc_resource_id = arc_resource_id if arc_resource_id is not None else _load_arc_resource_id()
+        resolved_policy = egress_policy if egress_policy is not None else EgressPolicy.from_env()
+        validate_on_prem_worker_startup(
+            os.environ,
+            api_base=self.base_url,
+            egress_policy=resolved_policy,
+        )
+        self.egress_policy = resolved_policy
+        self._egress_local = threading.local()
         self._worker_id: Optional[int] = None
         self._identity_token: Optional[str] = None
         self._session_token: Optional[str] = None
         self._session_expires_at: Optional[datetime] = None
         self._session_opened_monotonic: Optional[float] = None
+
+    def _post_checked_json(
+        self,
+        message_kind: str,
+        path: str,
+        payload: Dict[str, Any],
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        """Run O9 ``EgressPolicy.check`` before every outbound POST call."""
+        self.egress_policy.check(message_kind, payload)
+        self._egress_local.already_checked = True
+        try:
+            return self._post_json(path, payload, **kwargs)
+        finally:
+            self._egress_local.already_checked = False
 
     def _default_headers(self) -> Dict[str, str]:
         headers: Dict[str, str] = {}
@@ -209,6 +268,8 @@ class WorkflowRestClient:
         extra_headers: Optional[Dict[str, str]] = None,
         include_authorization: bool = True,
     ) -> Dict[str, Any]:
+        if method.upper() == "POST" and payload is not None and not getattr(self._egress_local, "already_checked", False):
+            self.egress_policy.check(_infer_message_kind_for_path(path), payload)
         url = f"{self.base_url}{path}"
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
         headers = self._default_headers()
@@ -260,7 +321,8 @@ class WorkflowRestClient:
         # Drop it on this request only; clearing the shared token races the
         # heartbeat thread with submit/fail.
         headers = {WORKER_IDENTITY_HEADER: identity_token}
-        body = self._post_json(
+        body = self._post_checked_json(
+            "enrollment",
             "/workers/session",
             {},
             extra_headers=headers,
@@ -298,7 +360,7 @@ class WorkflowRestClient:
         rid = arc_resource_id if arc_resource_id is not None else self.arc_resource_id
         if rid:
             payload["arc_resource_id"] = rid
-        body = self._post_json("/workers/enroll", payload)
+        body = self._post_checked_json("enrollment", "/workers/enroll", payload)
         self._worker_id = int(body["worker_id"])
         identity = str(body.get("worker_token") or "")
         self._identity_token = identity
@@ -341,7 +403,7 @@ class WorkflowRestClient:
         if capability:
             payload["capability"] = capability
 
-        body = self._post_json("/workers/tasks/request", payload)
+        body = self._post_checked_json("claim", "/workers/tasks/request", payload)
         control = _control_from_body(body)
         if not body.get("has_task") or body.get("node_execution_id") in (None, ""):
             return TaskPollResult(claim=None, control=control)
@@ -378,7 +440,7 @@ class WorkflowRestClient:
         if output_json is not None:
             payload["output_json"] = output_json
 
-        body = self._post_json(f"/workers/tasks/{node_execution_id}/submit", payload)
+        body = self._post_checked_json("result", f"/workers/tasks/{node_execution_id}/submit", payload)
         return SubmitAck(
             accepted=bool(body.get("accepted", True)),
             instance_status=str(body.get("instance_status") or ""),
@@ -403,7 +465,7 @@ class WorkflowRestClient:
         program_id = os.environ.get("WORKER_WAKE_PROGRAM_ID", "").strip()
         if program_id:
             payload["program_id"] = program_id
-        body = self._post_json("/workers/wakes/wait", payload)
+        body = self._post_checked_json("enrollment", "/workers/wakes/wait", payload)
         return isinstance(body.get("wake"), dict)
 
     def heartbeat(
@@ -415,7 +477,8 @@ class WorkflowRestClient:
         extend_seconds: Optional[int] = None,
     ) -> HeartbeatAck:
         self._ensure_worker_session(identity_token)
-        body = self._post_json(
+        body = self._post_checked_json(
+            "heartbeat",
             f"/workers/tasks/{node_execution_id}/heartbeat",
             {
                 "worker_id": worker_id,
@@ -443,7 +506,7 @@ class WorkflowRestClient:
         }
         if error_message:
             payload["error_message"] = error_message
-        self._post_json(f"/workers/tasks/{node_execution_id}/fail", payload)
+        self._post_checked_json("fail_task", f"/workers/tasks/{node_execution_id}/fail", payload)
 
     def create_workflow_instance(
         self,
@@ -452,7 +515,8 @@ class WorkflowRestClient:
         *,
         start: bool = True,
     ) -> Dict[str, Any]:
-        body = self._post_json(
+        body = self._post_checked_json(
+            "workflow_create",
             "/workflows/instances",
             {
                 "workflow_version_id": workflow_version_id,
@@ -464,6 +528,208 @@ class WorkflowRestClient:
 
     def get_workflow_instance(self, instance_id: int) -> Dict[str, Any]:
         return self._get_json(f"/workflows/instances/{instance_id}")
+
+    def request_storage_credentials(
+        self,
+        *,
+        worker_id: int,
+        identity_token: str,
+        storage_endpoint_name: str,
+        node_execution_id: int,
+    ) -> Dict[str, Any]:
+        """Request a short-lived storage credential grant via GoliathApp G2 (HIPAA S3)."""
+        self._ensure_worker_session(identity_token)
+        payload: Dict[str, Any] = {
+            "worker_id": int(worker_id),
+            "storage_endpoint_name": str(storage_endpoint_name).strip(),
+            "node_execution_id": int(node_execution_id),
+        }
+        return self._post_checked_json(
+            "storage_credentials", "/workers/storage/credentials", payload
+        )
+
+    def issue_storage_data_key(
+        self,
+        *,
+        worker_id: int,
+        identity_token: str,
+        storage_endpoint_name: str,
+        object_key: str,
+        node_execution_id: int,
+        subject_ref: str,
+    ) -> Dict[str, Any]:
+        """Issue a lease-bound storage_object DEK via GoliathApp G3 (HIPAA S4).
+
+        ``subject_ref`` must be a validated patient/subject code (never an identifier).
+        """
+        validated_key = validate_storage_object_key(object_key)
+        validated_subject = validate_patient_code(subject_ref)
+        self._ensure_worker_session(identity_token)
+        payload: Dict[str, Any] = {
+            "worker_id": int(worker_id),
+            "storage_endpoint_name": str(storage_endpoint_name).strip(),
+            "object_key": validated_key,
+            "node_execution_id": int(node_execution_id),
+            "subject_ref": validated_subject,
+        }
+        return self._post_checked_json(
+            "storage_data_key", "/workers/storage/data-keys/issue", payload
+        )
+
+    def release_storage_data_key(
+        self,
+        *,
+        worker_id: int,
+        identity_token: str,
+        data_key_id: str,
+        storage_endpoint_name: str,
+        object_key: str,
+        node_execution_id: int,
+    ) -> Dict[str, Any]:
+        """Release a lease-bound storage_object DEK via GoliathApp G3 (HIPAA S4)."""
+        validated_key = validate_storage_object_key(object_key)
+        self._ensure_worker_session(identity_token)
+        payload: Dict[str, Any] = {
+            "worker_id": int(worker_id),
+            "data_key_id": str(data_key_id).strip(),
+            "storage_endpoint_name": str(storage_endpoint_name).strip(),
+            "object_key": validated_key,
+            "node_execution_id": int(node_execution_id),
+        }
+        return self._post_checked_json(
+            "storage_data_key", "/workers/storage/data-keys/release", payload
+        )
+
+    def report_storage_access_audit(
+        self,
+        *,
+        worker_id: int,
+        identity_token: str,
+        bucket_or_container: str,
+        object_key: str,
+        operation: str,
+        provider: str,
+        bytes_transferred: Optional[int] = None,
+        node_execution_id: Optional[int] = None,
+        storage_endpoint_name: Optional[str] = None,
+        correlation_id: Optional[str] = None,
+        content_sha256: Optional[str] = None,
+        object_version_id: Optional[str] = None,
+        outcome: Optional[str] = None,
+        error_code: Optional[str] = None,
+        workflow_instance_id: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Report a storage access event to ``POST /v1/workers/storage/audit`` (Guardrail 9, O5, S3).
+
+        Refuses any ``object_key`` that does not conform to ``<study code>/<UUID v4>.<kind>``
+        so an identifier can never become permanent in ``portal.storage_access_audit``.
+        """
+        validated_key = validate_storage_object_key(object_key)
+        self._ensure_worker_session(identity_token)
+        payload: Dict[str, Any] = {
+            "worker_id": worker_id,
+            "provider": provider,
+            "bucket_or_container": bucket_or_container,
+            "object_key": validated_key,
+            "operation": operation,
+            "occurred_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        }
+        if storage_endpoint_name is not None:
+            payload["storage_endpoint_name"] = str(storage_endpoint_name)
+        if bytes_transferred is not None:
+            payload["bytes_transferred"] = int(bytes_transferred)
+        if node_execution_id is not None:
+            payload["node_execution_id"] = int(node_execution_id)
+        if workflow_instance_id is not None:
+            payload["workflow_instance_id"] = int(workflow_instance_id)
+        if correlation_id is not None:
+            payload["correlation_id"] = str(correlation_id)
+        if content_sha256 is not None:
+            payload["content_sha256"] = str(content_sha256).lower()
+        if object_version_id is not None:
+            payload["object_version_id"] = str(object_version_id)
+        if outcome is not None:
+            payload["outcome"] = str(outcome)
+        if error_code is not None:
+            payload["error_code"] = str(error_code)
+        return self._post_checked_json("storage_audit", "/workers/storage/audit", payload)
+
+    def report_rollout(
+        self,
+        *,
+        worker_id: int,
+        identity_token: str,
+        rollout_id: str,
+        release_tag: str,
+        status: str,
+        code_path: str | Path,
+        metrics: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Report rollout progress using code-relative paths only (O9)."""
+        self._ensure_worker_session(identity_token)
+        rel_path = to_code_relative_path(code_path) if isinstance(code_path, Path) else code_path
+        payload: Dict[str, Any] = {
+            "worker_id": worker_id,
+            "rollout_id": rollout_id,
+            "release_tag": release_tag,
+            "status": status,
+            "code_path": rel_path,
+            "recorded_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        }
+        if metrics is not None:
+            payload["metrics"] = metrics
+        return self._post_checked_json("rollout_report", "/workers/rollouts/report", payload)
+
+    def report_deploy(
+        self,
+        *,
+        worker_id: int,
+        identity_token: str,
+        deploy_id: str,
+        release_tag: str,
+        environment: str,
+        status: str,
+        code_path: str | Path,
+    ) -> Dict[str, Any]:
+        """Report deploy outcome using code-relative paths only (O9)."""
+        self._ensure_worker_session(identity_token)
+        rel_path = to_code_relative_path(code_path) if isinstance(code_path, Path) else code_path
+        payload: Dict[str, Any] = {
+            "worker_id": worker_id,
+            "deploy_id": deploy_id,
+            "release_tag": release_tag,
+            "environment": environment,
+            "status": status,
+            "code_path": rel_path,
+            "recorded_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        }
+        return self._post_checked_json("deploy_report", "/workers/deploy/report", payload)
+
+    def ship_log(
+        self,
+        *,
+        worker_id: int,
+        identity_token: str,
+        component: str,
+        level: str,
+        event_code: str,
+        code_path: str | Path,
+        fields: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Ship a structured worker log event using code-relative paths only (O9)."""
+        self._ensure_worker_session(identity_token)
+        rel_path = to_code_relative_path(code_path) if isinstance(code_path, Path) else code_path
+        payload: Dict[str, Any] = {
+            "worker_id": worker_id,
+            "component": component,
+            "level": level,
+            "event_code": event_code,
+            "code_path": rel_path,
+            "recorded_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        }
+        if fields is not None:
+            payload["fields"] = fields
+        return self._post_checked_json("log_shipping", "/workers/logs/ship", payload)
 
     def list_actions(self) -> list[Dict[str, Any]]:
         body = self._get_json("/actions")

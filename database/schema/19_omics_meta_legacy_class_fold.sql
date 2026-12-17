@@ -209,7 +209,7 @@ AS $$
       WHEN c."ID" IS NULL
         OR e.storage_relation IS DISTINCT FROM format('"Meta".%I', 'V' || coalesce(c."TableName", c."Name"))
         THEN 'external'
-      WHEN a.column_name = 'ID' THEN 'object_id'
+      WHEN a.column_name = 'ID' OR a.role = 'meta_key' THEN 'object_id'
       ELSE 'missing'
     END
   FROM portal.semantic_entity e

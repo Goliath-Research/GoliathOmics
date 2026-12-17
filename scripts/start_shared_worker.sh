@@ -1004,12 +1004,8 @@ write_worker_env() {
   pod_env="$(node_root)/env/worker.env"
   secrets="$(private_dir)/secrets.env"
   dest="$pod_env"
-  local b2_key="${B2_ACCESS_KEY_ID:-}"
-  local b2_secret="${B2_SECRET_ACCESS_KEY:-}"
   local b2_endpoint="${B2_ENDPOINT:-}"
   local b2_bucket="${B2_BUCKET:-}"
-  local long_key="${LONGTERM_ACCESS_KEY_ID:-}"
-  local long_secret="${LONGTERM_SECRET_ACCESS_KEY:-}"
   local long_endpoint="${LONGTERM_ENDPOINT:-}"
   local long_bucket="${LONGTERM_BUCKET:-}"
   local long_host="${LONGTERM_HOST:-}"
@@ -1153,10 +1149,8 @@ write_worker_env() {
   fi
   umask 077
   tmp="$(mktemp "${secrets}.XXXXXX")"
-  append_kv "$tmp" B2_ACCESS_KEY_ID "$b2_key"
-  append_kv "$tmp" B2_SECRET_ACCESS_KEY "$b2_secret"
-  append_kv "$tmp" LONGTERM_ACCESS_KEY_ID "$long_key"
-  append_kv "$tmp" LONGTERM_SECRET_ACCESS_KEY "$long_secret"
+  # HIPAA S3: long-lived storage access keys (B2_*, LONGTERM_*) are never written
+  # to worker secrets.env; workers obtain short-lived grants per transfer via G2.
   if [[ "${GOLIATH_WORKER_NEEDS_DATABASE:-}" == "1" ]]; then
     append_kv "$tmp" POSTGRES_PASSWORD "${NEON_TEST_PASSWORD:-${POSTGRES_PASSWORD:-}}"
   fi
@@ -1432,6 +1426,9 @@ start_supervisor() {
       set +a
     fi
     load_token_env "$token_file"
+    # HIPAA S3: workers must never inherit long-lived storage keys, GH_TOKEN, or CURSOR_API_KEY.
+    unset B2_ACCESS_KEY_ID B2_SECRET_ACCESS_KEY LONGTERM_ACCESS_KEY_ID LONGTERM_SECRET_ACCESS_KEY \
+      AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY GH_TOKEN GITHUB_TOKEN CURSOR_API_KEY
     while true; do
       "$bin" --api-base "$WORKER_API_BASE" 2>&1 \
         | rotating_log "$LOG_DIR/methyl-worker.log" "$GOLIATH_LOG_MAX_BYTES" "$GOLIATH_LOG_KEEP" || true

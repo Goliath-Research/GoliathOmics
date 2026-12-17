@@ -1,0 +1,20 @@
+{
+  "assay_kind": "wgbs",
+  "bisulfite_conversion_rate": 0.994,
+  "cpg_count": 500,
+  "guardrails": {
+    "coverage_ok": true
+  },
+  "mapped_reads": 11400,
+  "mapping_rate": 0.95,
+  "mean_coverage": 28.5,
+  "metrics": {
+    "chh_conversion": 0.992,
+    "lambda_spikein": 0.996
+  },
+  "processed_at_utc": "2026-01-15T12:00:00Z",
+  "qc_passed": true,
+  "schema_version": "1.0",
+  "status": "passed",
+  "total_reads": 12000
+}

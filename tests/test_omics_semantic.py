@@ -17,7 +17,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 COMMITTED_CATALOG = REPO_ROOT / "schemas/semantic/catalog.json"
 
 
-ALLOWED_ATTRIBUTE_ROLES = frozenset({"list", "detail", "filter", "key"})
+ALLOWED_ATTRIBUTE_ROLES = frozenset({"list", "detail", "filter", "key", "meta_key"})
+LEGACY_META_KEY_ENTITIES = frozenset(
+    {"customer", "disease", "patient", "sample", "lab_batch", "institution"}
+)
 
 
 def test_semantic_attribute_roles_are_portal_allowed() -> None:
@@ -26,6 +29,40 @@ def test_semantic_attribute_roles_are_portal_allowed() -> None:
             assert attr.role in ALLOWED_ATTRIBUTE_ROLES, (
                 f"{entity.code}.{attr.code} uses disallowed role {attr.role!r}"
             )
+
+
+def test_legacy_keyed_entities_declare_meta_key_attribute() -> None:
+    by_code = {entity.code: entity for entity in SEMANTIC_CATALOG}
+    for code in sorted(LEGACY_META_KEY_ENTITIES):
+        entity = by_code[code]
+        meta_keys = [a for a in entity.attributes if a.role == "meta_key"]
+        assert len(meta_keys) == 1, f"{code} must declare exactly one meta_key attribute"
+        attr = meta_keys[0]
+        assert attr.code == "meta_object_id"
+        assert attr.column_name == "meta_object_id"
+        assert attr.json_type == "integer"
+        row_props = entity.row_model.model_json_schema(mode="serialization").get("properties", {})
+        assert "meta_object_id" in row_props
+
+
+def test_list_params_models_accept_bounded_limit() -> None:
+    from pydantic import ValidationError
+
+    list_requests = [r for r in SEMANTIC_REQUESTS if r.params_model.__name__.endswith("ListParams")]
+    assert len(list_requests) == 13
+    for req in list_requests:
+        model = req.params_model
+        schema_props = model.model_json_schema(mode="serialization").get("properties", {})
+        assert "limit" in schema_props, f"{model.__name__} missing limit in JSON schema"
+        base_kwargs: dict[str, object] = {}
+        if model.__name__ == "LabReagentListParams":
+            base_kwargs["organization_id"] = 1
+        assert model(**base_kwargs).limit is None  # type: ignore[attr-defined]
+        assert model(**base_kwargs, limit=1).limit == 1  # type: ignore[attr-defined]
+        assert model(**base_kwargs, limit=500).limit == 500  # type: ignore[attr-defined]
+        for bad_limit in (0, -1, 501):
+            with pytest.raises(ValidationError):
+                model(**base_kwargs, limit=bad_limit)
 
 
 def test_core_clinical_entities_bind_omics_meta_classes() -> None:
@@ -58,12 +95,12 @@ def test_requests_reference_known_entities() -> None:
 def test_export_document_matches_committed_catalog() -> None:
     live = export_catalog_document()
     committed_keys = set(live.keys()) - {"row_types_sql"}
-    assert committed_keys == {"entities", "requests"}
+    assert committed_keys == {"entities", "relations", "requests"}
     assert len(live["entities"]) == len(SEMANTIC_CATALOG)
     assert len(live["requests"]) == len(SEMANTIC_REQUESTS)
     assert COMMITTED_CATALOG.is_file()
     committed = json.loads(COMMITTED_CATALOG.read_text(encoding="utf-8"))
-    assert set(committed.keys()) == {"entities", "requests"}
+    assert set(committed.keys()) == {"entities", "relations", "requests"}
 
 
 @pytest.fixture(scope="module")

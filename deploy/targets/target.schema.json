@@ -236,8 +236,40 @@
       "type": "boolean",
       "default": false,
       "description": "When true, target holds real or regulated data. deploy_target.sh refuses gateway.db_login=owner and refuses falling back to database.user."
+    },
+    "deployment_kind": {
+      "type": "string",
+      "enum": [
+        "cloud",
+        "on_prem"
+      ],
+      "default": "cloud",
+      "description": "Deployment profile kind. on_prem enforces HIPAA O16 controls (no RunPod secrets, no keepalive/Jupyter/sshd, partner-managed storage credentials only, HTTPS-only outbound, fixed allowed_source_cidrs, SHA-256 + SBOM release verification, mandatory O9 egress enforce mode)."
+    },
+    "on_prem": {
+      "$ref": "#/definitions/onPremPolicy"
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "deployment_kind": {
+            "const": "on_prem"
+          }
+        },
+        "required": [
+          "deployment_kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "on_prem",
+          "workers"
+        ]
+      }
+    }
+  ],
   "definitions": {
     "secretRef": {
       "type": "string",
@@ -292,7 +324,8 @@
           "type": "string",
           "enum": [
             "runpod",
-            "ssh"
+            "ssh",
+            "on_prem"
           ]
         },
         "ssh": {
@@ -439,8 +472,36 @@
             "runpod",
             "qnap",
             "myqnapcloud",
+            "partner_storage",
             "none"
           ]
+        },
+        "auth_mode": {
+          "type": "string",
+          "enum": [
+            "credential_ref",
+            "secret_ref",
+            "workload_identity",
+            "partner_managed_credentials"
+          ],
+          "description": "How workers authenticate to this store. Goliath-managed stores use credential_ref (GoliathApp G2 short-lived grants); on-prem targets use workload_identity or partner_managed_credentials and never carry Goliath-held secret_ref keys."
+        },
+        "storage_location_ref": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$",
+          "description": "LocationCode of an omics/StorageLocation Meta object (HIPAA S1). Deploy profiles reference omics/StorageLocation objects instead of carrying raw keys."
+        },
+        "storage_endpoint_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "GoliathApp cfg.storage_endpoint name bound to this location for G2 short-lived credential grants (HIPAA S3)."
+        },
+        "credential_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "GoliathApp cfg.credential name held on the gateway; workers never receive long-lived storage keys (HIPAA S1/S3)."
         },
         "bucket": {
           "type": "string"
@@ -474,6 +535,121 @@
         },
         "secret_access_key": {
           "$ref": "#/definitions/secretRef"
+        }
+      }
+    },
+    "onPremPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "HIPAA O16 on-prem worker profile controls for partner-hosted servers.",
+      "required": [
+        "partner_site_code",
+        "allowed_source_cidrs",
+        "egress_policy_mode",
+        "release_host",
+        "verify_release_sha256",
+        "verify_release_sbom",
+        "partner_storage",
+        "inbound_services",
+        "runpod_secrets"
+      ],
+      "properties": {
+        "partner_site_code": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Z0-9][A-Z0-9_-]{1,63}$",
+          "description": "Coded identifier for the partner site."
+        },
+        "allowed_source_cidrs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 7
+          },
+          "description": "Partner fixed egress CIDR(s) bound to wf.cluster.allowed_source_cidrs (GoliathApp IP bind on by default)."
+        },
+        "ip_bind_opt_out": {
+          "type": "boolean",
+          "const": false,
+          "default": false,
+          "description": "IP bind opt-out is forbidden on on-prem profiles."
+        },
+        "egress_policy_mode": {
+          "type": "string",
+          "const": "enforce",
+          "description": "HIPAA O9 egress check mode. Must be enforce and cannot be disabled on on-prem profiles."
+        },
+        "release_host": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$",
+          "description": "HTTPS-only release host allow-listed by the partner."
+        },
+        "verify_release_sha256": {
+          "type": "boolean",
+          "const": true,
+          "description": "Require published SHA-256 verification of release bundles before install."
+        },
+        "verify_release_sbom": {
+          "type": "boolean",
+          "const": true,
+          "description": "Require published CycloneDX SBOM (O3) verification before install."
+        },
+        "partner_storage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "auth_mode",
+            "coded_paths_only"
+          ],
+          "properties": {
+            "auth_mode": {
+              "type": "string",
+              "enum": [
+                "workload_identity",
+                "partner_managed_credentials"
+              ],
+              "description": "Partner-owned credentials or workload identity only; never keys held by Goliath."
+            },
+            "endpoint": {
+              "type": "string",
+              "pattern": "^(https://[^\\s]+|/[^\\s]+)$",
+              "description": "Partner storage HTTPS endpoint or local mount path."
+            },
+            "coded_paths_only": {
+              "type": "boolean",
+              "const": true,
+              "description": "Samples must be read from partner storage under code-named paths only."
+            }
+          }
+        },
+        "inbound_services": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sshd",
+            "jupyter",
+            "keepalive"
+          ],
+          "properties": {
+            "sshd": {
+              "type": "boolean",
+              "const": false
+            },
+            "jupyter": {
+              "type": "boolean",
+              "const": false
+            },
+            "keepalive": {
+              "type": "boolean",
+              "const": false
+            }
+          }
+        },
+        "runpod_secrets": {
+          "type": "boolean",
+          "const": false,
+          "description": "RunPod secrets are prohibited on on-prem targets."
         }
       }
     }

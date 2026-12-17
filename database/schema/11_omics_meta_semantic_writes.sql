@@ -318,6 +318,8 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS omics_clinical.fn_semantic_institution_list(integer, jsonb, integer);
+
 CREATE OR REPLACE FUNCTION omics_clinical.fn_semantic_institution_list(
   p_user_id integer,
   p_params jsonb,
@@ -449,6 +451,8 @@ BEGIN
   RETURN v_row;
 END;
 $$;
+
+DROP FUNCTION IF EXISTS omics_clinical.fn_semantic_patient_list(integer, jsonb, integer);
 
 CREATE OR REPLACE FUNCTION omics_clinical.fn_semantic_patient_list(
   p_user_id integer,
@@ -701,6 +705,8 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS omics_clinical.fn_semantic_disease_list(integer, jsonb, integer);
+
 CREATE OR REPLACE FUNCTION omics_clinical.fn_semantic_disease_list(
   p_user_id integer,
   p_params jsonb,
@@ -746,6 +752,8 @@ BEGIN
   END IF;
 END;
 $$;
+
+DROP FUNCTION IF EXISTS omics_clinical.fn_semantic_customer_list(integer, jsonb, integer);
 
 CREATE OR REPLACE FUNCTION omics_clinical.fn_semantic_customer_list(
   p_user_id integer,

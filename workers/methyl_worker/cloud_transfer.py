@@ -1,17 +1,19 @@
-"""High-performance S3 / Azure Blob transfers with retries and strong skip logic."""
+"""High-performance S3 / Azure Blob transfers with SHA-256 integrity, object lock, and scoped grants."""
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, List, Mapping, Optional, Sequence
 
 from methyl_domain.platform_storage import normalize_s3_endpoint_url, validate_tls_endpoint_url
-from methyl_domain.storage_secrets import resolve_secret_payload
+from methyl_domain.storage_secrets import ScopedStorageGrant, resolve_secret_payload
 from methyl_domain.storage_transfer_config import (
     StorageTransferStepConfig,
     transfer_config_from_mapping,
@@ -20,6 +22,7 @@ from methyl_domain.storage_transfer_config import (
 logger = logging.getLogger(__name__)
 
 _MIB = 1024 * 1024
+ALLOWED_OBJECT_LOCK_MODES = frozenset({"GOVERNANCE", "COMPLIANCE"})
 
 
 @dataclass(frozen=True)
@@ -48,20 +51,27 @@ class TransferSettings:
         )
 
 
-def file_md5_hex(path: Path) -> str:
-    digest = hashlib.md5()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def file_sha256_hex(path: Path) -> str:
+    """Compute lowercase SHA-256 hex digest of ``path`` by streaming 1 MiB chunks (HIPAA S5)."""
     digest = hashlib.sha256()
     with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+        for chunk in iter(lambda: handle.read(_MIB), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def file_sha256_b64(path: Path) -> str:
+    """Compute base64-encoded SHA-256 digest of ``path`` for S3 ChecksumSHA256 headers."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(_MIB), b""):
+            digest.update(chunk)
+    return base64.b64encode(digest.digest()).decode("ascii")
+
+
+def verify_local_file_sha256(path: Path, expected_sha256_hex: str) -> bool:
+    """Return True iff ``path``'s streaming SHA-256 matches ``expected_sha256_hex``."""
+    return file_sha256_hex(path) == str(expected_sha256_hex).strip().lower()
 
 
 def _s3_transfer_config(settings: TransferSettings):
@@ -77,18 +87,28 @@ def _s3_transfer_config(settings: TransferSettings):
     return TransferConfig(**kwargs) if kwargs else TransferConfig()
 
 
-def _botocore_config(settings: TransferSettings):
+def _botocore_config(settings: TransferSettings, *, addressing_style: str | None = None):
     from botocore.config import Config
 
     retries: dict[str, Any] = {"mode": "adaptive"}
     if settings.max_attempts is not None:
         retries["max_attempts"] = settings.max_attempts
-    return Config(retries=retries)
+    kwargs: dict[str, Any] = {"retries": retries}
+    if addressing_style is not None:
+        style = str(addressing_style).strip().lower()
+        if style not in ("path", "virtual", "auto"):
+            raise ValueError(f"Unsupported S3 addressing_style: {addressing_style!r}")
+        kwargs["s3"] = {"addressing_style": style}
+    return Config(**kwargs)
 
 
 def _resolve_storage_verify(ca_bundle: str | Path | None = None) -> bool | str:
     """Return boto3/Azure TLS verification setting (never False)."""
-    raw = str(ca_bundle).strip() if ca_bundle is not None else os.environ.get("GOLIATH_STORAGE_CA_BUNDLE", "").strip()
+    raw = (
+        str(ca_bundle).strip()
+        if ca_bundle is not None
+        else os.environ.get("GOLIATH_STORAGE_CA_BUNDLE", "").strip()
+    )
     if not raw:
         return True
     path = Path(raw)
@@ -121,6 +141,11 @@ def build_s3_client(
     endpoint_url: str | None = None,
     settings: TransferSettings | None = None,
     ca_bundle: str | Path | None = None,
+    addressing_style: str | None = None,
+    grant: Optional[ScopedStorageGrant] = None,
+    grant_broker: Optional[Callable[[str, Optional[str]], ScopedStorageGrant]] = None,
+    object_key: Optional[str] = None,
+    now: Optional[datetime] = None,
 ):
     try:
         import boto3
@@ -130,9 +155,23 @@ def build_s3_client(
         ) from exc
 
     settings = settings or TransferSettings()
-    resolved = resolve_secret_payload(dict(credentials))
+    resolved = resolve_secret_payload(
+        dict(credentials),
+        grant=grant,
+        grant_broker=grant_broker,
+        object_key=object_key,
+        now=now,
+    )
     verify = _resolve_storage_verify(ca_bundle)
-    client_kwargs: dict[str, Any] = {"config": _botocore_config(settings), "verify": verify}
+    eff_style = addressing_style
+    if eff_style is None and endpoint_url:
+        ep_lower = str(endpoint_url).lower()
+        if "qnap" in ep_lower or "myqnapcloud" in ep_lower:
+            eff_style = "path"
+    client_kwargs: dict[str, Any] = {
+        "config": _botocore_config(settings, addressing_style=eff_style),
+        "verify": verify,
+    }
     if endpoint_url:
         client_kwargs["endpoint_url"] = normalize_s3_endpoint_url(endpoint_url)
     if region:
@@ -163,6 +202,10 @@ def build_azure_blob_service(
     credentials: Mapping[str, Any],
     settings: TransferSettings | None = None,
     ca_bundle: str | Path | None = None,
+    grant: Optional[ScopedStorageGrant] = None,
+    grant_broker: Optional[Callable[[str, Optional[str]], ScopedStorageGrant]] = None,
+    object_key: Optional[str] = None,
+    now: Optional[datetime] = None,
 ):
     try:
         from azure.identity import DefaultAzureCredential
@@ -173,7 +216,13 @@ def build_azure_blob_service(
         ) from exc
 
     settings = settings or TransferSettings()
-    resolved = resolve_secret_payload(dict(credentials))
+    resolved = resolve_secret_payload(
+        dict(credentials),
+        grant=grant,
+        grant_broker=grant_broker,
+        object_key=object_key,
+        now=now,
+    )
     verify = _resolve_storage_verify(ca_bundle)
     auth = str(resolved.get("authMode") or "")
 
@@ -191,6 +240,14 @@ def build_azure_blob_service(
             f"https://{account}.blob.core.windows.net", label="Azure Blob endpoint"
         )
         return BlobServiceClient(account_url, credential=key, connection_verify=verify)
+    if auth == "sas_token":
+        sas = resolved.get("sasToken")
+        if hasattr(sas, "get_secret_value"):
+            sas = sas.get_secret_value()
+        account_url = validate_tls_endpoint_url(
+            f"https://{account}.blob.core.windows.net", label="Azure Blob endpoint"
+        )
+        return BlobServiceClient(account_url, credential=str(sas), connection_verify=verify)
     if auth == "default_credential":
         account_url = validate_tls_endpoint_url(
             f"https://{account}.blob.core.windows.net", label="Azure Blob endpoint"
@@ -229,7 +286,11 @@ def s3_download_file(
     key: str,
     target: Path,
     settings: TransferSettings | None = None,
+    grant: Optional[ScopedStorageGrant] = None,
+    now: Optional[datetime] = None,
 ) -> None:
+    if grant is not None:
+        grant.assert_usable_for_key(key, now=now)
     settings = settings or TransferSettings()
     config = _s3_transfer_config(settings)
 
@@ -247,16 +308,50 @@ def s3_upload_file(
     local: Path,
     settings: TransferSettings | None = None,
     extra_args: Mapping[str, Any] | None = None,
-) -> None:
+    supports_object_lock: bool = False,
+    object_lock_mode: Optional[str] = None,
+    locked_until_utc: Optional[datetime] = None,
+    grant: Optional[ScopedStorageGrant] = None,
+    now: Optional[datetime] = None,
+) -> str:
+    """Upload ``local`` to S3 using SHA-256 metadata/checksum and optional Object Lock (S5/S3).
+
+    Supports multipart upload for large FASTQs via ``TransferSettings``. Returns the
+    lowercase SHA-256 hex digest of ``local``.
+    """
+    if grant is not None:
+        grant.assert_usable_for_key(key, now=now)
     settings = settings or TransferSettings()
     config = _s3_transfer_config(settings)
+    sha256_hex = file_sha256_hex(local)
+
+    merged_extra: dict[str, Any] = dict(extra_args) if extra_args else {}
+    meta = dict(merged_extra.get("Metadata") or {})
+    meta.setdefault("content-sha256", sha256_hex)
+    meta.setdefault("format-version", "1")
+    merged_extra["Metadata"] = meta
+    merged_extra.setdefault("ChecksumAlgorithm", "SHA256")
+
+    if supports_object_lock and locked_until_utc is not None:
+        mode = str(object_lock_mode or "GOVERNANCE").upper()
+        if mode not in ALLOWED_OBJECT_LOCK_MODES:
+            raise ValueError(
+                f"object_lock_mode must be one of {sorted(ALLOWED_OBJECT_LOCK_MODES)}, got {mode!r}"
+            )
+        retain_until = locked_until_utc
+        if retain_until.tzinfo is None:
+            retain_until = retain_until.replace(tzinfo=timezone.utc)
+        merged_extra["ObjectLockMode"] = mode
+        merged_extra["ObjectLockRetainUntilDate"] = retain_until.astimezone(timezone.utc)
+
     client.upload_file(
         str(local),
         bucket,
         key,
-        ExtraArgs=dict(extra_args) if extra_args else None,
+        ExtraArgs=merged_extra,
         Config=config,
     )
+    return sha256_hex
 
 
 def should_skip_s3_upload(
@@ -265,65 +360,50 @@ def should_skip_s3_upload(
     bucket: str,
     key: str,
     local: Path,
-    local_md5: str | None = None,
+    local_sha256: str | None = None,
 ) -> bool:
-    """Skip when remote size matches and content is unchanged.
-
-    Single-part ETag (32 hex) may equal MD5. Multipart ETags (``…-<n>``) are
-    never treated as MD5; compare size + optional SHA256 checksum / metadata.
-    """
+    """Skip only when remote size AND SHA-256 digest match (HIPAA S5; MD5/ETag never trusted)."""
     try:
         head = client.head_object(Bucket=bucket, Key=key)
     except Exception:
         return False
     if int(head["ContentLength"]) != local.stat().st_size:
         return False
-    etag = str(head.get("ETag", "")).strip('"')
-    md5 = local_md5 if local_md5 is not None else file_md5_hex(local)
-    if len(etag) == 32 and "-" not in etag:
-        return etag.lower() == md5.lower()
-    # Multipart or opaque ETag — prefer checksum headers / metadata
+
+    sha_hex = local_sha256.lower() if local_sha256 is not None else file_sha256_hex(local)
+
     checksum = head.get("ChecksumSHA256")
     if checksum:
-        import base64
+        local_b64 = base64.b64encode(bytes.fromhex(sha_hex)).decode("ascii")
+        return str(checksum).rstrip("=") == local_b64.rstrip("=")
 
-        digest = hashlib.sha256()
-        with local.open("rb") as handle:
-            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-                digest.update(chunk)
-        local_b64 = base64.b64encode(digest.digest()).decode("ascii")
-        return checksum.rstrip("=") == local_b64.rstrip("=")
     meta = head.get("Metadata") or {}
-    remote_md5 = meta.get("md5") or meta.get("content-md5")
-    if remote_md5:
-        return remote_md5.lower() == md5.lower()
-    # Size match alone is insufficient for multipart — do not skip
+    remote_sha = meta.get("content-sha256") or meta.get("sha256")
+    if remote_sha:
+        return str(remote_sha).strip().lower() == sha_hex
+
+    # MD5/ETag or size-only match is never sufficient under S5.
     return False
 
 
-def should_skip_azure_upload(blob_client: Any, local: Path, local_md5: str | None = None) -> bool:
+def should_skip_azure_upload(
+    blob_client: Any,
+    local: Path,
+    local_sha256: str | None = None,
+) -> bool:
+    """Skip only when remote blob size AND SHA-256 metadata match (HIPAA S5)."""
     try:
         props = blob_client.get_blob_properties()
     except Exception:
         return False
     if int(props.size) != local.stat().st_size:
         return False
-    content_settings = getattr(props, "content_settings", None)
-    content_md5 = getattr(content_settings, "content_md5", None) if content_settings else None
-    if content_md5:
-        import base64
-
-        md5 = local_md5 if local_md5 is not None else file_md5_hex(local)
-        remote_hex = content_md5.hex() if isinstance(content_md5, (bytes, bytearray)) else None
-        if remote_hex is None:
-            try:
-                remote_hex = base64.b64decode(content_md5).hex()
-            except Exception:
-                return False
-        return remote_hex.lower() == md5.lower()
-    # Size-only is weak; still allow skip when sizes match for idempotent re-runs
-    # of small unchanged artifacts (QC JSON). Callers may force upload.
-    return True
+    meta = getattr(props, "metadata", None) or {}
+    remote_sha = meta.get("content-sha256") or meta.get("sha256")
+    if not remote_sha:
+        return False
+    sha_hex = local_sha256.lower() if local_sha256 is not None else file_sha256_hex(local)
+    return str(remote_sha).strip().lower() == sha_hex
 
 
 def azure_download_blob(
@@ -331,7 +411,12 @@ def azure_download_blob(
     target: Path,
     *,
     settings: TransferSettings | None = None,
+    grant: Optional[ScopedStorageGrant] = None,
+    object_key: Optional[str] = None,
+    now: Optional[datetime] = None,
 ) -> None:
+    if grant is not None and object_key is not None:
+        grant.assert_usable_for_key(object_key, now=now)
     settings = settings or TransferSettings()
     max_concurrency = settings.max_concurrency
 
@@ -351,21 +436,40 @@ def azure_upload_blob(
     local: Path,
     *,
     settings: TransferSettings | None = None,
-    content_md5: bytes | None = None,
-) -> None:
+    metadata: Mapping[str, str] | None = None,
+    supports_object_lock: bool = False,
+    locked_until_utc: Optional[datetime] = None,
+    immutability_mode: str = "Unlocked",
+    grant: Optional[ScopedStorageGrant] = None,
+    object_key: Optional[str] = None,
+    now: Optional[datetime] = None,
+) -> str:
+    """Upload ``local`` to Azure Blob with SHA-256 metadata and optional immutable retention (S5)."""
+    if grant is not None and object_key is not None:
+        grant.assert_usable_for_key(object_key, now=now)
     settings = settings or TransferSettings()
-    kwargs: dict[str, Any] = {"overwrite": True}
+    sha256_hex = file_sha256_hex(local)
+    meta = dict(metadata) if metadata is not None else {
+        "content-sha256": sha256_hex,
+        "format-version": "1",
+    }
+    meta.setdefault("content-sha256", sha256_hex)
+    meta.setdefault("format-version", "1")
+
+    kwargs: dict[str, Any] = {"overwrite": True, "metadata": meta}
     if settings.max_concurrency is not None:
         kwargs["max_concurrency"] = settings.max_concurrency
-    if content_md5 is not None:
-        try:
-            from azure.storage.blob import ContentSettings
-
-            kwargs["content_settings"] = ContentSettings(content_md5=content_md5)
-        except Exception:
-            logger.debug("Could not set Azure content_md5", exc_info=True)
+    if supports_object_lock and locked_until_utc is not None:
+        retain_until = locked_until_utc
+        if retain_until.tzinfo is None:
+            retain_until = retain_until.replace(tzinfo=timezone.utc)
+        kwargs["immutability_policy"] = {
+            "expiry_time": retain_until.astimezone(timezone.utc),
+            "policy_mode": immutability_mode,
+        }
     with open(local, "rb") as handle:
         blob_client.upload_blob(handle, **kwargs)
+    return sha256_hex
 
 
 def should_skip_download(

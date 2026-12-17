@@ -99,6 +99,8 @@ SELECT
   p."ExternalID"::text AS external_id
 FROM portal."Patients" p;
 
+DROP FUNCTION IF EXISTS omics_clinical.fn_semantic_disease_list(integer, jsonb, integer);
+
 CREATE OR REPLACE FUNCTION omics_clinical.fn_semantic_disease_list(
   p_user_id integer,
   p_params jsonb,
@@ -131,6 +133,8 @@ BEGIN
   LIMIT v_lim;
 END;
 $$;
+
+DROP FUNCTION IF EXISTS omics_clinical.fn_semantic_customer_list(integer, jsonb, integer);
 
 CREATE OR REPLACE FUNCTION omics_clinical.fn_semantic_customer_list(
   p_user_id integer,
@@ -360,6 +364,8 @@ BEGIN
   LIMIT v_lim;
 END;
 $$;
+
+DROP FUNCTION IF EXISTS omics_clinical.fn_semantic_institution_list(integer, jsonb, integer);
 
 CREATE OR REPLACE FUNCTION omics_clinical.fn_semantic_institution_list(
   p_user_id integer,

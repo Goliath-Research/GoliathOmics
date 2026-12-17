@@ -59,20 +59,24 @@
   },
   "shared_storage": {
     "provider": "b2",
+    "auth_mode": "credential_ref",
+    "storage_location_ref": "goliath-b2-new-data",
+    "storage_endpoint_name": "goliath-b2-new-data",
+    "credential_ref": "goliath-b2-new-data",
     "bucket": "goliath-shared-placeholder",
     "endpoint": "https://s3.us-west-004.backblazeb2.com",
-    "region": "us-west-004",
-    "access_key_id": "secret:B2_ACCESS_KEY_ID",
-    "secret_access_key": "secret:B2_SECRET_ACCESS_KEY"
+    "region": "us-west-004"
   },
   "long_term_storage": {
     "provider": "runpod",
+    "auth_mode": "credential_ref",
+    "storage_location_ref": "goliath-archive-placeholder",
+    "storage_endpoint_name": "goliath-archive-placeholder",
+    "credential_ref": "goliath-archive-placeholder",
     "bucket": "goliath-archive-placeholder",
     "endpoint": "https://s3api-region.runpod.io",
     "host": "example.myqnapcloud.com",
-    "share": "goliath-archive",
-    "access_key_id": "secret:LONGTERM_ACCESS_KEY_ID",
-    "secret_access_key": "secret:LONGTERM_SECRET_ACCESS_KEY"
+    "share": "goliath-archive"
   },
   "schema": {
     "goliathapp": "per-release",

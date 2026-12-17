@@ -25,7 +25,7 @@ if [[ "$missing" != "0" ]]; then
   fail=1
 fi
 
-# The 27 clinical fields, each on its omics/* class.
+# The 28 clinical fields, each on its omics/* class.
 lost=$(q "SELECT string_agg(x.cls || '.' || x.fld, ', ')
   FROM (VALUES
     ('omics/Institution','legacy_institution_id'),('omics/Institution','name'),
@@ -34,7 +34,7 @@ lost=$(q "SELECT string_agg(x.cls || '.' || x.fld, ', ')
     ('omics/LabBatch','legacy_batch_id'),('omics/LabBatch','name'),('omics/LabBatch','lab_id'),
     ('omics/Patient','legacy_patient_id'),('omics/Patient','institution_id'),('omics/Patient','name'),
     ('omics/Patient','sex'),('omics/Patient','year_born'),('omics/Patient','race'),
-    ('omics/Patient','ethnicity'),('omics/Patient','external_id'),
+    ('omics/Patient','ethnicity'),('omics/Patient','external_id'),('omics/Patient','public_individual_id'),
     ('omics/Sample','legacy_sample_id'),('omics/Sample','patient_id'),('omics/Sample','customer_id'),
     ('omics/Sample','disease_id'),('omics/Sample','sample_name'),('omics/Sample','age'),
     ('omics/Sample','bmi'),('omics/Sample','stage')
