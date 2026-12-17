@@ -1,16 +1,24 @@
 # Security and HIPAA
 
-**Status as of:** GoliathOmics HIPAA Phase E-1 (2026-12-12 UTC), pinning GoliathApp
-`88d788ab0d7472d82026ed993eb24d20e216d3c0` (all platform HIPAA prerequisites **G1–G8** active, including G1 live `restricted` field encryption, G2 short-lived storage grant issuer, G3 `storage_object` lease-bound data keys, G5 deep schema validation, and G8 OpenBao Transit KEK; see [GoliathApp inheritance](goliathapp-inheritance.md)).
+**Status as of:** GoliathOmics HIPAA Phases A–G and PR-A through PR-F + Leak Review (2026-12-16 UTC), pinning GoliathApp `88d788ab0d7472d82026ed993eb24d20e216d3c0` (with platform HIPAA prerequisites **G1–G8** active and `goliath_app.security` fail-closed production provider hardening). See [GoliathApp inheritance](goliathapp-inheritance.md).
 
-!!! warning "GoliathOmics is not yet ready for identifiable patient data"
-    GoliathOmics inherits GoliathApp's enterprise security controls (pinned at `88d788a` with G1–G8 active) and completes Phase A hygiene controls (`O2`, `O4`, `S2`, `O1`, `O3`, `O6`), Phase B codes, classification, read audit, and consent controls (`O21`, `O22`, `O5`, `O24`, `O13`, `O12`, `O23`), Phase C de-identification and results-tier controls (`O10`, `O7`, `O14`, `O8`, `O9`, `O15`, `O11` history clean-up), Phase D on-prem worker profile & remote-admin sessions (`O16`, `O17`), and Phase E-1 external-storage foundations (`S1`, `S5`, `S3`, `S4`). The remaining Omics HIPAA phases (Phase E-2 external-storage operations `S6`–`S10`, Phase F erasure/restore drill `O19`/`O20`, Phase G identity vault `O18`, and organizational sign-off) remain incomplete or in draft. Until those items land, run only de-identified, synthetic (`TST-*`), or non-human bacterial data. See
-    [HIPAA implementation status](hipaa-status.md).
+!!! warning "Built with HIPAA-aligned safeguards — not a compliance claim"
+    **GoliathOmics and GoliathApp are built with HIPAA-aligned technical safeguards**, including G1 field-level AES-256-GCM envelope encryption (`omics/Patient`, `omics/Sample`), fail-closed source triggers and production key-provider checks, `AuditReads = true` access logging (`portal.access_audit`), client-side `GLTHENC1` file encryption with lease-bound keys, hardened QNAP/S3 endpoints, and resumable legacy FASTQ re-encryption.
+
+    **Software controls alone do not constitute a HIPAA compliance claim or certification.** Before admitting real identifiable clinical data, the deploying organization must execute all operational rollout gates and complete the remaining **organizational and legal requirements**:
+
+    - **Written Risk Analysis & Management Plan** (45 CFR § 164.308(a)(1)) — [Risk analysis & management (Draft)](program/risk-analysis-and-management.md)
+    - **Policies, Procedures & Designated Privacy/Security Officers** (45 CFR § 164.316) — [HIPAA policies & procedures (Draft)](program/hipaa-policies-and-procedures.md)
+    - **Workforce Security Training & Attestations** (45 CFR § 164.308(a)(5)) — [Workforce training & attestation (Draft)](program/workforce-training-and-attestation.md)
+    - **Signed BAAs, Partner DUAs & Expert Determination** (45 CFR § 164.308(b), § 164.502(e)) — [BAA & DUA tracker (Draft)](program/baa-and-dua-tracker.md)
+
+    Until those rollout gates and organizational/legal sign-offs are complete, run only de-identified, synthetic (`TST-*`), or non-human data. See [HIPAA implementation status](hipaa-status.md) and the [Production rollout guide](production-rollout-guide.md).
 
 ## Pages in this section
 
 | Page | What it covers |
 | --- | --- |
+| [Production rollout guide](production-rollout-guide.md) | Step-by-step gated production rollout checklist (Gates 0–9), with explicit `STOP — Wait for Owner OK` checkpoints and non-software compliance prerequisites. |
 | [GoliathApp inheritance](goliathapp-inheritance.md) | How GoliathOmics inherits GoliathApp: the pinned SHA, CI checkouts, schema apply order, Meta subclassing, the gateway wheel and the worker contract. Which platform controls apply automatically and which a child app must switch on. |
 | [HIPAA implementation status](hipaa-status.md) | Per-item status (done, partial, missing) of the HIPAA plan, with file and commit evidence. |
 | [HIPAA compliance plan](hipaa-compliance-plan.md) | The plan and implementation brief: deployment options, data rules, the ordered work items (V1, V2, O0–O24, S1–S10) and the GoliathApp prerequisites (G1–G8). |

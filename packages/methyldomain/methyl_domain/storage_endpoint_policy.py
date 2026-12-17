@@ -96,7 +96,7 @@ def _validate_env_var_name(name: str, *, label: str) -> str:
     cleaned = str(name or "").strip()
     if not _ENV_VAR_RE.match(cleaned):
         raise StorageEndpointPolicyError(
-            f"{label} must be an uppercase environment variable name (never a secret value), got {cleaned!r}"
+            f"{label} must be an uppercase environment variable name (never a secret value)"
         )
     return cleaned
 

@@ -44,6 +44,7 @@ from methyl_domain.coded_ids import generate_coded_id
 from methyl_domain.storage_encryption import (
     MAGIC,
     LocalDevStorageKeySession,
+    StorageKeyProviderRequiredError,
     StorageKeySession,
     decrypt_file_streaming,
     encrypt_file_streaming,
@@ -189,14 +190,18 @@ def verify_storage_endpoint(
 
         owns_session = False
         eff_session: Optional[StorageKeySession] = key_session
-        if eff_session is None:
-            if allow_local_dev_probe_key and not is_production_storage_mode(env):
-                eff_session = LocalDevStorageKeySession(env=env)
-                owns_session = True
-            else:
-                raise StorageEndpointPolicyError(
-                    "write_probe requires an active key_session (or --allow-local-dev-probe-key in non-production only)"
+        if eff_session is not None:
+            if isinstance(eff_session, LocalDevStorageKeySession) and is_production_storage_mode(env):
+                raise StorageKeyProviderRequiredError(
+                    "LocalDevStorageKeySession is forbidden in production / real-data mode"
                 )
+        elif allow_local_dev_probe_key and not is_production_storage_mode(env):
+            eff_session = LocalDevStorageKeySession(env=env)
+            owns_session = True
+        else:
+            raise StorageEndpointPolicyError(
+                "write_probe requires an active key_session (or --allow-local-dev-probe-key in non-production only)"
+            )
 
         obj_key = f"{study_pfx}{uuid.uuid4()}.fastq"
         probe_s3_key = f"{clean_probe_pfx}/{obj_key}"

@@ -31,6 +31,7 @@ import psycopg
 
 from .restricted_writes import (
     PATIENT_CLASS_NAME,
+    assert_key_provider_allowed_for_env,
     ensure_patient_meta_object_scoped,
 )
 
@@ -187,6 +188,8 @@ def migrate_patient_restricted_fields(
             raise KeyProviderSecurityError(
                 "no KeyProvider available; refusing to migrate patient restricted fields"
             )
+    if resolved_provider is not None:
+        assert_key_provider_allowed_for_env(resolved_provider, env)
 
     if not apply:
         ledger_failures = _count_ledger_verify_failures(conn)

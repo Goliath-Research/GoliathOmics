@@ -8,6 +8,7 @@ lease-bound G3 keys (plaintext never written to ``/work``).
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import shutil
@@ -57,6 +58,11 @@ from methyl_worker.cloud_transfer import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _safe_locator_fingerprint(raw: object) -> str:
+    """Return a non-identifying 12-char SHA-256 fingerprint for log/error correlation."""
+    return hashlib.sha256(str(raw or "").encode("utf-8", errors="replace")).hexdigest()[:12]
 
 FASTQ_GLOB_PATTERNS: Sequence[str] = ("*.fastq.gz", "*.fq.gz", "*.fastq", "*.fq")
 FASTQ_SUFFIXES: Sequence[str] = (".fastq.gz", ".fq.gz", ".fastq", ".fq")
@@ -335,7 +341,11 @@ def download_from_source_with_provenance(
         )
         objects = _list_objects(runtime, clients, settings)
         if not objects:
-            raise RuntimeError(f"No FASTQ files found at {source.model_dump(mode='json')}")
+            loc_label = getattr(source, "bucket", None) or getattr(source, "container", None) or "(local_root)"
+            raise RuntimeError(
+                f"No FASTQ files found at {runtime.scheme}://{loc_label} "
+                f"(prefix_sha256={_safe_locator_fingerprint(getattr(source, 'prefix', ''))})"
+            )
 
         def _one(obj: RemoteObject) -> RawReadFetchProvenance:
             target = dest_dir / obj.name
@@ -347,7 +357,10 @@ def download_from_source_with_provenance(
                 obj.mtime,
                 mtime_tolerance_s=settings.mtime_tolerance_s,
             ):
-                logger.info("Skipping unchanged FASTQ %s", target)
+                logger.info(
+                    "Skipping unchanged FASTQ (locator_sha256=%s)",
+                    _safe_locator_fingerprint(obj.locator),
+                )
                 pt_sha = file_sha256_hex(target)
                 return RawReadFetchProvenance(
                     object_key=obj.locator,
@@ -399,8 +412,9 @@ def download_from_source_with_provenance(
                         shutil.copyfile(ct_path, target)
                         logger.warning(
                             "Legacy plaintext raw read object downloaded without client-side encryption: "
-                            "object_key=%s (flagged as legacy)",
-                            obj.locator,
+                            "locator_sha256=%s, bytes=%d (flagged as legacy)",
+                            _safe_locator_fingerprint(obj.locator),
+                            ct_size,
                         )
                         prov = RawReadFetchProvenance(
                             object_key=obj.locator,
@@ -434,15 +448,17 @@ def download_from_source_with_provenance(
                 except OSError:
                     pass
                 raise StorageKeyProviderRequiredError(
-                    f"Encrypted raw read object {obj.locator!r} requires an active key provider / G3 key session to decrypt"
+                    f"Encrypted raw read object (locator_sha256={_safe_locator_fingerprint(obj.locator)}) "
+                    "requires an active key provider / G3 key session to decrypt"
                 )
             _touch_mtime(target, obj.mtime)
             pt_sha = file_sha256_hex(target)
             pt_size = target.stat().st_size
             logger.warning(
                 "Legacy plaintext raw read object downloaded without client-side encryption: "
-                "object_key=%s (flagged as legacy)",
-                obj.locator,
+                "locator_sha256=%s, bytes=%d (flagged as legacy)",
+                _safe_locator_fingerprint(obj.locator),
+                pt_size,
             )
             if audit_client is not None and worker_id is not None and identity_token:
                 _emit_read_audit(

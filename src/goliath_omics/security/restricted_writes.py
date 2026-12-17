@@ -11,16 +11,30 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping, Optional, Sequence
 
-from goliath_app.security.key_providers import KeyProvider, KeyProviderSecurityError
+from goliath_app.security.key_providers import KeyProvider, KeyProviderSecurityError, is_production_env
 from goliath_app.security.meta_fields import (
     meta_obj_get_decrypted,
     meta_obj_update_encrypted,
 )
 from goliath_app.security.providers import key_provider_from_env
 from methyl_domain.coded_ids import validate_external_id
+from methyl_domain.storage_encryption import is_production_storage_mode
 
 PATIENT_CLASS_NAME = "omics/Patient"
 PATIENT_RESTRICTED_FIELDS: frozenset[str] = frozenset({"external_id", "year_born"})
+
+
+def assert_key_provider_allowed_for_env(
+    provider: KeyProvider,
+    env: Optional[Mapping[str, str]] = None,
+) -> None:
+    """Refuse non-production KeyProviders (``local``) when running in production or real-data mode."""
+    kind = str(getattr(provider, "provider_kind", "") or "").strip().lower()
+    if (is_production_env(env) or is_production_storage_mode(env)) and kind == "local":
+        raise KeyProviderSecurityError(
+            "LocalKeyProvider is prohibited in production environments; configure OpenBao "
+            "(GOLIATH_KEY_PROVIDER=openbao) or another production-approved KeyProvider"
+        )
 
 
 class _UnsetType:
@@ -199,10 +213,14 @@ def write_patient_restricted_fields(
         clean_year is not UNSET and clean_year is not None
     )
     resolved_provider: Optional[KeyProvider] = key_provider
-    if needs_encryption and resolved_provider is None:
-        resolved_provider = key_provider_from_env(env)
+    if needs_encryption:
         if resolved_provider is None:
-            raise KeyProviderSecurityError("no KeyProvider available for restricted field encryption")
+            resolved_provider = key_provider_from_env(env)
+            if resolved_provider is None:
+                raise KeyProviderSecurityError("no KeyProvider available for restricted field encryption")
+        assert_key_provider_allowed_for_env(resolved_provider, env)
+    elif resolved_provider is not None:
+        assert_key_provider_allowed_for_env(resolved_provider, env)
 
     patient_code, meta_obj_id, _ = ensure_patient_meta_object_scoped(
         conn, patient_id, active_scope_id
@@ -249,6 +267,8 @@ def read_patient_meta_decrypted(
     fields without touching key material; authorized sessions receive plaintext;
     shredded subjects receive ``[SHREDDED]``.
     """
+    if key_provider is not None:
+        assert_key_provider_allowed_for_env(key_provider, env)
     rows = _query_rows(
         conn,
         'SELECT "MetaObjectID" FROM portal."Patients" WHERE "ID" = %s',

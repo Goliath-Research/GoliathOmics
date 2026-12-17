@@ -39,7 +39,7 @@ from .migration import (
     _read_session_token,
     _resolve_active_scope_id,
 )
-from .restricted_writes import UNSET
+from .restricted_writes import UNSET, assert_key_provider_allowed_for_env
 
 SAMPLE_CLASS_NAME = "omics/Sample"
 SEQUENCING_RUN_CLASS_NAME = "omics/SequencingRun"
@@ -74,6 +74,14 @@ class SampleRestrictedMigrationReport:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def _normalize_optional_int(value: Any, field_name: str) -> Optional[int]:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{field_name} must be an integer or None")
+    return value
 
 
 def ensure_sample_meta_object_scoped(
@@ -144,6 +152,33 @@ def write_sample_restricted_fields(
     Fails closed if no valid ``KeyProvider`` / KEK is configured or if
     ``LocalKeyProvider`` is attempted in production.
     """
+    updates: dict[str, Any] = {}
+    if sample_name is not UNSET:
+        if sample_name is not None and not isinstance(sample_name, str):
+            raise ValueError("sample_name must be a string or None")
+        updates["sample_name"] = sample_name.strip() or None if isinstance(sample_name, str) else None
+    if age is not UNSET:
+        updates["age"] = _normalize_optional_int(age, "age")
+    if height is not UNSET:
+        updates["height"] = _normalize_optional_int(height, "height")
+    if weight is not UNSET:
+        updates["weight"] = _normalize_optional_int(weight, "weight")
+    if extras is not UNSET:
+        if extras is not None and not isinstance(extras, dict):
+            raise ValueError("extras must be a dict or None")
+        updates["extras"] = dict(extras) if extras is not None else None
+
+    needs_encryption = any(v is not None for v in updates.values())
+    resolved_provider: Optional[KeyProvider] = key_provider
+    if needs_encryption:
+        if resolved_provider is None:
+            resolved_provider = key_provider_from_env(env)
+            if resolved_provider is None:
+                raise KeyProviderSecurityError("no KeyProvider available for sample restricted field encryption")
+        assert_key_provider_allowed_for_env(resolved_provider, env)
+    elif resolved_provider is not None:
+        assert_key_provider_allowed_for_env(resolved_provider, env)
+
     active_scope_id = _resolve_active_scope_id(conn, session_token)
     _sample_code, meta_obj_id, subject_ref = ensure_sample_meta_object_scoped(
         conn, sample_id, active_scope_id
@@ -158,20 +193,6 @@ def write_sample_restricted_fields(
         raise LookupError(f"meta object {meta_obj_id} for sample {sample_id} not found")
     merged_doc = _parse_document(doc_rows[0][0])
 
-    updates: dict[str, Any] = {}
-    if sample_name is not UNSET:
-        updates["sample_name"] = str(sample_name) if sample_name is not None else None
-    if age is not UNSET:
-        updates["age"] = int(age) if age is not None else None
-    if height is not UNSET:
-        updates["height"] = int(height) if height is not None else None
-    if weight is not UNSET:
-        updates["weight"] = int(weight) if weight is not None else None
-    if extras is not UNSET:
-        if extras is not None and not isinstance(extras, dict):
-            raise ValueError("extras must be a dict or None")
-        updates["extras"] = dict(extras) if extras is not None else None
-
     for k, v in updates.items():
         merged_doc[k] = v
 
@@ -180,7 +201,7 @@ def write_sample_restricted_fields(
         session_token,
         meta_obj_id,
         merged_doc,
-        key_provider=key_provider,
+        key_provider=resolved_provider,
         subject_ref=subject_ref,
         provider_ref=provider_ref,
         env=env,
@@ -201,6 +222,8 @@ def read_sample_meta_decrypted(
     Callers without ``meta.restricted.read`` receive ``[REDACTED]`` without touching keys.
     Shredded DEKs return ``[SHREDDED]``.
     """
+    if key_provider is not None:
+        assert_key_provider_allowed_for_env(key_provider, env)
     return meta_obj_get_decrypted(
         conn,
         session_token,
@@ -382,6 +405,8 @@ def migrate_sample_restricted_fields(
             raise KeyProviderSecurityError(
                 "no KeyProvider available; refusing to migrate sample restricted fields"
             )
+    if resolved_provider is not None:
+        assert_key_provider_allowed_for_env(resolved_provider, env)
 
     if not apply:
         return SampleRestrictedMigrationReport(

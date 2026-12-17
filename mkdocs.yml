@@ -52,6 +52,7 @@ nav:
       - Rollouts: rollouts.md
   - Security and HIPAA:
       - Overview: security/index.md
+      - Production rollout guide: security/production-rollout-guide.md
       - GoliathApp inheritance: security/goliathapp-inheritance.md
       - HIPAA implementation status: security/hipaa-status.md
       - HIPAA compliance plan: security/hipaa-compliance-plan.md

@@ -332,6 +332,11 @@ def _resolve_key_session(
     env: Optional[Mapping[str, str]],
 ) -> tuple[StorageKeySession, bool]:
     if key_session is not None:
+        if isinstance(key_session, LocalDevStorageKeySession) and is_production_storage_mode(env):
+            raise StorageKeyProviderRequiredError(
+                "LocalDevStorageKeySession is forbidden in production / real-data mode; "
+                "configure GoliathApp G3 key provider (OpenBao Transit)."
+            )
         return key_session, False
     if is_production_storage_mode(env):
         raise StorageKeyProviderRequiredError(
