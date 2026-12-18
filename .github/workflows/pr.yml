@@ -1,7 +1,7 @@
 name: PR
 
-# PostgreSQL matrix: 19 is the required target release. 18 remains a
-# secondary compatibility signal until Neon production upgrades.
+# PostgreSQL matrix: 19 is the required primary target. 18.7 is kept only as a
+# non-blocking fallback when a managed provider (e.g., an existing Neon PG 18 project) cannot yet run PG 19.
 on:
   pull_request:
     branches:
@@ -51,7 +51,7 @@ jobs:
         include:
           - postgres: "19"
             experimental: false
-          - postgres: "18"
+          - postgres: "18.7"
             experimental: true
     steps:
       - uses: actions/checkout@v6
@@ -196,7 +196,7 @@ jobs:
         include:
           - postgres: "19"
             experimental: false
-          - postgres: "18"
+          - postgres: "18.7"
             experimental: true
     env:
       GOLIATH_GATEWAY_WORKFLOW_ENGINE: ${{ github.workspace }}/_goliathapp_gateway/workflow_engine

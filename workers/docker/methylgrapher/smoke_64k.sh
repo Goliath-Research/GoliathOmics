@@ -39,8 +39,13 @@ if [[ "${IMAGE}" == *mojo* ]]; then
         # Use the same Mojo runtime env as methylGrapher.mojo.sh (LD_PRELOAD python).
         export MODULAR_HOME=/opt/goliath-align/mojo-env/share/max
         export LD_LIBRARY_PATH=/opt/goliath-align/mojo-env/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
-        export LD_PRELOAD=/opt/goliath-align/mojo-env/lib/libpython3.13.so.1.0${LD_PRELOAD:+:$LD_PRELOAD}
-        export PYTHONHOME=/opt/goliath-align/mojo-env
+        for _libpy in /opt/goliath-align/mojo-env/lib/libpython3.*.so.1.0; do
+          if [[ -e "${_libpy}" ]]; then
+            export LD_PRELOAD="${_libpy}${LD_PRELOAD:+:$LD_PRELOAD}"
+            export PYTHONHOME=/opt/goliath-align/mojo-env
+            break
+          fi
+        done
         export PATH=/opt/goliath-align/mojo-env/bin:$PATH
         mojo -I src tests/probe_devicecontext_cuda.mojo
       '

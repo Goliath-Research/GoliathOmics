@@ -172,43 +172,62 @@ log "staging trimmed Mojo runtime from pixi env"
 rm -rf "${DOCKER_DIR}/mojo-env"
 mkdir -p "${DOCKER_DIR}/mojo-env/bin" "${DOCKER_DIR}/mojo-env/lib/mojo" "${DOCKER_DIR}/mojo-env/share/max"
 cp -a "${PIXI_ENV}/bin/mojo" "${DOCKER_DIR}/mojo-env/bin/"
-# Crashpad handler required by Mojo 1.0 when running as non-root (uid 1000).
+if [[ -x "${PIXI_ENV}/bin/lld" ]]; then
+  cp -a "${PIXI_ENV}/bin/lld" "${DOCKER_DIR}/mojo-env/bin/"
+fi
+# Crashpad handler required by Mojo 1.4 when running as non-root (uid 1000).
 if [[ -x "${PIXI_ENV}/bin/modular-crashpad-handler" ]]; then
   cp -a "${PIXI_ENV}/bin/modular-crashpad-handler" "${DOCKER_DIR}/mojo-env/bin/"
 fi
 # CPython used by Mojo std.python interop (must match libpython major.minor).
+PY_VER=""
 if [[ -x "${PIXI_ENV}/bin/python3" ]]; then
+  PY_VER="$("${PIXI_ENV}/bin/python3" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
   cp -a "${PIXI_ENV}/bin/python3" "${DOCKER_DIR}/mojo-env/bin/" || true
   # python3 may be a symlink into the env — resolve common names.
-  for py in python3.13 python; do
+  for py in ${PY_VER:+"python${PY_VER}"} python; do
     if [[ -e "${PIXI_ENV}/bin/${py}" ]]; then
       cp -a "${PIXI_ENV}/bin/${py}" "${DOCKER_DIR}/mojo-env/bin/" || true
     fi
   done
 fi
 cp -a "${PIXI_ENV}/lib/mojo/." "${DOCKER_DIR}/mojo-env/lib/mojo/"
-# Runtime / compiler shared libraries used by `mojo` on aarch64.
+if [[ -d "${PIXI_ENV}/lib/mojo-compiler-plugins" ]]; then
+  mkdir -p "${DOCKER_DIR}/mojo-env/lib/mojo-compiler-plugins"
+  cp -a "${PIXI_ENV}/lib/mojo-compiler-plugins/." "${DOCKER_DIR}/mojo-env/lib/mojo-compiler-plugins/"
+fi
+# Runtime / compiler shared libraries used by `mojo` and Mojo 1.4 plugins.
 for lib in \
   libMSupportGlobals.so \
   libAsyncRTRuntimeGlobals.so \
   libAsyncRTMojoBindings.so \
   libNVPTX.so \
   libKGENCompilerRTShared.so \
+  libKGENPassCLOptions.so \
   libMGPRT.so \
+  libLLVM.so \
+  libLLVMSupport.so \
+  libMLIR.so \
+  libMDriver.so \
+  libMDriverCompilation.so \
+  libTargetTraitsShared.so \
+  libclangBasic.so \
+  libmax.so \
+  libmax_profiler_shim.so \
+  libmax_sys_internal_shim.so \
   libstdc++.so.6 \
   libgcc_s.so.1 \
   libpython3.so \
-  libpython3.13.so \
-  libpython3.13.so.1.0
+  ${PY_VER:+"libpython${PY_VER}.so" "libpython${PY_VER}.so.1.0"}
 do
   if [[ -e "${PIXI_ENV}/lib/${lib}" ]]; then
     cp -a "${PIXI_ENV}/lib/${lib}" "${DOCKER_DIR}/mojo-env/lib/"
   fi
 done
 # Mojo Python interop (std.python) needs matching pixi CPython stdlib.
-if [[ -d "${PIXI_ENV}/lib/python3.13" ]]; then
-  mkdir -p "${DOCKER_DIR}/mojo-env/lib/python3.13"
-  cp -a "${PIXI_ENV}/lib/python3.13/." "${DOCKER_DIR}/mojo-env/lib/python3.13/"
+if [[ -n "${PY_VER}" && -d "${PIXI_ENV}/lib/python${PY_VER}" ]]; then
+  mkdir -p "${DOCKER_DIR}/mojo-env/lib/python${PY_VER}"
+  cp -a "${PIXI_ENV}/lib/python${PY_VER}/." "${DOCKER_DIR}/mojo-env/lib/python${PY_VER}/"
 fi
 # Rewrite modular.cfg paths to the in-container layout.
 sed \

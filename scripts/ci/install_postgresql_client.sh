@@ -8,7 +8,8 @@
 #   server: postgresql-<major> (adds initdb, pg_ctl for throwaway clusters)
 set -euo pipefail
 
-major="${1:?usage: install_postgresql_client.sh <major-version> [client|server]}"
+raw_ver="${1:?usage: install_postgresql_client.sh <version> [client|server]}"
+major="${raw_ver%%.*}"
 kind="${2:-client}"
 
 case "${kind}" in

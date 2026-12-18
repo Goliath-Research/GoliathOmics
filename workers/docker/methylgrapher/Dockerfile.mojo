@@ -35,7 +35,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ARG GPU_VARIANT=cuda
 ENV METHYLGRAPHER_GPU_VARIANT=${GPU_VARIANT}
 
-# Mojo 1.0 CUDA create on driver <580 needs system ptxas (staged by build script).
+# Mojo 1.4 CUDA create on driver <580 needs system ptxas (staged by build script).
 COPY cuda/bin/ptxas /opt/goliath-align/cuda/bin/ptxas
 RUN chmod +x /opt/goliath-align/cuda/bin/ptxas \
     && ln -sf /opt/goliath-align/cuda/bin/ptxas /usr/local/bin/ptxas
