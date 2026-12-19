@@ -10,8 +10,6 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from scipy.optimize import minimize
 
-from methyl_utils.gpu_detection import get_cupy, is_gpu_available
-
 from ..config import CellDeconvRuntimeParams
 
 DEFAULT_SEED_BASIS = (
@@ -78,9 +76,8 @@ def load_seed_basis(path: Optional[str | Path] = None) -> SeedBasis:
 
 
 def _want_gpu(use_gpu: Optional[bool]) -> bool:
-    if use_gpu is False:
-        return False
-    return bool(is_gpu_available())
+    """Kept for API compatibility; Houseman QP runs tiny K SLSQP on host."""
+    return False
 
 
 def houseman_qp(
@@ -94,6 +91,7 @@ def houseman_qp(
 
     ``M`` is (n_markers, n_cell_types); ``y`` is (n_markers,).
     """
+    _ = use_gpu
     M = np.asarray(M, dtype=np.float64)
     y = np.asarray(y, dtype=np.float64)
     if M.ndim != 2 or y.ndim != 1 or M.shape[0] != y.shape[0]:
@@ -101,14 +99,6 @@ def houseman_qp(
     n_ct = M.shape[1]
     if n_ct == 0:
         raise ValueError("M has zero cell types")
-
-    # Optional CuPy residual evaluation for large marker panels / batching hooks.
-    # The QP itself uses SciPy SLSQP on host (tiny K).
-    if _want_gpu(use_gpu):
-        cp = get_cupy()
-        if cp is not None:
-            _ = cp.asarray(M)  # touch device / validate CuPy path
-            _ = cp.asarray(y)
 
     x0 = np.full(n_ct, 1.0 / n_ct, dtype=np.float64)
 
