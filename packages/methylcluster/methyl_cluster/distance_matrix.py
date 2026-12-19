@@ -99,46 +99,73 @@ class DistanceMatrixComputer:
         
         n_samples = len(samples)
         distance_matrix = np.zeros((n_samples, n_samples), dtype=np.float64)
-        
-        # Compute pairwise distances (upper triangle only, since matrix is symmetric)
-        logger.info("Computing pairwise distances with individual sample-pair alignment...")
-        total_pairs = (n_samples * (n_samples - 1)) // 2
-        computed = 0
         common_positions_stats = []
-        
-        for i in range(n_samples):
-            for j in range(i + 1, n_samples):
-                # Align this specific pair to their common positions
-                a1, b1, a2, b2, n_common = self._align_sample_pair(samples[i], samples[j])
-                common_positions_stats.append(n_common)
-                
-                # Compute distance using MethylUtils metric factory
-                dist = self.metric_factory.compute_distance(
-                    self.metric, a1, b1, a2, b2, use_gpu=self.use_gpu
+
+        # Priority: Mojo 1.4 downstream kernel (fused two-pointer intersection + Beta distance)
+        used_mojo = False
+        if self.use_gpu and n_samples >= 2:
+            try:
+                from methyl_utils.mojo_numeric import (
+                    mojo_numeric_available,
+                    pairwise_distance_matrix as mojo_pairwise_distance_matrix,
                 )
-                
-                # Average distance across all pairwise common positions
-                avg_dist = float(np.mean(dist))
-                
-                # Check for NaN or Inf values
-                if not np.isfinite(avg_dist):
-                    logger.warning(f"Non-finite distance between samples {i} and {j}: {avg_dist}. "
-                                  f"Using median distance as fallback.")
-                    # Use median of finite distances as fallback
-                    finite_dist = dist[np.isfinite(dist)]
-                    if len(finite_dist) > 0:
-                        avg_dist = float(np.median(finite_dist))
-                    else:
-                        # If all distances are non-finite, use a large value
-                        avg_dist = 1.0
-                        logger.warning(f"All distances non-finite for pair ({i}, {j}), using 1.0")
-                
-                distance_matrix[i, j] = avg_dist
-                distance_matrix[j, i] = avg_dist
-                
-                computed += 1
-                if computed % 100 == 0:
-                    logger.info(f"Computed {computed}/{total_pairs} pairwise distances")
+
+                if mojo_numeric_available():
+                    distance_matrix, common_positions_stats = mojo_pairwise_distance_matrix(
+                        [s.pos for s in samples],
+                        [s.mC for s in samples],
+                        [s.uC for s in samples],
+                        self.metric,
+                    )
+                    used_mojo = True
+                    logger.info(
+                        "Computed %dx%d pairwise distance matrix via Mojo numeric bridge (%s)",
+                        n_samples,
+                        n_samples,
+                        self.metric,
+                    )
+            except Exception as exc:
+                logger.debug("Mojo pairwise distance path unavailable (%s); falling back.", exc)
+
+        if not used_mojo:
+            # Compute pairwise distances (upper triangle only, since matrix is symmetric)
+            logger.info("Computing pairwise distances with individual sample-pair alignment...")
+            total_pairs = (n_samples * (n_samples - 1)) // 2
+            computed = 0
+
+            for i in range(n_samples):
+                for j in range(i + 1, n_samples):
+                    # Align this specific pair to their common positions
+                    a1, b1, a2, b2, n_common = self._align_sample_pair(samples[i], samples[j])
+                    common_positions_stats.append(n_common)
+
+                    # Compute distance using MethylUtils metric factory
+                    dist = self.metric_factory.compute_distance(
+                        self.metric, a1, b1, a2, b2, use_gpu=self.use_gpu
+                    )
+
+                    # Average distance across all pairwise common positions
+                    avg_dist = float(np.mean(dist))
+
+                    # Check for NaN or Inf values
+                    if not np.isfinite(avg_dist):
+                        logger.warning(f"Non-finite distance between samples {i} and {j}: {avg_dist}. "
+                                      f"Using median distance as fallback.")
+                        # Use median of finite distances as fallback
+                        finite_dist = dist[np.isfinite(dist)]
+                        if len(finite_dist) > 0:
+                            avg_dist = float(np.median(finite_dist))
+                        else:
+                            # If all distances are non-finite, use a large value
+                            avg_dist = 1.0
+                            logger.warning(f"All distances non-finite for pair ({i}, {j}), using 1.0")
+
+                    distance_matrix[i, j] = avg_dist
+                    distance_matrix[j, i] = avg_dist
+
+                    computed += 1
+                    if computed % 100 == 0:
+                        logger.info(f"Computed {computed}/{total_pairs} pairwise distances")
         
         # Log statistics about common positions
         if common_positions_stats:

@@ -81,7 +81,7 @@ def _dedupe_dmp_frame(df: pd.DataFrame, *, max_dmps: Optional[int] = None) -> pd
         work["effect_size"] = 0.0
     work["_abs_effect"] = pd.to_numeric(work["effect_size"], errors="coerce").fillna(0.0).abs()
     keys: List[Tuple[Any, int]] = []
-    for _, row in work.iterrows():
+    for row in work.to_dict("records"):
         try:
             keys.append(_dmp_key_from_row(row))
         except Exception:

@@ -84,9 +84,16 @@ def build_gene_locus_index_map(
 
     gene_to_indices: Dict[str, List[int]] = {str(g): [] for g in gene_names}
     per_locus_weight = np.zeros((len(order),), dtype=np.float64)
-    for pos, (_, row) in enumerate(work.iterrows()):
-        gene_key = str(row["gene_key"])
-        key = (str(row["chromosome"]), str(row["context"]), int(row["position"]))
+    for pos, (gk_val, ch_val, ctx_val, pos_val) in enumerate(
+        zip(
+            work["gene_key"].tolist(),
+            work["chromosome"].tolist(),
+            work["context"].tolist(),
+            work["position"].tolist(),
+        )
+    ):
+        gene_key = str(gk_val)
+        key = (str(ch_val), str(ctx_val), int(pos_val))
         idx = order_to_idx.get(key)
         if idx is None:
             continue
@@ -154,9 +161,9 @@ def build_gene_panel_feature_weights(
             )
             grouped = panel.groupby("gene_key", as_index=False)["w"].mean()
             gene_weights = {
-                str(r["gene_key"]): float(r["w"])
-                for _, r in grouped.iterrows()
-                if str(r["gene_key"])
+                str(gk): float(wv)
+                for gk, wv in zip(grouped["gene_key"].tolist(), grouped["w"].tolist())
+                if str(gk)
             }
 
     default_w = float(np.mean(list(gene_weights.values()))) if gene_weights else 1.0

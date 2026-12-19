@@ -61,14 +61,14 @@ def pathway_gene_sets_from_merged(merged_df: pd.DataFrame) -> Dict[str, Set[str]
         logger.warning("No 'Genes' column in merged enrichment; cannot build pathway graph.")
         return {}
     out: Dict[str, Set[str]] = {}
-    for _, row in merged_df.iterrows():
-        term = str(row[term_col]).strip()
+    for raw_term, raw_genes in zip(merged_df[term_col].tolist(), merged_df[genes_col].tolist()):
+        term = str(raw_term).strip()
         if not term:
             continue
         key = canonical_pathway_key(term)
         if not key:
             continue
-        genes = _parse_genes_cell(row[genes_col])
+        genes = _parse_genes_cell(raw_genes)
         if key in out:
             out[key] = out[key] | genes
         else:

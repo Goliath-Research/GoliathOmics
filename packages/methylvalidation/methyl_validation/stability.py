@@ -452,12 +452,20 @@ def _dmp_key_from_row(row: Any) -> Tuple[Any, int]:
 
 
 def _bh_qvalues(pvals: np.ndarray) -> np.ndarray:
-    """Benjamini-Hochberg q-values for finite p-values in [0,1]."""
-    n = int(len(pvals))
-    if n == 0:
+    """Benjamini-Hochberg q-values for finite p-values in [0,1] (Mojo-first)."""
+    p = np.asarray(pvals, dtype=float)
+    if p.size == 0:
         return np.array([], dtype=float)
-    order = np.argsort(pvals)
-    ranked = pvals[order]
+    try:
+        from methyl_utils.mojo_numeric import bh_qvalues, mojo_numeric_available
+
+        if mojo_numeric_available():
+            return bh_qvalues(p)
+    except Exception:
+        pass
+    n = int(len(p))
+    order = np.argsort(p)
+    ranked = p[order]
     q = np.empty(n, dtype=float)
     prev = 1.0
     for i in range(n - 1, -1, -1):
@@ -471,7 +479,7 @@ def _bh_qvalues(pvals: np.ndarray) -> np.ndarray:
 
 
 def _signed_stouffer(pvals: np.ndarray, signs: np.ndarray, weights: np.ndarray) -> float:
-    """Return two-sided p-value from signed weighted Stouffer aggregation."""
+    """Return two-sided p-value from signed weighted Stouffer aggregation (Mojo-first)."""
     if pvals.size == 0:
         return float("nan")
     pvals = np.clip(pvals.astype(float), 1e-300, 1.0 - 1e-16)
@@ -480,12 +488,21 @@ def _signed_stouffer(pvals: np.ndarray, signs: np.ndarray, weights: np.ndarray) 
     valid = np.isfinite(z) & np.isfinite(w) & (w > 0)
     if not np.any(valid):
         return float("nan")
-    z = z[valid]
-    w = w[valid]
-    denom = np.sqrt(np.sum(w ** 2))
+    zv = z[valid]
+    wv = w[valid]
+    try:
+        from methyl_utils.mojo_numeric import mojo_numeric_available, norm_sf, signed_stouffer
+
+        if mojo_numeric_available():
+            z_combined = signed_stouffer(zv, wv)
+            p = float(2.0 * norm_sf(np.array([abs(z_combined)], dtype=float))[0])
+            return float(np.clip(p, 0.0, 1.0))
+    except Exception:
+        pass
+    denom = np.sqrt(np.sum(wv ** 2))
     if not np.isfinite(denom) or denom <= 0:
         return float("nan")
-    z_combined = float(np.sum(w * z) / denom)
+    z_combined = float(np.sum(wv * zv) / denom)
     p = float(2.0 * (1.0 - norm.cdf(abs(z_combined))))
     return float(np.clip(p, 0.0, 1.0))
 

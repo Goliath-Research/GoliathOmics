@@ -261,14 +261,19 @@ def build_biomarker_gene_pool(
         filtered = filtered.head(int(top_genes)).copy()
     meta["n_after_top_genes_cap"] = int(len(filtered))
 
-    gene_names = [str(g).strip() for g in filtered["gene_name"].tolist() if str(g).strip()]
+    gene_col = filtered["gene_name"].fillna("").astype(str).str.strip()
+    imp_arr = (
+        pd.to_numeric(filtered["gene_importance"], errors="coerce").fillna(0.0).to_numpy(dtype=np.float64)
+        if "gene_importance" in filtered.columns
+        else np.zeros(len(filtered), dtype=np.float64)
+    )
+    gene_names: List[str] = []
     weights: Dict[str, float] = {}
-    for _, row in filtered.iterrows():
-        g = str(row.get("gene_name") or "").strip()
+    for g, imp in zip(gene_col.tolist(), imp_arr.tolist()):
         if not g:
             continue
-        imp = float(pd.to_numeric(row.get("gene_importance"), errors="coerce") or 0.0)
-        weights[g.upper()] = imp
+        gene_names.append(g)
+        weights[g.upper()] = float(imp)
 
     mode_norm = str(mode or "ppi_only").strip().lower()
     use_ppi = mode_norm in {"ppi_only", "disease_and_ppi"}
@@ -279,10 +284,9 @@ def build_biomarker_gene_pool(
 
     disease_genes: Optional[Set[str]] = None
     if bool(filter_kwargs.get("disease_only")) and "disease_associated" in filtered.columns:
+        da_mask = filtered["disease_associated"].fillna("").astype(str).str.upper().isin({"TRUE", "1", "YES"})
         disease_genes = {
-            str(row["gene_name"]).strip().upper()
-            for _, row in filtered.iterrows()
-            if str(row.get("disease_associated", "")).upper() in {"TRUE", "1", "YES"}
+            g.upper() for g in gene_col[da_mask].tolist() if g
         }
 
     hub_mode = str(network_cfg.get("hub_ranking_mode") or "signal_weighted")

@@ -201,9 +201,9 @@ def _derive_mapper_gene_effects(
         .sort_values(effect_col, ascending=False)
     )
     return {
-        str(row[gc]).strip().upper(): float(row[effect_col])
-        for _, row in agg.iterrows()
-        if str(row[gc]).strip()
+        str(g).strip().upper(): float(v)
+        for g, v in zip(agg[gc].tolist(), agg[effect_col].tolist())
+        if str(g).strip()
     }
 
 
@@ -569,10 +569,9 @@ def _display_term_by_canonical_key(merged_df: pd.DataFrame) -> Dict[str, str]:
         df["_q"] = pd.to_numeric(df["Adjusted P-value"], errors="coerce").fillna(1.0)
         df = df.sort_values("_q", ascending=True)
     out: Dict[str, str] = {}
-    for _, row in df.iterrows():
-        pk = row["_pk"]
+    for pk, term in zip(df["_pk"].tolist(), df["Term"].tolist()):
         if pk not in out:
-            out[str(pk)] = str(row["Term"])
+            out[str(pk)] = str(term)
     return out
 
 
@@ -1035,8 +1034,11 @@ def run_module_pipeline(
             )
 
             ppi_coherence_by_module = {
-                int(r["module_id"]): float(r["ppi_coherence_score"])
-                for _, r in module_coherence_df.iterrows()
+                int(mid): float(score)
+                for mid, score in zip(
+                    module_coherence_df["module_id"].tolist(),
+                    module_coherence_df["ppi_coherence_score"].tolist(),
+                )
             }
 
             # Optional PPI dataset for Dash Cytoscape visualization
@@ -1096,7 +1098,7 @@ def run_module_pipeline(
     )
 
     out_rows = []
-    for _, row in score_df.iterrows():
+    for row in score_df.to_dict("records"):
         mid = row["module_id"]
         pathways = [p for p, m in pathway_to_module_id.items() if m == mid]
         module_genes = set()

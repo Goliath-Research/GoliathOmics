@@ -98,6 +98,26 @@ def _load_math_kernels():
     return math_kernels
 
 
+@lru_cache(maxsize=1)
+def _load_downstream_kernels():
+    root = find_mojo_align_root()
+    if root is None:
+        raise RuntimeError(
+            "gpu_backend=mojo downstream kernels require GoliathAlign numeric/. "
+            "Set GOLIATH_ALIGN_ROOT (or MOJO_ALIGN_ROOT)."
+        )
+    python_dir = root / "numeric" / "python"
+    staged = root / "engine"
+    flat = root
+    for path in (python_dir, staged, flat):
+        if (path / "downstream_kernels.py").is_file():
+            sys.path.insert(0, str(path))
+            break
+    import downstream_kernels  # type: ignore
+
+    return downstream_kernels
+
+
 def probe_mojo_device() -> str:
     return _load_kernels().probe_device()
 
@@ -188,3 +208,46 @@ def fit_ising_batch(
     return _load_math_kernels().fit_ising_batch(
         hist_dense, design_s, max_iter=max_iter, tol=tol, l2=l2
     )
+
+
+def pairwise_distance_matrix(
+    samples_pos: list[np.ndarray] | tuple[np.ndarray, ...],
+    samples_mc: list[np.ndarray] | tuple[np.ndarray, ...],
+    samples_uc: list[np.ndarray] | tuple[np.ndarray, ...],
+    metric: str,
+) -> Tuple[np.ndarray, list[int]]:
+    return _load_downstream_kernels().pairwise_distance_matrix(
+        samples_pos, samples_mc, samples_uc, metric
+    )
+
+
+def site_matrix_scatter(
+    unique_pos: np.ndarray,
+    n_reads: int,
+    row_idx: np.ndarray,
+    pos_vals: np.ndarray,
+    meth_vals: np.ndarray,
+) -> np.ndarray:
+    return _load_downstream_kernels().site_matrix_scatter(
+        unique_pos, n_reads, row_idx, pos_vals, meth_vals
+    )
+
+
+def adjacent_pearson_r2_p(
+    mat: np.ndarray,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    return _load_downstream_kernels().adjacent_pearson_r2_p(mat)
+
+
+def weighted_moments(
+    values: np.ndarray, weights: np.ndarray
+) -> Tuple[float, float, float, float]:
+    return _load_downstream_kernels().weighted_moments(values, weights)
+
+
+def bh_qvalues(pvalues: np.ndarray) -> np.ndarray:
+    return _load_downstream_kernels().bh_qvalues(pvalues)
+
+
+def signed_stouffer(zscores: np.ndarray, weights: np.ndarray) -> float:
+    return _load_downstream_kernels().signed_stouffer(zscores, weights)

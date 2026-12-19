@@ -31,17 +31,45 @@ def _site_matrix(stores: Sequence[MhapStore]) -> Tuple[np.ndarray, np.ndarray]:
     all_pos = np.unique(np.concatenate([s.cpg_pos for s in stores if s.n_reads]))
     if all_pos.size == 0:
         return all_pos, np.empty((0, 0), dtype=float)
-    pos_index = {int(p): i for i, p in enumerate(all_pos.tolist())}
     n_reads = int(sum(s.n_reads for s in stores))
-    mat = np.full((n_reads, all_pos.size), np.nan, dtype=float)
+    row_chunks: List[np.ndarray] = []
+    pos_chunks: List[np.ndarray] = []
+    meth_chunks: List[np.ndarray] = []
     row = 0
     for store in stores:
         for _start, _strand, positions, meth in store.iter_reads():
-            for p, m in zip(positions.tolist(), meth.tolist()):
-                col = pos_index.get(int(p))
-                if col is not None:
-                    mat[row, col] = float(m)
+            pos_arr = np.asarray(positions, dtype=np.int64)
+            if pos_arr.size:
+                row_chunks.append(np.full(pos_arr.size, row, dtype=np.int32))
+                pos_chunks.append(pos_arr)
+                meth_chunks.append(np.asarray(meth, dtype=np.float64))
             row += 1
+    if not row_chunks:
+        return all_pos.astype(np.int32), np.full((n_reads, all_pos.size), np.nan, dtype=float)
+    all_rows = np.concatenate(row_chunks)
+    all_p = np.concatenate(pos_chunks)
+    all_m = np.concatenate(meth_chunks)
+
+    # Priority: Mojo 1.4 downstream kernel (binary-search sparse-to-dense scatter)
+    try:
+        from methyl_utils.mojo_numeric import mojo_numeric_available, site_matrix_scatter
+
+        if mojo_numeric_available():
+            mat = site_matrix_scatter(all_pos.astype(np.int64), n_reads, all_rows, all_p, all_m)
+            return all_pos.astype(np.int32), mat
+    except Exception:
+        pass
+
+    mat = np.full((n_reads, all_pos.size), np.nan, dtype=float)
+    cols = np.searchsorted(all_pos, all_p)
+    valid = (cols >= 0) & (cols < all_pos.size)
+    if np.any(valid):
+        vr = all_rows[valid]
+        vc = cols[valid]
+        vp = all_p[valid]
+        vv = all_m[valid]
+        exact = all_pos[vc] == vp
+        mat[vr[exact], vc[exact]] = vv[exact]
     return all_pos.astype(np.int32), mat
 
 
@@ -90,13 +118,26 @@ def discover_mhbs(
         )
 
     n_sites = positions.size
-    pair_ok = np.zeros(max(n_sites - 1, 0), dtype=bool)
-    pair_r2 = np.zeros(max(n_sites - 1, 0), dtype=float)
-    for i in range(n_sites - 1):
-        r, p, n = _pearson_pair(mat[:, i], mat[:, i + 1])
-        r2 = r * r
-        pair_r2[i] = r2
-        pair_ok[i] = (n >= 3) and (r2 >= r2_min) and (p <= p_max)
+    n_pairs = max(n_sites - 1, 0)
+    pair_ok = np.zeros(n_pairs, dtype=bool)
+    pair_r2 = np.zeros(n_pairs, dtype=float)
+    if n_pairs > 0:
+        used_mojo = False
+        try:
+            from methyl_utils.mojo_numeric import adjacent_pearson_r2_p, mojo_numeric_available
+
+            if mojo_numeric_available():
+                pair_r2, pair_p, pair_n = adjacent_pearson_r2_p(mat)
+                pair_ok = (pair_n >= 3) & (pair_r2 >= r2_min) & (pair_p <= p_max)
+                used_mojo = True
+        except Exception:
+            pass
+        if not used_mojo:
+            for i in range(n_pairs):
+                r, p, n = _pearson_pair(mat[:, i], mat[:, i + 1])
+                r2 = r * r
+                pair_r2[i] = r2
+                pair_ok[i] = (n >= 3) and (r2 >= r2_min) and (p <= p_max)
 
     blocks: List[Tuple[int, int]] = []
     i = 0

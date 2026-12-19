@@ -392,15 +392,19 @@ def _build_module_activity_rows(stage: StageSpec) -> pd.DataFrame:
         metric_df = metric_df.sort_values(col, ascending=False).reset_index(drop=True)
         metric_df["rank"] = metric_df.index + 1
         metric_name = metric_map[col]
-        for _, row in metric_df.iterrows():
+        for mod_val, val, rank_val in zip(
+            metric_df[module_col].tolist(),
+            metric_df[col].tolist(),
+            metric_df["rank"].tolist(),
+        ):
             out_rows.append(
                 {
                     "stage_index": stage.stage_index,
                     "comparison": stage.comparison_label,
-                    "module": str(row[module_col]),
+                    "module": str(mod_val),
                     "metric": metric_name,
-                    "value": float(row[col]),
-                    "rank": int(row["rank"]),
+                    "value": float(val),
+                    "rank": int(rank_val),
                 }
             )
     return pd.DataFrame(out_rows)
@@ -506,7 +510,7 @@ def _build_module_detailed_rows_with_families(
             work["score"] = 0.0
 
         used_family_ids: set[int] = set()
-        for rank_idx, (_, row) in enumerate(work.iterrows(), start=1):
+        for rank_idx, row in enumerate(work.to_dict("records"), start=1):
             label = str(row.get(label_col) or "").strip()
             display = str(row.get(display_col) or label).strip()
             genes = _token_set(row.get(genes_col)) if genes_col else set()
@@ -792,10 +796,15 @@ def render_markdown_report(
                 .agg(value=("value", "mean"))
                 .sort_values(["stage_index", "metric"])
             )
-            for _, row in agg.iterrows():
+            for s_idx, comp, metric, val in zip(
+                agg["stage_index"].tolist(),
+                agg["comparison"].tolist(),
+                agg["metric"].tolist(),
+                agg["value"].tolist(),
+            ):
                 lines.append(
-                    f"- Stage {int(row['stage_index'])} `{row['comparison']}` "
-                    f"{row['metric']}: {float(row['value']):.4f}"
+                    f"- Stage {int(s_idx)} `{comp}` "
+                    f"{metric}: {float(val):.4f}"
                 )
             lines.append("")
 
@@ -812,13 +821,19 @@ def render_markdown_report(
         src = gene_set_metrics_df["gene_set_profile_source"].iloc[0]
         lines.append(f"- Profile source: `{src}`")
         lines.append("")
-        for _, row in gene_set_metrics_df.sort_values(
-            ["stage_index", "category_id"]
-        ).iterrows():
+        gsm_sorted = gene_set_metrics_df.sort_values(["stage_index", "category_id"])
+        for s_idx, comp_lbl, cat_id, frac, n_ov, n_univ in zip(
+            gsm_sorted["stage_index"].tolist(),
+            gsm_sorted["comparison_label"].tolist(),
+            gsm_sorted["category_id"].tolist(),
+            gsm_sorted["fraction"].tolist(),
+            gsm_sorted["n_overlap"].tolist(),
+            gsm_sorted["n_universe"].tolist(),
+        ):
             lines.append(
-                f"- Stage {int(row['stage_index'])} `{row['comparison_label']}` "
-                f"**{row['category_id']}**: "
-                f"{float(row['fraction']):.4f} ({int(row['n_overlap'])}/{int(row['n_universe'])})"
+                f"- Stage {int(s_idx)} `{comp_lbl}` "
+                f"**{cat_id}**: "
+                f"{float(frac):.4f} ({int(n_ov)}/{int(n_univ)})"
             )
         lines.append("")
 
