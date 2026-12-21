@@ -1,0 +1,14 @@
+item,reason
+SRA/ENA FASTQ or BAM as default Goliath ingest,Public FASTQ from SRR30993121 and ERR10114898 lacked MM/ML tags; G3 BAM ERR10114898 header had no MM. Default bacterial_ont_linear_motif ingest needs MM/ML-tagged uBAM or modBAM.
+SRA re-basecalls of MG1655 WT as independent lab replicates,SRR30993121 SRR30993122 SRR30993123 SRR30993124 SRR30993125 are re-basecalls or alternate sampling-rate processings of the same WT laboratory material. They are provenance or caller-sensitivity files only.
+AWS split-context modBAMs as Phase I ingest,Ecoli_WT_5kHz_sup_v5r3_5mC.bam 6mA.bam and 4mC.bam were each called with a single modification model. GoliathExtractor --mod-bam extracts m6A m4C and 5mC from one BAM.
+E. coli DM / DM+M.SssI / DM+M.CviP as laboratory WT,These are methyltransferase-knockout or enzymatic-treatment samples. They belong on the stretch engineered-proxy list.
+WGA runs as environmental or laboratory native samples,WGA DNA is the unmethylated control. Native methylomes only.
+Ottingham clinical isolates,Clinical biorepository. Not environmental/natural.
+SquiDBase ATCC 25922,Clinical-origin CLSI QC strain. ATCC lists isolation as clinical isolate Seattle 1946. Not laboratory-propagated K-12.
+PRJNA1081610,Assemblies present; 0 SRA runs found.
+Tourancheau PRJNA559199 SRR10032546,Older MinION MG1655 native FASTQ; raw signal for re-basecall was not verified in this lock. Optional later chemistry-matched lab check only.
+PacBio 2021-11-Microbial-96plex,Public CCS BAMs exist; barcode-to-E. coli mapping was not verified. Do not cite a specific barcode until mapped.
+PRJNA432505,Illumina/WGS of the SC collection. Not ONT methylomes.
+HG002 and non-E. coli Nature benchmark samples,Wrong organism or human sample.
+isolation_source SRA expansion,Query was not completed with verified ONT native-methylation accessions. Do not invent environmental SRA IDs.

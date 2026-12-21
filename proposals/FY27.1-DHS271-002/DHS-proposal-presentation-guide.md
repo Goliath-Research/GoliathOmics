@@ -12,9 +12,11 @@ This revision replaces the 8 Dec pre-solicitation drafts. Two things changed: th
 
 **DHS271-002**, *Bacterial Pathogen Origin Determination via Direct Methylome Sequencing*, is open. Submit only through the DHS SBIR Portal (https://sbir.dhs.gov/sbir/public). Deadline: **Wed 20 Jan 2027, 1:00 p.m. ET** (30 days from this update). Phase I is a firm-fixed-price contract: **$175,000 for a 5-month base**, plus an optional **$90,000 / 3-month** period, **$265,000** total, 5–8 months. Technical merit is ranked first and cost last. The Phase I technical proposal is capped at **15 pages**. Each small business may submit **no more than two proposals** in this solicitation.
 
-Goliath can now write the proposal as a **feasibility study on an implemented research workflow**, with the origin classifier, stability filter, and field-sample limits as the Phase I questions. Do not write it as a finished origin product. There is still no validated laboratory-vs-environmental performance result, and the public-data panel still needs accession confirmation.
+Goliath can now write the proposal as a **feasibility study on an implemented research workflow**, with the origin classifier, stability filter, and field-sample limits as the Phase I questions. Do not write it as a finished origin product. There is still no validated laboratory-vs-environmental performance result.
 
-Public technical questions are due **30 Dec 2026, 1:00 p.m. ET** to Danette Williams (`danette.williams@hq.dhs.gov`). Direct topic-POC contact closed 7 Dec 2026.
+The locked public panel is **one** laboratory MG1655 WT culture and **18** naturalized-isolate methylomes. A plain classifier on that panel learns **MG1655 versus SC strains**. That call is useless on an incoming sample of unknown strain. Phase I therefore deconvolves nuisance methylation first, then classifies the residual origin signal. Identifiability requires a matched panel in which origin, strain, and growth condition vary independently. Public data cannot supply that panel. Companion file: `DHS-technical-questions.md`. Send requirement questions by **29 Dec 2026**; the official cutoff is **30 Dec 2026, 1:00 p.m. ET**. **5 Jan 2027 is after that cutoff.**
+
+Public technical questions are due **30 Dec 2026, 1:00 p.m. ET** to Danette Williams (`danette.williams@hq.dhs.gov`). Direct topic-POC contact closed 7 Dec 2026. Questions must clarify topic requirements. §3.8 rejects questions that seek advice on a solution approach.
 
 ---
 
@@ -88,7 +90,7 @@ From DHS271-002, final Appendix A:
 - **Phase I:** “Determine the feasibility of using nanopore sequencing to detect pathogen DNA methylation patterns that help distinguish environmental from laboratory growth conditions. The Phase I outcome is a proof-of-concept workflow and small dataset demonstrating a usable discrimination signal with basic performance metrics.”
 - **Phase II:** multiple pathogens and sample types, refined feature extraction and classification, a reference database, and an automated or semi-automated pipeline.
 
-Phase I is **environmental vs laboratory**. Engineered appears in the end-state capability. Keep engineered as a labeled stretch using transparent proxies. Promise the two-class result.
+Phase I wording is **environmental vs laboratory growth conditions**. The Objective is **environmentally acquired vs laboratory propagated**. Engineered appears in the end-state capability. Keep engineered as a labeled stretch using transparent proxies. Ask DHS, before 30 Dec 2026, whether Phase I requires origin-class discrimination, growth-condition discrimination, or both, and whether an incoming isolate may arrive without strain metadata.
 
 ### 4.2 Evaluation criteria (Phase I, decreasing importance) [§4.1]
 
@@ -133,11 +135,11 @@ Format: single column, 12-pt Times New Roman, 1" margins, letter paper; 10-pt al
 
 ### 4.4 Recommended narrative
 
-**Lead sentence for Section I:**
+**Lead sentence for Section I** (revise after the 6 Jan 2027 Q&A if DHS narrows Phase I to growth conditions only):
 
-*"Goliath will test whether nanopore-native bacterial methylomes, summarized as restriction-modification (RM) motif methylation and phase-variable methyltransferase (phasevarion) states, contain growth-condition-invariant features that discriminate environmentally acquired from laboratory-propagated bacteria, and will report a calibrated confidence for each call."*
+*"Goliath will test whether nanopore-native bacterial methylomes can be deconvolved into strain, growth-condition, chemistry, and origin components, and whether the residual origin signal can support a calibrated call, including abstention, for an incoming sample of unknown strain."*
 
-**A. Problem → Section I.** Natural occurrence vs laboratory manipulation. Current attribution uses SNPs, gene content, phylogeny, culture, and PCR. Methylation is promising and dynamic. Innovation: judge features by **stability** — they should vary with origin and stay quiet across the nuisance variables DHS named (growth phase, medium, temperature). Cite topic references [1–5] (now with URLs in the final Appendix A).
+**A. Problem → Section I.** Natural occurrence vs laboratory manipulation. Current attribution uses SNPs, gene content, phylogeny, culture, and PCR. Methylation is promising and dynamic. A plain classifier trained on MG1655 versus the SC isolates learns strain identity. Innovation: treat observed methylation as strain effect + condition effect + chemistry effect + origin effect; estimate the nuisance terms from the sample itself; classify only the residual. Cite topic references [1–5] (now with URLs in the final Appendix A).
 
 **B. Technical approach → Sections II and III.** The workflow that already runs is the starting point. Phase I adds the origin science.
 
@@ -145,22 +147,27 @@ Format: single column, 12-pt Times New Roman, 1" margins, letter paper; 10-pt al
 2. Ingest `MM`/`ML`-tagged uBAM or linear modBAM. Default path skips bundled basecalling.
 3. `MojoLongReadAlign` (preserve `MM`/`ML`) → Nanopore align QC → `GoliathExtractor --mod-bam` for strand-preserved `m6A` / `m4C` / `5mC` → `MojoMotifProfile`.
 4. Motif layer: known *E. coli* Dam / Dcm / EcoKI table plus discovered IUPAC motifs; cohort RM gain/loss and phasevarion flags via `bacterial_motif_compare`. Prefer rarer RM motifs and phasevarion switches over Dam/Dcm alone.
-5. **Phase I stability filter (to be built and tested):** score each feature by origin sensitivity versus condition sensitivity (medium, growth phase, temperature, passage).
-6. **Phase I classifier (to be built and tested):** transparent model on stable features; calibrated probabilities; explicit **indeterminate** output when evidence is thin.
-7. Evaluation: leave-one-condition-out and leave-one-strain-out. Report confidence intervals.
+5. **Phase I deconvolution (to be built and tested):** for each incoming sample, estimate nuisance methylation from the sample itself: which motifs exist in its genome, global occupancy, motif-class ratios, coverage, and chemistry. Subtract those components. The sample carries its own controls, so origin scoring does not require strain or condition metadata.
+6. **Phase I residual classifier (to be built and tested):** classify only the residual origin signal. Report quantitative confidence. If the residual collapses under strain or condition holdout, emit **indeterminate** rather than a guessed origin.
+7. **Identifiability constraint, write this into the Work Plan:** deconvolution separates origin from strain and condition only if the training panel varies those factors independently. Committed base: sequence MG1655, BW25113, and W3110 × 6 G3 conditions on R10.4.1, and keep public SC419/SC452/SC469 methylomes as the natural panel. That varies origin and strain independently. Chemistry stays a nuisance term unless the SC strains can be resequenced on R10.4.1. Public data alone are 1 laboratory culture versus 3 naturalized strains. On that public panel, origin and strain are the same axis.
+8. Evaluation: leave-one-strain-out and leave-one-condition-out on the matched panel; synthetic mixtures as a no-new-biology check that the residual survives mixing. Report confidence intervals and abstention rate.
 
-Pre-declare success criteria. **David, or a scientific advisor, must set the thresholds.** Form: “AUROC ≥ X, calibration error ≤ Y, on held-out conditions, with N biological replicates.”
+Public data remain useful for workflow bring-up, for estimating condition effects on the three naturalized strains, and for showing that a plain classifier tracks strain. They are not the origin-training panel.
+
+GoliathOmics already has human M-value residualization and cell-type deconvolution. The bacterial pack omits blood deconvolution. Bacterial origin deconvolution is Phase I work.
+
+Pre-declare success criteria. **David, or a scientific advisor, must set the thresholds.** Form: “AUROC ≥ X, calibration error ≤ Y, abstention when strain-holdout residual is weak, with N biological replicates and confidence intervals.”
 
 **C. Phase I work plan → Section III (5-month base).**
 
 | Task | Months (from ~May 2027) | Content | Milestone / deliverable |
 |---|---|---|---|
 | T0 Kickoff | M1 | Kickoff call; 2-day Washington, DC post-award meeting (virtual if needed) [§3.5]; lock design, SOPs, success criteria | Monthly report #1; locked design |
-| T1 Panel + workflow bring-up | M1–M2 | Confirm public accessions; provision *E. coli* K-12 MG1655 reference already scripted in GoliathOmics; run `SamplePrepNanoporePipeline` on the locked panel | Sample manifest; QC reports; motif tables |
-| T2 Sequencing (if new data) | M2–M3 | Native-DNA ligation sequencing, no PCR, only if the public panel is insufficient | Raw data with MM/ML tags |
-| T3 Features + stability | M2–M4 | Strand-resolved calls; RM motif and phasevarion features; origin-vs-condition stability scores | Feature table + stability report |
-| T4 Classifier + confidence | M3–M5 | Held-out-condition and held-out-strain splits; calibration; indeterminate rule | Metrics report |
-| T5 Stress tests | M3–M5 | Low-input titration, fragmentation, mixed-sample spike-in | Performance-vs-input/mix curves |
+| T1 Panel + workflow bring-up | M1–M2 | Confirm public accessions; provision *E. coli* K-12 MG1655 reference already scripted in GoliathOmics; run `SamplePrepNanoporePipeline` on the locked public panel; show that a plain classifier tracks strain | Sample manifest; QC reports; motif tables; strain-confounding check |
+| T2 Sequencing | M2–M3 | Native-DNA ligation sequencing, no PCR. Committed: MG1655, BW25113, W3110 × 6 G3 conditions, R10.4.1. Contingent: resequence SC419/SC452/SC469 on R10.4.1 if MTA access is confirmed | Raw data with MM/ML tags; 18-sample manifest, or 36-sample manifest if SC access is confirmed |
+| T3 Features + deconvolution | M2–M4 | Strand-resolved calls; RM motif and phasevarion features; estimate strain, condition, chemistry, and coverage from each sample; residualize | Feature table; nuisance estimates; residual profiles |
+| T4 Residual classifier + confidence | M3–M5 | Classify residual origin signal; held-out strains and conditions; calibration; indeterminate rule when residual is weak | Metrics report, including abstention |
+| T5 Stress tests | M3–M5 | Low-input titration, fragmentation, synthetic mixed-sample spike-in | Performance-vs-input/mix curves |
 | T6 Final report | M5 | Documented workflow + small dataset + metrics; Phase II plan | Final comprehensive report |
 | Monthly | M1–M5 | Monthly call and report [§5.2] | Reports 1–5 |
 
@@ -181,7 +188,7 @@ Contrast with SNP/phylogeny/gene-content attribution, culture, PCR, and strain t
 
 **E. Key personnel / facilities → Sections V, VIII, IX (David fills).** PI primarily employed by Goliath. List foreign nationals (including permanent residents) with Form 11055. Wet-lab path is still the likely weak point: where cultures are grown, who sequences, U.S. core if needed. Goliath must perform at least two-thirds of Phase I work by contract value.
 
-**F. Future R&D → Section VI.** Phase I proves a two-class signal and a documented workflow. Phase II adds pathogens, sample types, classifier, reference database, and a semi-automated pipeline. Species-configurable references already exist; that is the Phase II scaling path.
+**F. Future R&D → Section VI.** Phase I proves that origin residual survives deconvolution on a matched panel, with calibrated abstention, and delivers a documented workflow. Phase II adds pathogens, sample types, a reference database of nuisance and origin components, and a semi-automated pipeline. Species-configurable references already exist; that is the Phase II scaling path.
 
 **G. Commercialization → Section VII.** Answer all three items [§3.4]: (1) transition path to a named DHS use (biosurveillance, forensic, biodefense, border/customs) and private labs; (2) existing related technologies, why this workflow is better, and how you learned that; (3) current commercialization capability, or an honest “none” plus how you will add it. No invented customers or letters.
 
@@ -189,8 +196,11 @@ Contrast with SNP/phylogeny/gene-content attribution, culture, PCR, and strain t
 
 | Risk | Mitigation |
 |---|---|
-| Methylation changes with growth conditions | Stability-ranked features; multiple lab conditions; hold-out conditions; report where the signal fails |
-| Origin confounded with strain (K-12 is a lab strain) | Match strain where possible; leave-one-strain-out; claim only what the design supports |
+| Methylation changes with growth conditions | Estimate condition effect from the sample and the matched panel; hold out conditions; abstain if residual collapses |
+| Origin confounded with strain | Do not train a plain MG1655-versus-SC classifier. Deconvolve strain motif repertoire first. Identifiability requires origin and strain to vary independently |
+| Public panel cannot identify origin | State the limit. Use public data for bring-up and condition estimates. Sequence the 18-sample K-12 panel so origin and strain vary independently |
+| SC strains not catalog items | 36-sample resequencing is contingent on MTA. Committed base is the 18-sample K-12 route. Confirm SC biosafety with the source lab |
+| Residual fails on held-out strain | Calibrated abstention is a deliverable. Low confidence is the correct output |
 | Low-input / degraded / mixed samples | T5 titrations with reported limits of use |
 | Public-data labels | Confirm isolation source on the host record; clinical isolates stay labeled clinical |
 | Overclaiming | Phase I promises feasibility metrics on an implemented research workflow |
@@ -200,10 +210,11 @@ Contrast with SNP/phylogeny/gene-content attribution, culture, PCR, and strain t
 
 Companion file: `DHS-phase1-sample-panel.md`. Confirm every accession on its host before committing. Do not add unverified accessions.
 
-- **Committed Phase I:** two classes, laboratory-propagated vs environmental/natural *E. coli*, ONT-first, PacBio as orthogonal 6mA/4mC ground truth where available.
+- **Public lock, bring-up only:** one laboratory MG1655 WT methylome and 18 naturalized-isolate samples. Use it to run the existing workflow and to show strain confounding. Do not train origin on this lock.
+- **Committed Phase I training panel:** matched 18-vs-18 design. Laboratory: 3 K-12 strains × 6 G3 conditions. Natural: SC419, SC452, SC469 × the same 6 conditions. Prefer one chemistry. Public archives do not supply the laboratory half.
 - **Stretch:** engineered, only as labeled proxies (MTase knockout vs WT, Dam+/Dcm+ cloning hosts, inducible-Dam). Real engineered threat agents are Phase II/III.
 
-Analysis path: public or newly generated native ONT → existing `SamplePrepNanoporePipeline` → motif/phasevarion features → Phase I stability filter and classifier.
+Analysis path: native ONT → existing `SamplePrepNanoporePipeline` → motif/phasevarion features → Phase I deconvolution of strain, condition, chemistry, and coverage → residual origin classifier with calibrated abstention.
 
 ---
 
@@ -259,8 +270,10 @@ If the DHS proposal is identical or essentially equivalent to another submission
 |---|---|
 | **21–23 Dec** | Confirm SAM / SBA / DHS portal / SBIR.gov. Decide PI, key personnel, foreign nationals, wet-lab path |
 | 21–29 Dec | Draft Sections I–III from the updated outline. Confirm public accessions. Optional: run the existing pipeline on one public *E. coli* nanopore sample and use the real QC/motif output as Figure 1, with provenance |
-| **30 Dec, 1:00 p.m. ET** | Last public Q&A. Useful technical questions: Is Phase I strictly two-class? Are mixed-sample tests required in Phase I? Any required data formats? |
-| 6 Jan | Read Q&A; revise |
+| **29 Dec** | Send the §3.8 requirement questions in `DHS-technical-questions.md` to `danette.williams@hq.dhs.gov` |
+| **30 Dec, 1:00 p.m. ET** | Official cutoff. Questions after this time will not be considered. **5 Jan is too late to ask** |
+| 5 Jan | Prepare the Section II/III revision; do not send new technical questions |
+| 6 Jan | Read Q&A; lock whether Phase I must call origin on an isolate of undeclared strain, and whether public data alone can be the Phase I dataset |
 | 13 Jan | Red team; cost tie-out |
 | **~15 Jan** | Upload. Leave buffer for portal traffic [§6.0]. Help Desk (571) 446-4869, `OIPPortalHelpDesk@hq.dhs.gov` |
 | **20 Jan, 1:00 p.m. ET** | Deadline |
@@ -272,7 +285,7 @@ If the DHS proposal is identical or essentially equivalent to another submission
 **Company:** SAM/UEI/CAGE; SBA Control ID; portal accounts; ownership; NAICS/U.S. ownership; foreign affiliations; overhead; fee.  
 **People:** PI and % time (and NIH SBIR time if both); resumes; foreign nationals; consultants.  
 **Wet lab:** culture/extraction site; sequencer ownership; BSL; U.S. core/subcontractor.  
-**Science:** panel size and replicates; success thresholds; engineered stretch in or out; which public accessions survive host confirmation.  
+**Science:** matched-panel strains and sequencing site; success thresholds, including abstention; engineered stretch in or out; which public accessions survive host confirmation.  
 **Commercialization:** any real DHS or end-user contact; IP; commercial track record or “none.”  
 **Optional Figure 1:** only from a real pipeline run, with accession and date.
 
@@ -282,7 +295,7 @@ If the DHS proposal is identical or essentially equivalent to another submission
 
 - DHS, *FY 27.1 SBIR Solicitation_SAM Publish_Final*, 70RSAT27R00000006, uploaded copy used for this update. Sections cited: §1.4, §1.5, §1.8, §2.1–§2.4, §3.0–§3.8, §4.1–§4.2, §5.1–§5.2, §5.4, §5.8, §5.11, §5.14–§5.15, §6.0, §7.0, Appendix A A-4–A-5.
 - DHS news release, 11 Dec 2026 (solicitation open; same dates and award bands).
-- GoliathOmics: `docs/usage/26-bacterial-nanopore-methylome-pack.md`, `docs/workflows/sample-prep.md`, `docs/operators/process-packs.md`, `bacterial_ont_linear_motif.procedure.json`, `sample_prep_nanopore.program.json`, `bacterial_methylome_study_lifecycle.program.json`, `packages/omicsfeatures/omics_features/bacterial_motif.py`, example pack under `docs/examples/samd/bacterial-nanopore-methylome/`.
+- GoliathOmics: `docs/usage/26-bacterial-nanopore-methylome-pack.md`, `docs/workflows/sample-prep.md`, `docs/operators/process-packs.md`, `bacterial_ont_linear_motif.procedure.json`, `sample_prep_nanopore.program.json`, `bacterial_methylome_study_lifecycle.program.json`, `packages/omicsfeatures/omics_features/bacterial_motif.py`, example pack under `docs/examples/samd/bacterial-nanopore-methylome/`. Human residualization exists (`pipeline.residualize_fit`); bacterial origin deconvolution does not.
 - GoliathAlign: `README.md`, `docs/platforms.md`, `docs/cli.md`.
 - GoliathExtractor: `README.md` (`--mod-bam`).
-- Companion files in this folder: `DHS-capability-inventory.md`, `DHS-technical-volume-outline.md`, `DHS-phase1-sample-panel.md`.
+- Companion files in this folder: `DHS-capability-inventory.md`, `DHS-technical-volume-outline.md`, `DHS-phase1-sample-panel.md`, `DHS-technical-questions.md`, `cohorts/README.md`.

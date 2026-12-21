@@ -1,6 +1,6 @@
 # DHS271-002 — Goliath bacterial methylome capability inventory
 
-Inventory date: **21 Dec 2026**. Read from the local trees `C:\Work\GoliathOmics`, `C:\Work\GoliathAlign`, and `C:\Work\GoliathExtractor`. This is a proposal-claim boundary, not a performance report.
+Inventory date: **21 Dec 2026**. Read from the local trees `C:\Work\GoliathOmics`, `C:\Work\GoliathAlign`, and `C:\Work\GoliathExtractor`. This is a proposal-claim boundary, not a performance report. Phase I design notes: `DHS-phase1-sample-panel.md` and `DHS-technical-questions.md`.
 
 The Dec 8 proposal drafts treated the microbial pipeline as planned. That is no longer accurate. The leftover architecture note `docs/architecture/nanopore-bacterial-methylome-plan.md` still says “not yet implemented”; usage docs, fixtures, workers, and tests now describe a shipped research pack.
 
@@ -29,7 +29,9 @@ These items are the feasibility work. They are not current product claims.
 
 - A usable **laboratory vs environmental** discrimination signal on real public or newly generated *E. coli* native-methylation data.
 - An **origin-vs-condition stability filter**. The bacterial lifecycle already runs locus-level `validation.stability`. That is methylation-call stability across study iterations. It is not yet a filter that scores features by origin sensitivity versus growth-condition sensitivity.
-- A **calibrated origin classifier** with an explicit indeterminate / abstain rule for high-consequence use. Motif compare can report cross-validated balanced accuracy on the cohorts it is given. That number is not an origin-performance result until real labeled isolates are run under held-out strains and conditions.
+- **Bacterial origin deconvolution.** Estimate strain motif repertoire, condition occupancy, chemistry, and coverage from an incoming sample; subtract those components; classify residual origin. Human M-value residualization (`pipeline.residualize_fit`) and cell-type deconvolution exist for other assays. The bacterial pack omits blood deconvolution. Bacterial origin deconvolution is Phase I work.
+- A **plain origin classifier** on the public lock would learn MG1655 versus SC strains. Motif compare can report cross-validated balanced accuracy when both classes have n≥2. With the locked laboratory n=1, `_cross_validated_balanced_accuracy` returns no score. That public comparison is a strain-confounding check, not an origin result.
+- **Calibrated abstention** when residual origin signal collapses under strain or condition holdout.
 - **modFDR** control as a named caller-evaluation step. Extractor thresholds exist (`--mod-threshold 0.75`, `--canonical-threshold 0.25`). A Phase I modFDR protocol is still to be written and executed.
 - Low-input, degraded, and mixed-sample stress tests.
 - Confirmed public accessions for a true environmental class. The sample-panel file still lists sources that need host confirmation. SRA/ENA `isolation_source` query has not been recorded.

@@ -1,6 +1,6 @@
 # DHS271-002 Phase I — Technical Proposal outline (paste into Word)
 
-Updated **21 Dec 2026**. Format from final solicitation **70RSAT27R00000006 §3.4**: 12-pt Times New Roman, single column, 1" margins, letter paper; 10-pt allowed in tables/figures. **Header on every page: Goliath Research Inc. | DHS271-002 | Proposal No. ____.** One PDF, **max 15 pages total** (resumes and figures count), unlocked. Title page carries the DHS proprietary legend (§5.4) if you mark anything; mark pages with `*` in both margins. Section order is fixed. Companion files: `DHS-proposal-presentation-guide.md`, `DHS-phase1-sample-panel.md`, `DHS-capability-inventory.md`.
+Updated **21 Dec 2026**. Format from final solicitation **70RSAT27R00000006 §3.4**: 12-pt Times New Roman, single column, 1" margins, letter paper; 10-pt allowed in tables/figures. **Header on every page: Goliath Research Inc. | DHS271-002 | Proposal No. ____.** One PDF, **max 15 pages total** (resumes and figures count), unlocked. Title page carries the DHS proprietary legend (§5.4) if you mark anything; mark pages with `*` in both margins. Section order is fixed. Companion files: `DHS-proposal-presentation-guide.md`, `DHS-phase1-sample-panel.md`, `DHS-capability-inventory.md`, `DHS-technical-questions.md`. Revise Sections II and III after the **6 Jan 2027** Q&A. Technical questions close **30 Dec 2026, 1:00 p.m. ET**.
 
 **Claim rule for every section:** describe the bacterial methylome workflow as implemented research software. Describe origin discrimination, stability filtering, calibrated confidence, and field-sample limits as Phase I experiments. Do not paste performance numbers that have not been measured on real isolates.
 
@@ -12,29 +12,34 @@ Updated **21 Dec 2026**. Format from final solicitation **70RSAT27R00000006 §3.
 
 Paste-ready opening (edit names/thresholds only):
 
-> Goliath will test whether nanopore-native bacterial methylomes, summarized as restriction-modification (RM) motif methylation and phase-variable methyltransferase (phasevarion) states, contain growth-condition-invariant features that discriminate environmentally acquired from laboratory-propagated bacteria, and will report a calibrated confidence for each call.
+> Goliath will test whether nanopore-native bacterial methylomes can be deconvolved into strain, growth-condition, chemistry, and origin components, and whether the residual origin signal can support a calibrated call, including abstention, for an incoming sample of unknown strain.
 
 Then: the DHS decision (natural occurrence vs laboratory manipulation); why PCR / WGS / SNP attribution leaves a gap; why methylation is promising and dynamic; what is new versus topic references 1–5.
 
 What is new, stated accurately:
 
 - An implemented MIT workflow already extracts strand-preserved `m6A` / `m4C` / `5mC`, profiles RM motifs, and compares cohorts by motif sequence, including phasevarion flags.
-- Phase I adds the missing origin science: stability against growth-condition noise, held-out-strain evaluation, calibrated confidence, and limits on low-input / degraded / mixed samples.
+- Phase I adds the missing origin science: deconvolution of strain, condition, chemistry, and coverage; residual origin classification; held-out-strain evaluation; calibrated abstention; and limits on low-input / degraded / mixed samples.
+- A plain classifier on the public panel would learn MG1655 versus SC strains. That call does not transfer to an incoming isolate of unknown strain.
 
 Do not claim a validated origin classifier or an operational three-class system.
 
 ## II. Phase I Technical Objectives (≈1 p)
 
-Committed scope: **two-class, laboratory-propagated vs environmental/natural *E. coli***. Engineered is a labeled stretch using proxies (MTase-knockout vs WT, Dam+/Dcm+ cloning hosts, inducible-Dam), not real synthetic pathogens.
+Committed scope: **deconvolve nuisance methylation, then classify residual origin** on a matched *E. coli* panel. Observed methylation is modeled as strain effect + condition effect + chemistry effect + origin effect. Nuisance terms are estimated from the incoming sample itself: motif repertoire, global occupancy, motif-class ratios, coverage, and chemistry. Engineered is a labeled stretch using proxies (MTase-knockout vs WT, Dam+/Dcm+ cloning hosts, inducible-Dam), not real synthetic pathogens.
+
+**Identifiability, state this in the proposal:** deconvolution separates origin from strain and condition only if training varies those factors independently. The committed 18-sample route sequences MG1655, BW25113, and W3110 × 6 G3 conditions and keeps public SC419/SC452/SC469 methylomes as the natural panel. That varies origin and strain independently. Chemistry remains collinear with origin unless the 36-sample R10.4.1 resequencing of the SC strains is available. Public data alone are 1 laboratory culture versus 3 naturalized strains. On that public panel, origin and strain are the same axis.
+
+**Validation without treating public data as origin truth:** synthetic mixtures and held-out strains/conditions test whether residual origin signal survives. If residual collapses under strain holdout, the model reports low confidence. Calibrated abstention is part of the deliverable.
 
 Objectives as technical questions (David sets the numeric pass criteria):
 
-1. Do motif-level methylation and phasevarion features separate laboratory-propagated from environmental/natural *E. coli* on held-out strains and conditions?
-2. Which features stay stable across growth conditions? Prefer REBASE / RM motif presence and rarer RM or phasevarion systems over per-site Dam/Dcm fractions.
-3. Can a classifier on the stable features output calibrated confidence and abstain as indeterminate?
-4. How does the signal degrade with low input, fragmentation, and mixing?
+1. After deconvolution, does residual methylation separate laboratory-propagated from naturalized *E. coli* on held-out strains and conditions?
+2. Can nuisance components be estimated from a single incoming sample with no strain or condition metadata?
+3. Does the residual survive synthetic mixtures, or does the model abstain?
+4. How does the residual degrade with low input, fragmentation, and mixing?
 
-Pass-criteria form: AUROC ≥ X, calibration error ≤ Y, on held-out conditions, N biological replicates, with confidence intervals.
+Pass-criteria form: AUROC ≥ X, calibration error ≤ Y, abstention rate reported, on held-out strains and conditions, with confidence intervals.
 
 ## III. Phase I Work Plan (≈5.5 p) — the largest section
 
@@ -52,7 +57,7 @@ Default Phase I analysis path, already present in GoliathOmics procedure `bacter
 6. `MojoMotifProfile` → `{sample_id}.motifs.h5` (known Dam `GATC`, Dcm `CCWGG`, EcoKI motifs, plus discovery).
 7. Study lifecycle: locus-level centroid / detector / mapper / enricher, plus `pipeline.bacterial_motif_compare` for RM gain/loss and phasevarion flags. Cross-strain joins use motif sequence, so coordinates need not match.
 
-Phase I science built on that path: origin-vs-condition stability scores; transparent classifier; calibration; indeterminate rule; held-out evaluation; stress tests.
+Phase I science built on that path: estimate strain, condition, chemistry, and coverage from each sample; subtract those components; classify residual origin; calibrate; abstain when residual is weak; hold out strains and conditions; test synthetic mixtures. Human M-value residualization (`pipeline.residualize_fit`) exists for other assays. Bacterial origin deconvolution is Phase I work. The bacterial pack omits blood cell deconvolution.
 
 Licensing sentence: GoliathAlign and GoliathExtractor are MIT-licensed. The workflow does not bundle Dorado, modkit, or ONT Public License v1.0 models. If raw POD5 is used, basecalling is an operator-supplied licensed tool.
 
@@ -60,11 +65,15 @@ Hardware sentence: GoliathAlign long-read and motif engines run through Mojo `De
 
 ### Sample-panel prompt
 
-Use the compact table in `DHS-phase1-sample-panel.md`. Lab: *E. coli* K-12 MG1655 WT/DM from the Nature benchmark (SRA PRJNA1172918 — confirm) + SquiDBase R10.4.1. Environmental/natural: G3 isolates SC419/SC452/SC469 under 5 conditions as the primary stability testbed (ArrayExpress E-MTAB-12128 / PMC9911048) + real SRA/ENA environmental accessions queried by `isolation_source`. Engineered stretch, labeled proxy: inducible-Dam (PMC166483), WT/DM pair, Dam+/Dcm+ hosts. Fill exact replicate counts. Invent no accessions.
+Public lock, bring-up only: `cohorts/README.md`. Lab: one *E. coli* K-12 MG1655 WT laboratory culture (AWS POD5 `Ecoli_WT_5kHz`; SRA provenance `SRR30993121` / `PRJNA1172918`). Natural: 18 native G3 samples from SC419/SC452/SC469 (FAST5 `PRJEB57097`). Use this lock to run the workflow and to show that a plain classifier tracks strain. Do not train origin on it.
+
+Committed training panel: sequence MG1655, BW25113, and W3110 under the same six G3 conditions on R10.4.1. Keep public SC419/SC452/SC469 R9.4.1 methylomes as the natural panel. Chemistry is a deconvolution nuisance term. Contingent 36-sample route: resequence the three SC strains on R10.4.1 only if MTA access is confirmed. Those SC strains have no catalog listing found on 21 Dec 2026. Invent no accessions. Do not pad the laboratory side with re-basecalls, WGA, DM/M.SssI, or clinical isolates. Confirm SC biosafety with the source lab; do not assume BSL-1.
+
+Engineered stretch, labeled proxy: WT/DM pair and DM+M.SssI.
 
 ### Holdout prompt
 
-Commit to **leave-whole-strain-out and leave-whole-condition-out** splits. Report confidence intervals.
+Commit to **leave-whole-strain-out and leave-whole-condition-out** on both origin classes of the matched panel. Add synthetic mixtures. If residual origin signal collapses under strain holdout, report indeterminate. Report confidence intervals and abstention.
 
 ### Platform prompt
 
@@ -72,7 +81,7 @@ ONT-first for Phase I (public isolate breadth; native modification tags). PacBio
 
 ### Risk-language prompt
 
-Fold in: dynamic methylation; condition clustering as a confounder; motif presence over per-site level (Dam/Dcm are poor discriminators alone); caller-threshold / modFDR evaluation; whole-strain holdout with CIs.
+Fold in: dynamic methylation; strain confounding; identifiability requires a matched panel; chemistry mismatch on the public lock; motif presence over per-site level (Dam/Dcm are poor discriminators alone); caller-threshold / modFDR evaluation; whole-strain holdout with CIs; calibrated abstention when residual fails.
 
 ### Bring-up prompt (new)
 
@@ -89,7 +98,7 @@ Related Goliath work to describe, without origin-performance claims:
 - Species-configurable references.
 - Database-governed execution on the GoliathOmics platform.
 
-Say how Phase I differs: those tools produce methylome and motif features; they have not been validated as a pathogen-origin assay.
+Say how Phase I differs: those tools produce methylome and motif features. Human residualization and cell-type deconvolution exist for other assays. Bacterial origin deconvolution has not been built or validated.
 
 ## V. Key Personnel and Bibliography of Directly Related Work (≈2 p)
 
@@ -97,7 +106,7 @@ PI first (primarily employed by Goliath), then key staff/consultants: role, rele
 
 ## VI. Relationship with Future R/R&D (≈0.75 p)
 
-Phase I success = usable two-class discrimination signal, documented workflow, small dataset, basic metrics. Phase II = multiple pathogens and sample types, refined features/classifier, reference database, automated/semi-automated pipeline. Species-configurable references are the scaling path. Phase III = biosurveillance, forensic, biodefense, and laboratory QA use named in the topic.
+Phase I success = residual origin signal after deconvolution, documented workflow, matched small dataset, basic metrics, calibrated abstention. Phase II = multiple pathogens and sample types, refined deconvolution and classification, reference database of nuisance and origin components, automated/semi-automated pipeline. Species-configurable references are the scaling path. Phase III = biosurveillance, forensic, biodefense, and laboratory QA use named in the topic.
 
 ## VII. Commercialization Strategy (≈1.5 p)
 
