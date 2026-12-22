@@ -28,6 +28,8 @@ _STUDY_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$")
 _BUCKET_RE = re.compile(r"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
 
 QNAP_VENDORS = frozenset({"qnap", "myqnapcloud"})
+DEFAULT_NON_PHI_BUCKET = "goliath-omics"
+DEFAULT_PHI_BUCKET = "goliath-omics-phi"
 
 
 class StorageEndpointPolicyError(ValueError):
@@ -36,6 +38,10 @@ class StorageEndpointPolicyError(ValueError):
 
 class PhiEndpointEncryptionRequiredError(StorageEndpointPolicyError):
     """Raised when an upload targets a PHI-class endpoint without client-side encryption or key provider."""
+
+
+class PhiBucketRoutingError(StorageEndpointPolicyError):
+    """Raised when PHI samples or non-PHI assets are routed to the wrong bucket class."""
 
 
 @dataclass(frozen=True)
@@ -316,12 +322,55 @@ def assert_phi_endpoint_encrypted(
         )
 
 
+def assert_bucket_classification_routing(
+    cfg: StorageEndpointConfig,
+    *,
+    payload_class: Literal["phi_sample", "non_phi_asset"],
+    real_data: bool = True,
+    non_phi_bucket: str = DEFAULT_NON_PHI_BUCKET,
+    phi_bucket: str = DEFAULT_PHI_BUCKET,
+) -> None:
+    """Fail closed if PHI samples target the non-PHI bucket or non-PHI assets target the PHI bucket."""
+    validate_endpoint_policy(cfg)
+    bucket = cfg.bucket.strip().lower()
+    non_phi_name = str(non_phi_bucket).strip().lower()
+    phi_name = str(phi_bucket).strip().lower()
+
+    if payload_class == "phi_sample":
+        if real_data and (cfg.data_classification != "phi" or bucket == non_phi_name):
+            raise PhiBucketRoutingError(
+                f"Refusing to route PHI sample payload to non-PHI location {cfg.location_code!r} "
+                f"(bucket={cfg.bucket!r}, data_classification={cfg.data_classification!r}); "
+                f"use sealed PHI bucket {phi_bucket!r}"
+            )
+        if real_data and (not cfg.require_client_side_encryption or not str(cfg.key_provider_ref or "").strip()):
+            raise PhiEndpointEncryptionRequiredError(
+                f"PHI bucket {cfg.bucket!r} must require client-side encryption and bind a key_provider_ref"
+            )
+        return
+
+    if payload_class == "non_phi_asset":
+        if cfg.data_classification == "phi" or bucket == phi_name:
+            raise PhiBucketRoutingError(
+                f"Refusing to route non-PHI asset (genome/index/deliverable) into sealed PHI location "
+                f"{cfg.location_code!r} (bucket={cfg.bucket!r}, data_classification={cfg.data_classification!r}); "
+                f"use non-PHI bucket {non_phi_bucket!r}"
+            )
+        return
+
+    raise StorageEndpointPolicyError(f"Unsupported payload_class: {payload_class!r}")
+
+
 __all__ = [
     "CredentialPresenceStatus",
+    "DEFAULT_NON_PHI_BUCKET",
+    "DEFAULT_PHI_BUCKET",
+    "PhiBucketRoutingError",
     "PhiEndpointEncryptionRequiredError",
     "QNAP_VENDORS",
     "StorageEndpointConfig",
     "StorageEndpointPolicyError",
+    "assert_bucket_classification_routing",
     "assert_phi_endpoint_encrypted",
     "check_credential_presence_by_name",
     "is_qnap_endpoint",

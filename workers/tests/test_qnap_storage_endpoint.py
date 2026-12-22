@@ -29,9 +29,13 @@ from methyl_domain.deid_export import DeidentificationDetermination
 from methyl_domain.sample_storage import S3SampleDestination
 from methyl_domain.storage_encryption import MAGIC, LocalDevStorageKeySession
 from methyl_domain.storage_endpoint_policy import (
+    DEFAULT_NON_PHI_BUCKET,
+    DEFAULT_PHI_BUCKET,
+    PhiBucketRoutingError,
     PhiEndpointEncryptionRequiredError,
     StorageEndpointConfig,
     StorageEndpointPolicyError,
+    assert_bucket_classification_routing,
     assert_phi_endpoint_encrypted,
     check_credential_presence_by_name,
     is_qnap_endpoint,
@@ -409,3 +413,53 @@ def test_verify_script_missing_credentials_returns_error_without_s3_call() -> No
     assert report["error"] == "credentials_missing"
     assert report["credentials"]["present"] is False
     assert not called
+
+
+def test_dual_bucket_routing_guard_separates_phi_and_non_phi() -> None:
+    non_phi_cfg = StorageEndpointConfig(
+        location_code="goliath-qnap-genomes",
+        vendor="myqnapcloud",
+        endpoint_url="https://s3.us-east-1.myqnapcloud.io",
+        bucket=DEFAULT_NON_PHI_BUCKET,
+        addressing_style="path",
+        data_classification="non_phi",
+        require_client_side_encryption=False,
+        key_provider_ref=None,
+    )
+    phi_cfg = StorageEndpointConfig(
+        location_code="goliath-qnap-phi",
+        vendor="myqnapcloud",
+        endpoint_url="https://s3.us-east-1.myqnapcloud.io",
+        bucket=DEFAULT_PHI_BUCKET,
+        addressing_style="path",
+        data_classification="phi",
+        require_client_side_encryption=True,
+        key_provider_ref="openbao",
+    )
+
+    assert_bucket_classification_routing(phi_cfg, payload_class="phi_sample", real_data=True)
+    assert_bucket_classification_routing(non_phi_cfg, payload_class="non_phi_asset", real_data=True)
+
+    with pytest.raises(PhiBucketRoutingError, match="goliath-omics-phi"):
+        assert_bucket_classification_routing(non_phi_cfg, payload_class="phi_sample", real_data=True)
+    with pytest.raises(PhiBucketRoutingError, match="goliath-omics"):
+        assert_bucket_classification_routing(phi_cfg, payload_class="non_phi_asset", real_data=True)
+
+
+def test_goliath_prod_example_is_passwordless_and_splits_phi_bucket() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    prod = json.loads((repo_root / "deploy" / "targets" / "goliath-prod.example.json").read_text(encoding="utf-8"))
+    assert prod["real_data"] is True
+    assert prod["gateway"]["db_login"] == "openbao_issued"
+    assert prod["openbao"]["vm_name"] == "goliath-openbao-1"
+    assert prod["openbao"]["addr"].startswith("https://")
+    assert prod["openbao"]["require_issued_db_login"] is True
+    assert "password" not in prod["database"]
+    assert "password" not in prod["database"]["gateway_role"]
+    assert "password" not in prod["database"]["portal_role"]
+    assert prod["long_term_storage"]["bucket"] == "goliath-omics"
+    assert prod["long_term_storage"]["data_classification"] == "non_phi"
+    assert prod["phi_storage"]["bucket"] == "goliath-omics-phi"
+    assert prod["phi_storage"]["data_classification"] == "phi"
+    assert prod["phi_storage"]["require_client_side_encryption"] is True
+    assert prod["phi_storage"]["key_provider_ref"] == "openbao"

@@ -78,9 +78,10 @@
           "type": "string",
           "enum": [
             "gateway_role",
+            "openbao_issued",
             "owner"
           ],
-          "description": "Database login the gateway uses. gateway_role (default) uses database.gateway_role when its password is set, else database.user. owner always uses database.user and database.password."
+          "description": "Database login the gateway uses. openbao_issued uses short-lived credentials issued by OpenBao (no static password). gateway_role (default) uses database.gateway_role when its password is set, else database.user. owner always uses database.user and database.password."
         }
       }
     },
@@ -199,10 +200,16 @@
         }
       }
     },
+    "openbao": {
+      "$ref": "#/definitions/openbaoVault"
+    },
     "shared_storage": {
       "$ref": "#/definitions/objectStore"
     },
     "long_term_storage": {
+      "$ref": "#/definitions/objectStore"
+    },
+    "phi_storage": {
       "$ref": "#/definitions/objectStore"
     },
     "schema": {
@@ -518,6 +525,29 @@
         "share": {
           "type": "string"
         },
+        "addressing_style": {
+          "type": "string",
+          "enum": [
+            "path",
+            "virtual"
+          ]
+        },
+        "data_classification": {
+          "type": "string",
+          "enum": [
+            "phi",
+            "deidentified",
+            "non_phi"
+          ]
+        },
+        "require_client_side_encryption": {
+          "type": "boolean"
+        },
+        "key_provider_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
         "roles": {
           "type": "array",
           "items": {
@@ -535,6 +565,66 @@
         },
         "secret_access_key": {
           "$ref": "#/definitions/secretRef"
+        }
+      }
+    },
+    "openbaoVault": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vm_name",
+        "addr",
+        "auth_method"
+      ],
+      "properties": {
+        "vm_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "addr": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$"
+        },
+        "cacert": {
+          "type": "string",
+          "minLength": 1
+        },
+        "auth_method": {
+          "type": "string",
+          "enum": [
+            "approle",
+            "token"
+          ]
+        },
+        "transit_mount": {
+          "type": "string",
+          "minLength": 1
+        },
+        "transit_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kv_mount": {
+          "type": "string",
+          "minLength": 1
+        },
+        "require_issued_db_login": {
+          "type": "boolean"
+        },
+        "gateway_db_role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "portal_db_role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bound_cidrs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
