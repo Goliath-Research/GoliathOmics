@@ -48,12 +48,32 @@ flowchart LR
 
 ## Default *E. coli* K-12 MG1655 site provisioning
 
-Provision the default *E. coli* K-12 MG1655 (`NC_000913.3` / `GCF_000005845.2`) reference, GFF3/GTF annotation, and known RM motif table once per cluster:
+Provision the default *E. coli* K-12 MG1655 (`NC_000913.3` / `GCF_000005845.2`) reference, GFF3/GTF/GenBank annotation, and known RM motif table once per cluster. The same two roots hold later microbial species and strains:
+
+```text
+/work/genomes/linear/<species-strain>/<assembly>/       polished FASTA
+/work/genomes/annotation/<species-strain>/<assembly>/   GFF3, GTF, GenBank
+```
+
+Those trees are the shared working copy of `s3://goliath-omics/genomes/` on myQNAPCloud.
 
 ```bash
 scripts/download_ecoli_k12_mg1655.sh
+scripts/sync_genomes_to_s3.sh --only linear/ecoli-k12-mg1655/refseq-asm584v2
+scripts/sync_genomes_to_s3.sh --only annotation/ecoli-k12-mg1655/refseq-asm584v2
 export METHYL_SITE_CONFIG=workflow_engine/domain/profiles/site_ecoli_k12_mg1655.example.json
 ```
+
+On a Windows workstation those Linux scripts run in Docker Desktop.
+
+Workers stay isolated from NCBI, ENA, and public AWS buckets. The operator provisions the locked Phase I public assemblies and raw reads once, then stores them on myQNAPcloud. Long-term S3 keys are read from OpenBao (`goliath-kv`, path `goliath/shared/storage/myqnapcloud-one/reference`). Provision parameters are a JSON document mapped to `Phase1ProvisionConfig`, with CLI flags for the same fields. OpenBao token and AppRole secret-id values stay in 0600 files named by that config. Re-runs skip objects that are already present:
+
+```bash
+scripts/provision_phase1_public_assets.sh --config scripts/phase1_provision.example.json --genomes-only
+scripts/provision_phase1_public_assets.sh --config scripts/phase1_provision.example.json --raw-only
+```
+
+Raw POD5/FAST5 land under `s3://goliath-omics/raw/dhs271-002-phase1/<sample_id>/`. Assemblies use the same `linear/` and `annotation/` genome roots as MG1655. SC419/SC452/SC469 GenBank GCA records contain sequence only, so the provisioner also stores the sequence-identical RefSeq `GCF_` FASTA, GenBank, GFF3, and GTF. RefSeq contig IDs use the `NZ_` prefix; align and annotate against that matching pair.
 
 Committed example files under `docs/examples/samd/bacterial-nanopore-methylome/`:
 

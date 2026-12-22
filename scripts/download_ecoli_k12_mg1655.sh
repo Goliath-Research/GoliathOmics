@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Provision Escherichia coli K-12 MG1655 (RefSeq GCF_000005845.2 / ASM584v2)
-# FASTA, GTF, GFF3, and default RM-motif table under /work/genomes.
+# FASTA, GTF, GFF3, GenBank, and default RM-motif table under /work/genomes.
+#
+# Layout for this and later microbial species/strains:
+#   linear/<species-strain>/<assembly>/       polished FASTA
+#   annotation/<species-strain>/<assembly>/   GFF3, GTF, GenBank
 #
 # Matches workflow_engine/domain/profiles/site_ecoli_k12_mg1655.example.json.
 
@@ -21,8 +25,13 @@ usage() {
   cat <<'EOF'
 Usage: scripts/download_ecoli_k12_mg1655.sh
 
-Download E. coli K-12 MG1655 (ASM584v2) FASTA, GTF, and GFF3 from NCBI RefSeq
-and stage the default known RM-motif TSV for site_ecoli_k12_mg1655.example.json.
+Download E. coli K-12 MG1655 (ASM584v2) FASTA, GTF, GFF3, and GenBank from NCBI
+RefSeq and stage the default known RM-motif TSV for
+site_ecoli_k12_mg1655.example.json.
+
+Later microbial species or strains use the same two roots:
+  linear/<species-strain>/<assembly>/
+  annotation/<species-strain>/<assembly>/
 
 Environment:
   GOLIATH_GENOMES_ROOT   Target genomes root (default: /work/genomes)
@@ -54,10 +63,12 @@ mkdir -p "${LINEAR_DIR}" "${ANNOT_DIR}"
 FASTA="${LINEAR_DIR}/${PREFIX}.fna"
 GTF="${ANNOT_DIR}/${PREFIX}.gtf"
 GFF3="${ANNOT_DIR}/${PREFIX}.gff"
+GENBANK="${ANNOT_DIR}/${PREFIX}.gbff"
 
 fetch_and_unpack "${NCBI_BASE}/${PREFIX}.fna.gz" "${FASTA}"
 fetch_and_unpack "${NCBI_BASE}/${PREFIX}.gtf.gz" "${GTF}"
 fetch_and_unpack "${NCBI_BASE}/${PREFIX}.gff.gz" "${GFF3}"
+fetch_and_unpack "${NCBI_BASE}/${PREFIX}.gbff.gz" "${GENBANK}"
 
 if [[ ! -f "${FASTA}.fai" ]] && command -v samtools >/dev/null 2>&1; then
   log "Indexing ${FASTA} with samtools faidx..."
