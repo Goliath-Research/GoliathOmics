@@ -86,9 +86,28 @@ Use **four reference anchors** to estimate and remove chemistry ($\delta_{\text{
 
    - If MTA access to `SC419`, `SC452`, and `SC469` is confirmed, the contingent 36-sample R10.4.1 resequencing route removes the chemistry axis altogether.
 
+### Verified public bridge & companion accessions (checked on ENA, 22 Dec 2026)
+
+| Study | Run | Strain / sample | Chemistry / instrument | Format & size | Role / caveat |
+|---|---|---|---|---|---|
+| `PRJEB22772` | `ERR2137851` | *E. coli* K-12 MG1655 (`marc_E_coli_K12_MG1655`) | R9.4 1D (`MinION`) | `OXFORDNANOPORE_NATIVE` (`FAST5.tar.gz`, `287 GB`) | Public R9.4 native signal archive; note R9.4 (early MinION) and very large tarball (`ERR2137852` 2D is `121 GB`). |
+| `PRJNA559199` | `SRR10032546` | *E. coli* K-12 MG1655 ATCC 47076 | R9.4.1-era (`MinION`, Tourancheau et al. 2021) | `FASTQ` only (`1.92 Gb`, `196,497` reads; paired WGA `SRR10032545`) | Sequence backup only — raw signal (`FAST5`) is **not** attached on ENA, so it cannot be re-basecalled into `MM`/`ML` uBAM. |
+| `PRJEB74343` | `ERR12997173` | *E. coli* K-12 MG1655 (`ecoli_K-12_MG1655`) | `PromethION` (chemistry unspecified in ENA record) | `OXFORDNANOPORE_NATIVE` (`23.4 GB`) | Verify flow-cell/kit metadata inside tarball header before treating as R9.4.1 vs. R10.4.1. |
+| `PRJEB85558` | `ERR17025883` | *E. coli* K-12 MG1655 DSM 18039 | **R10.4.1 5 kHz** (`PromethION`) | **Single combined `6mA+4mC+5mC` `BAM`** (`2.18 GB`, `184,984` reads, `2.08 Gb`) | Independent R10.4.1 3-mark companion check (not an R9 bridge; `ERR17029706` holds the `23.4 GB` raw archive). |
+
 ### Single-sample inference workflow (no metadata)
 
 1. **Infer chemistry** from read QC and BAM metadata (`median_qscore`, homopolymer indel rate, `MM`/`ML` probability profile, `@RG`/`@PG` tags).
 2. **Apply chemistry calibration** (WGA floor, Dam/Dcm ceiling, and bridge offset $\hat{\delta}_{\text{chem},m}$; mask or down-weight marks unsupported on R9.4.1 such as all-context `m4C`).
 3. **Subtract estimated nuisance components** (strain RM repertoire baseline, coverage, and inferred growth-condition shift $\hat{\gamma}_{\text{cond},m}$).
 4. **Score residual origin** ($\hat{\tau}_{\text{origin}}$) with **calibrated abstention** whenever chemistry uncertainty or strain holdout leaves the residual underpowered.
+
+---
+
+## 7. Modeling Scope: 1 Lab Sample vs. 18 Natural Samples (6 Conditions)
+
+- **Why a supervised 2-class origin classifier is NOT identifiable on `1 + 18`:** With `n_lab = 1` (`LAB_MG1655_WT_5kHz`) and `n_natural = 18` (`SC419`/`SC452`/`SC469` × 6 conditions), there is zero within-class laboratory variance (no condition variation, no second lab strain), and chemistry (`R10.4.1` vs. `R9.4.1`) plus strain (`MG1655` vs. `SC*`) are completely collinear with origin. A binary classifier on `1 + 18` cannot claim origin performance or two-class cross-validated balanced accuracy.
+- **What IS scientifically valid on `1 + 18`:** A **one-class natural-envelope / out-of-distribution (OOD) anomaly prototype**:
+  1. Fit the natural methylation envelope and within-strain condition shifts ($\hat{\gamma}_{\text{cond}}$ across `M9 25°C`, `M9 37°C`, `LB 37°C`, `M9 42°C`, `M9 96h`) on the **18 natural samples** (training on `SC419` + `SC452` across 5 conditions).
+  2. Validate **in-distribution calibration** on the locked holdouts (whole condition `42°C` on `SC419`/`SC452`, and whole strain `SC469` across all 6 conditions) to measure false-alarm rates under unseen strain and stress.
+  3. Apply chemistry calibration (Section 6) to `LAB_MG1655_WT_5kHz` and score it as a **feasibility bring-up anomaly check**—explicitly framed as a pipeline and nuisance-envelope demonstration until the matched multi-strain, multi-condition laboratory panel is sequenced.
