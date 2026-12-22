@@ -63,6 +63,8 @@ Licensing sentence: GoliathAlign and GoliathExtractor are MIT-licensed. The work
 
 Hardware sentence: GoliathAlign long-read and motif engines run through Mojo `DeviceContext`. Direct hardware testing to date covers CPU, NVIDIA, and AMD.
 
+Format & chemistry convergence sentence: Newly sequenced R10.4.1 isolates delivered as native POD5 (or live-called `MM`/`ML`-tagged uBAM) and legacy R9.4.1 public natural-isolate FAST5 archives enter the same `GoliathOmics` path via a pluggable, chemistry-matched basecalling/format-normalization step (converting R9.4.1 FAST5 to POD5 via `pod5 convert fast5` where required, with no conversion for native R10.4.1 POD5) that emits standardized `MM`/`ML`-tagged uBAM. From uBAM onward, both cohorts traverse the identical portable pipeline—`GoliathAlign` (`MojoLongReadAlign` in Mojo on AMD ROCm, NVIDIA, or CPU) → `GoliathExtractor --mod-bam` (Zstd HDF5) → `MojoMotifProfile` → `bacterial_motif_compare` (joined on canonical motif identity across strain assemblies), with sequencing chemistry explicitly modeled as a covariate.
+
 ### Sample-panel prompt
 
 Public lock, bring-up only: `cohorts/README.md`. Lab: one *E. coli* K-12 MG1655 WT laboratory culture (AWS POD5 `Ecoli_WT_5kHz`; SRA provenance `SRR30993121` / `PRJNA1172918`). Natural: 18 native G3 samples from SC419/SC452/SC469 (FAST5 `PRJEB57097`). Use this lock to run the workflow and to show that a plain classifier tracks strain. Do not train origin on it.

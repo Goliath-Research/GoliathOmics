@@ -83,6 +83,8 @@ Default Goliath ingest needs `MM`/`ML`-tagged uBAM or modBAM (`skipBasecall=true
 
 GoliathOmics does not bundle Dorado, modkit, or ONT models.
 
+**Unified format & chemistry convergence:** Native R10.4.1 `POD5` requires no format conversion, whereas legacy R9.4.1 `FAST5` archives are normalized via `pod5 convert fast5` where required; both emit standardized `MM`/`ML`-tagged uBAM via a chemistry-matched, operator-supplied basecaller before entering the identical `GoliathAlign` (`MojoLongReadAlign`) → `GoliathExtractor --mod-bam` (Zstd HDF5) → `MojoMotifProfile` → `bacterial_motif_compare` path, with sequencing chemistry modeled as a covariate.
+
 AWS `Analysis/modbam/bacteria/Ecoli/` files are split by mark. Example WT headers:
 
 - `Ecoli_WT_5kHz_sup_v5r3_5mC.bam`: Dorado `dna_r10.4.1_e8.2_400bps_sup@v5.0.0` + `5mC_5hmC@v3`, aligned to `NC_000913.3`
