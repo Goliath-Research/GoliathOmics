@@ -59,7 +59,13 @@
     "bacterial_envelope": {
       "apply_chemistry_calibration": true,
       "baseline_condition": "M9_37C",
-      "excluded_marks": ["m4C"]
+      "excluded_marks": [],
+      "r9_reference_dirs": null,
+      "r10_reference_dirs": null,
+      "r9_wga_dirs": null,
+      "r10_wga_dirs": null,
+      "r9_bridge_dirs": null,
+      "r10_bridge_dirs": null
     }
   }
 }

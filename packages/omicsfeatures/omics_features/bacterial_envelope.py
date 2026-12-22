@@ -123,7 +123,7 @@ class NaturalEnvelopeConfig:
     min_shared_motifs: int = 1
     baseline_condition: str = "M9_37C"
     housekeeping_motifs: Tuple[str, ...] = ("m6A:GATC:2", "5mC:CCWGG:2")
-    excluded_marks: Tuple[str, ...] = ("m4C",)
+    excluded_marks: Tuple[str, ...] = ()
 
     @classmethod
     def from_mapping(cls, cfg: Optional[Mapping[str, Any]]) -> "NaturalEnvelopeConfig":
@@ -162,8 +162,14 @@ class BacterialNaturalEnvelopeConfig(BaseModel):
     min_shared_motifs: int = Field(default=1, ge=1)
     baseline_condition: str = "M9_37C"
     housekeeping_motifs: List[str] = Field(default_factory=lambda: ["m6A:GATC:2", "5mC:CCWGG:2"])
-    excluded_marks: List[str] = Field(default_factory=lambda: ["m4C"])
+    excluded_marks: List[str] = Field(default_factory=list)
     wga_floor: float = Field(default=0.0, ge=0.0, le=1.0)
+    r9_wga_dirs: Optional[Union[str, List[str]]] = None
+    r10_wga_dirs: Optional[Union[str, List[str]]] = None
+    r9_reference_dirs: Optional[Union[str, List[str]]] = None
+    r10_reference_dirs: Optional[Union[str, List[str]]] = None
+    r9_bridge_dirs: Optional[Union[str, List[str]]] = None
+    r10_bridge_dirs: Optional[Union[str, List[str]]] = None
     bridge_r10: Optional[Dict[str, float]] = None
     bridge_r9: Optional[Dict[str, float]] = None
 
@@ -692,14 +698,13 @@ def load_envelope_metadata(
     project_path: Optional[str | Path] = None,
     metadata_csv: Optional[Union[str, Sequence[str]]] = None,
 ) -> Dict[str, Dict[str, str]]:
-    """Load per-sample strain/condition/chemistry rows from explicit or sidecar CSVs."""
+    """Load optional strain/condition rows from an explicit metadata CSV.
+
+    Chemistry is not taken from CSV. It is detected from the R9.4.1 / R10.4.1
+    reference methylomes, with alignment-QC Q-score as a fallback.
+    """
     tables: Dict[str, Dict[str, str]] = {}
     paths = _csv_paths(metadata_csv)
-    if project_path is not None:
-        project_dir = Path(project_path).expanduser().resolve().parent
-        if not paths:
-            for candidate in sorted(project_dir.glob("*.csv")):
-                paths.append(candidate)
     for path in paths:
         resolved = path if path.is_file() else (
             Path(project_path).expanduser().resolve().parent / path if project_path else path
@@ -734,24 +739,263 @@ def _housekeeping_values(
     return out
 
 
+def _dir_list(value: Optional[Union[str, Sequence[str]]]) -> List[Path]:
+    if value is None:
+        return []
+    if isinstance(value, (str, Path)):
+        return [Path(value)]
+    return [Path(p) for p in value]
+
+
+def _motif_map(sample_dir: str | Path, *, kind: str = "motifs") -> Dict[str, float]:
+    _sid, fids, vals = _read_motifs_dir(sample_dir, kind=kind)
+    return {str(fid): float(vals[j]) for j, fid in enumerate(fids)}
+
+
+def _mean_motif_profile(
+    dirs: Sequence[str | Path], *, kind: str = "motifs"
+) -> Dict[str, float]:
+    buckets: Dict[str, List[float]] = {}
+    for sample_dir in dirs:
+        for fid, value in _motif_map(sample_dir, kind=kind).items():
+            if np.isfinite(value):
+                buckets.setdefault(fid, []).append(float(value))
+    return {fid: float(np.mean(vals)) for fid, vals in buckets.items() if vals}
+
+
+def _collect_motif_values(
+    dirs: Sequence[str | Path], *, kind: str = "motifs"
+) -> List[float]:
+    values: List[float] = []
+    for sample_dir in dirs:
+        values.extend(
+            float(v) for v in _motif_map(sample_dir, kind=kind).values() if np.isfinite(v)
+        )
+    return values
+
+
+def read_sample_median_qscore(sample_dir: str | Path) -> Optional[float]:
+    """Read median Phred Q-score from ``{sample_id}.alignment_qc.json`` when present."""
+    sample_path = Path(sample_dir)
+    candidates = [sample_path / f"{sample_path.name}.alignment_qc.json"]
+    candidates.extend(sorted(sample_path.glob("*.alignment_qc.json")))
+    seen: set[Path] = set()
+    for path in candidates:
+        if path in seen or not path.is_file():
+            continue
+        seen.add(path)
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        for block_name in ("summary", "guardrails"):
+            block = payload.get(block_name) or {}
+            if isinstance(block, Mapping) and block.get("median_qscore") is not None:
+                try:
+                    return float(block["median_qscore"])
+                except (TypeError, ValueError):
+                    continue
+    return None
+
+
+def _profile_distance(
+    sample: Mapping[str, float],
+    reference: Mapping[str, float],
+    keys: Sequence[str],
+) -> float:
+    diffs: List[float] = []
+    for key in keys:
+        left = sample.get(key)
+        right = reference.get(key)
+        if left is None or right is None:
+            continue
+        if np.isfinite(left) and np.isfinite(right):
+            diffs.append((float(left) - float(right)) ** 2)
+    if not diffs:
+        return float("nan")
+    return float(np.sqrt(np.mean(diffs)))
+
+
+def infer_chemistry_from_references(
+    feature_ids: Sequence[str],
+    values: np.ndarray,
+    *,
+    r9_profile: Mapping[str, float],
+    r10_profile: Mapping[str, float],
+    housekeeping_motifs: Sequence[str] = ("m6A:GATC:2", "5mC:CCWGG:2"),
+    excluded_marks: Sequence[str] = (),
+) -> str:
+    """Detect R9.4.1 vs R10.4.1 by comparing a sample to the chemistry references."""
+    sample = {str(fid): float(values[j]) for j, fid in enumerate(feature_ids)}
+    excluded = set(excluded_marks)
+    hk_keys = [
+        motif
+        for motif in housekeeping_motifs
+        if motif in sample and motif in r9_profile and motif in r10_profile
+    ]
+    keys = hk_keys or sorted(
+        fid
+        for fid in set(sample) & set(r9_profile) & set(r10_profile)
+        if _motif_context(fid) not in excluded
+    )
+    d9 = _profile_distance(sample, r9_profile, keys)
+    d10 = _profile_distance(sample, r10_profile, keys)
+    if not np.isfinite(d9) and not np.isfinite(d10):
+        return "unknown"
+    if not np.isfinite(d9):
+        return "R10.4.1"
+    if not np.isfinite(d10):
+        return "R9.4.1"
+    if np.isclose(d9, d10):
+        return "unknown"
+    return "R9.4.1" if d9 < d10 else "R10.4.1"
+
+
+@dataclass(frozen=True)
+class ChemistryReferenceBundle:
+    """Processed R9.4.1 and R10.4.1 reference methylomes used for detection and calibration."""
+
+    r9_profile: Dict[str, float]
+    r10_profile: Dict[str, float]
+    r9_wga_values: Tuple[float, ...]
+    r10_wga_values: Tuple[float, ...]
+    r9_bridge: Dict[str, float]
+    r10_bridge: Dict[str, float]
+    r9_housekeeping: Tuple[float, ...]
+    r10_housekeeping: Tuple[float, ...]
+
+    @property
+    def can_detect(self) -> bool:
+        return bool(self.r9_profile) and bool(self.r10_profile)
+
+
+def _as_runner_config(
+    config: Optional[BacterialNaturalEnvelopeConfig | Dict[str, Any]] = None,
+) -> BacterialNaturalEnvelopeConfig:
+    if isinstance(config, BacterialNaturalEnvelopeConfig):
+        return config
+    if isinstance(config, dict):
+        return BacterialNaturalEnvelopeConfig.from_resolved(config)
+    return BacterialNaturalEnvelopeConfig()
+
+
+def load_chemistry_references(
+    config: Optional[BacterialNaturalEnvelopeConfig | Dict[str, Any]] = None,
+) -> ChemistryReferenceBundle:
+    """Load standard R9.4.1 / R10.4.1 motif references from processed sample directories."""
+    cfg = _as_runner_config(config)
+    r9_native = _dir_list(cfg.r9_reference_dirs) or _dir_list(cfg.r9_bridge_dirs)
+    r10_native = _dir_list(cfg.r10_reference_dirs) or _dir_list(cfg.r10_bridge_dirs)
+    r9_bridge_dirs = _dir_list(cfg.r9_bridge_dirs) or r9_native
+    r10_bridge_dirs = _dir_list(cfg.r10_bridge_dirs) or r10_native
+    r9_profile = _mean_motif_profile(r9_native, kind=cfg.kind)
+    r10_profile = _mean_motif_profile(r10_native, kind=cfg.kind)
+    r9_bridge = dict(cfg.bridge_r9 or {}) or _mean_motif_profile(r9_bridge_dirs, kind=cfg.kind)
+    r10_bridge = dict(cfg.bridge_r10 or {}) or _mean_motif_profile(r10_bridge_dirs, kind=cfg.kind)
+    return ChemistryReferenceBundle(
+        r9_profile=r9_profile,
+        r10_profile=r10_profile,
+        r9_wga_values=tuple(_collect_motif_values(_dir_list(cfg.r9_wga_dirs), kind=cfg.kind)),
+        r10_wga_values=tuple(_collect_motif_values(_dir_list(cfg.r10_wga_dirs), kind=cfg.kind)),
+        r9_bridge=r9_bridge,
+        r10_bridge=r10_bridge,
+        r9_housekeeping=tuple(
+            float(r9_profile[motif])
+            for motif in cfg.housekeeping_motifs
+            if motif in r9_profile and np.isfinite(r9_profile[motif])
+        ),
+        r10_housekeeping=tuple(
+            float(r10_profile[motif])
+            for motif in cfg.housekeeping_motifs
+            if motif in r10_profile and np.isfinite(r10_profile[motif])
+        ),
+    )
+
+
+def detect_sample_chemistry(
+    sample_dir: str | Path,
+    *,
+    references: Optional[ChemistryReferenceBundle] = None,
+    config: Optional[BacterialNaturalEnvelopeConfig | Dict[str, Any]] = None,
+) -> str:
+    """Detect chemistry for a new sample from reference methylomes, then QC."""
+    cfg = _as_runner_config(config)
+    refs = references or load_chemistry_references(cfg)
+    _sid, fids, vals = _read_motifs_dir(sample_dir, kind=cfg.kind)
+    if refs.can_detect:
+        detected = infer_chemistry_from_references(
+            fids,
+            vals,
+            r9_profile=refs.r9_profile,
+            r10_profile=refs.r10_profile,
+            housekeeping_motifs=cfg.housekeeping_motifs,
+            excluded_marks=cfg.excluded_marks,
+        )
+        if detected != "unknown":
+            return detected
+    qscore = read_sample_median_qscore(sample_dir)
+    if qscore is not None:
+        return infer_chemistry_from_qc(qscore)
+    return "unknown"
+
+
+def build_reference_calibrations(
+    references: ChemistryReferenceBundle,
+    *,
+    config: Optional[BacterialNaturalEnvelopeConfig | Dict[str, Any]] = None,
+) -> Dict[str, ChemistryCalibration]:
+    """Build per-chemistry floor/ceiling/bridge calibrations from the standard references."""
+    cfg = _as_runner_config(config)
+    calibrations: Dict[str, ChemistryCalibration] = {}
+    if references.r9_wga_values or references.r9_housekeeping or references.r9_bridge:
+        calibrations["R9.4.1"] = estimate_chemistry_calibration(
+            wga_values=list(references.r9_wga_values) or [cfg.wga_floor],
+            housekeeping_values=list(references.r9_housekeeping) or [1.0],
+            chemistry="R9.4.1",
+            excluded_marks=tuple(cfg.excluded_marks),
+        )
+    if references.r10_wga_values or references.r10_housekeeping or references.r10_bridge:
+        calibrations["R10.4.1"] = estimate_chemistry_calibration(
+            wga_values=list(references.r10_wga_values) or [cfg.wga_floor],
+            housekeeping_values=list(references.r10_housekeeping) or [1.0],
+            chemistry="R10.4.1",
+            bridge_r10=references.r10_bridge or None,
+            bridge_r9=references.r9_bridge or None,
+            excluded_marks=tuple(cfg.excluded_marks),
+        )
+    return calibrations
+
+
 def calibrate_sample_from_motifs(
     sample_dir: str | Path,
     *,
-    metadata: Optional[Mapping[str, str]] = None,
-    config: Optional[BacterialNaturalEnvelopeConfig] = None,
+    references: Optional[ChemistryReferenceBundle] = None,
+    calibrations: Optional[Mapping[str, ChemistryCalibration]] = None,
+    config: Optional[BacterialNaturalEnvelopeConfig | Dict[str, Any]] = None,
 ) -> ChemistryCalibration:
-    """Estimate per-sample chemistry calibration from housekeeping motifs and metadata."""
-    cfg = config or BacterialNaturalEnvelopeConfig()
+    """Detect sample chemistry from R9/R10 references and apply that calibration."""
+    cfg = _as_runner_config(config)
+    refs = references or load_chemistry_references(cfg)
+    chemistry = detect_sample_chemistry(sample_dir, references=refs, config=cfg)
+    built = dict(calibrations or build_reference_calibrations(refs, config=cfg))
+    if chemistry in built:
+        return built[chemistry]
+
     _sid, fids, vals = _read_motifs_dir(sample_dir, kind=cfg.kind)
-    meta = dict(metadata or {})
-    chemistry = str(meta.get("chemistry") or "").strip() or "unknown"
     hk_vals = _housekeeping_values(fids, vals, cfg.housekeeping_motifs)
+    wga_values = (
+        list(refs.r10_wga_values)
+        if chemistry == "R10.4.1"
+        else list(refs.r9_wga_values)
+        if chemistry == "R9.4.1"
+        else [cfg.wga_floor]
+    )
     return estimate_chemistry_calibration(
-        wga_values=[cfg.wga_floor],
+        wga_values=wga_values or [cfg.wga_floor],
         housekeeping_values=hk_vals or [1.0],
         chemistry=chemistry,
-        bridge_r10=cfg.bridge_r10,
-        bridge_r9=cfg.bridge_r9,
+        bridge_r10=refs.r10_bridge or None if chemistry == "R10.4.1" else None,
+        bridge_r9=refs.r9_bridge or None if chemistry == "R10.4.1" else None,
         excluded_marks=tuple(cfg.excluded_marks),
     )
 
@@ -863,6 +1107,12 @@ def run_bacterial_natural_envelope(
         query = [str(p) for p in query_dirs]
 
     metadata = load_envelope_metadata(project_path=project_path, metadata_csv=cfg.metadata_csv)
+    references = load_chemistry_references(cfg)
+    reference_calibrations = (
+        build_reference_calibrations(references, config=cfg)
+        if cfg.apply_chemistry_calibration
+        else {}
+    )
 
     def _meta_list(dirs: Sequence[str]) -> List[Dict[str, str]]:
         return [_metadata_for_sample(d, metadata) for d in dirs]
@@ -875,12 +1125,17 @@ def run_bacterial_natural_envelope(
     train_conditions = [m.get("growth_condition") or m.get("condition") or "" for m in train_meta]
     use_conditions = all(train_strains) and all(train_conditions)
 
-    def _cals(dirs: Sequence[str], metas: Sequence[Mapping[str, str]]) -> Optional[List[ChemistryCalibration]]:
+    def _cals(dirs: Sequence[str]) -> Optional[List[ChemistryCalibration]]:
         if not cfg.apply_chemistry_calibration:
             return None
         return [
-            calibrate_sample_from_motifs(d, metadata=meta, config=cfg)
-            for d, meta in zip(dirs, metas)
+            calibrate_sample_from_motifs(
+                d,
+                references=references,
+                calibrations=reference_calibrations,
+                config=cfg,
+            )
+            for d in dirs
         ]
 
     summary = run_natural_envelope_bringup(
@@ -899,14 +1154,21 @@ def run_bacterial_natural_envelope(
         ]
         if use_conditions
         else None,
-        train_calibrations=_cals(train_dirs, train_meta),
-        holdout_calibrations=_cals(holdout_dirs, holdout_meta),
-        query_calibrations=_cals(query, query_meta),
+        train_calibrations=_cals(train_dirs),
+        holdout_calibrations=_cals(holdout_dirs),
+        query_calibrations=_cals(query),
         config=cfg.to_envelope_config(),
         output_dir=output_dir,
         kind=cfg.kind,
     )
     summary["feature_mode"] = "bacterial_natural_envelope"
+    summary["chemistry_reference"] = {
+        "r9_detected_from_references": bool(references.r9_profile),
+        "r10_detected_from_references": bool(references.r10_profile),
+        "r9_wga_n": len(references.r9_wga_values),
+        "r10_wga_n": len(references.r10_wga_values),
+        "bridge_motifs": sorted(set(references.r9_bridge) & set(references.r10_bridge)),
+    }
     summary["n_query_outside"] = sum(
         1 for s in summary.get("scores") or [] if s.get("group") == "query" and s.get("decision") == "outside_natural_envelope"
     )

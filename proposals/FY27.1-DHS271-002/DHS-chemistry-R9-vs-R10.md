@@ -98,7 +98,7 @@ Use **four reference anchors** to estimate and remove chemistry ($\delta_{\text{
 ### Single-sample inference workflow (no metadata)
 
 1. **Infer chemistry** from read QC and BAM metadata (`median_qscore`, homopolymer indel rate, `MM`/`ML` probability profile, `@RG`/`@PG` tags).
-2. **Apply chemistry calibration** (WGA floor, Dam/Dcm ceiling, and bridge offset $\hat{\delta}_{\text{chem},m}$; mask or down-weight marks unsupported on R9.4.1 such as all-context `m4C`).
+2. **Apply chemistry calibration** (WGA floor, Dam/Dcm ceiling, and bridge offset $\hat{\delta}_{\text{chem},m}$). Keep `m4C` motif presence/absence: K-12 is largely `m4C`-negative, while natural isolates carry strain-specific Type II/III `m4C` systems. R9.4.1 all-context `m4C` occupancy is noisier than R10.4.1, so treat `m4C` primarily as repertoire, not as a cross-chemistry occupancy measurement.
 3. **Subtract estimated nuisance components** (strain RM repertoire baseline, coverage, and inferred growth-condition shift $\hat{\gamma}_{\text{cond},m}$).
 4. **Score residual origin** ($\hat{\tau}_{\text{origin}}$) with **calibrated abstention** whenever chemistry uncertainty or strain holdout leaves the residual underpowered.
 
