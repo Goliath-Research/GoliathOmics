@@ -84,6 +84,22 @@ GoliathOmics is species-agnostic. To run any other bacterium (for example *Pseud
 
 Note that mammalian blood cell deconvolution (`sample.cell_deconvolution`) is omitted from `BacterialMethylomeStudyLifecycle`.
 
+### Stage 1 natural-envelope bring-up
+
+The temporary Stage 1 path reuses `SamplePrepNanoporePipeline` `{sample_id}.motifs.h5` outputs. It does not run the locus-level centroid/detector lifecycle.
+
+Procedure `bacterial_ont_natural_envelope` pins:
+
+- sample prep: `workflow_engine/domain/fixtures/sample_prep_nanopore.program.json`
+- study program: `workflow_engine/domain/fixtures/bacterial_natural_envelope_study.program.json` (`BacterialNaturalEnvelopeStudy`)
+
+`BacterialNaturalEnvelopeStudy` runs:
+
+1. `pipeline.bacterial_motif_compare` as a strain-confounding check on the same motif tables.
+2. `pipeline.bacterial_natural_envelope`, which fits a one-class envelope on natural/environmental samples and scores laboratory queries.
+
+Natural vs laboratory cohorts are resolved from project group labels (`environmental` / `natural` vs `laboratory` / `lab`). `validation_partitions.development_train` and `locked_test` split natural train vs holdout. Optional sidecar CSVs next to `project.json` (or `actionConfig.bacterial_envelope.metadata_csv`) supply `sample_id`, `strain`, `growth_condition`, and `chemistry` for within-strain condition shifts and R9/R10 floor/ceiling calibration. `m4C` is excluded. The claim boundary remains: Stage 1 one-class natural-envelope feasibility score (`n_lab=1`); not a validated two-class origin classifier.
+
 ## Worker configuration reference
 
 See [`scripts/platform_matrix.env`](../../scripts/platform_matrix.env), [`deploy/env/worker.env.example`](../../deploy/env/worker.env.example), and [`deploy/runpod/README.md`](../../deploy/runpod/README.md) for `GOLIATH_ALIGN_IMAGE` / `GOLIATH_ALIGN_BIN`, `GOLIATH_EXTRACTOR_BIN`, and optional `METHYL_NANOPORE_BASECALL_IMAGE` deployment pins.

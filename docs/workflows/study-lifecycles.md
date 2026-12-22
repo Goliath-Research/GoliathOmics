@@ -18,6 +18,7 @@ Back to [DomainProgram catalog](index.md).
 - [RnaSeqStudyLifecycle](#rnaseqstudylifecycle) (`rnaseq_study_lifecycle.program.json`)
 - [ProteomicsStudyLifecycle](#proteomicsstudylifecycle) (`proteomics_study_lifecycle.program.json`)
 - [BacterialMethylomeStudyLifecycle](#bacterialmethylomestudylifecycle) (`bacterial_methylome_study_lifecycle.program.json`)
+- [BacterialNaturalEnvelopeStudy](#bacterialnaturalenvelopestudy) (`bacterial_natural_envelope_study.program.json`)
 - [SaMD_Research](#samd_research) (`samd_research.program.json`)
 - [SaMD_Holdout_Enrichment](#samd_holdout_enrichment) (`samd_holdout_enrichment.program.json`)
 - [SaMD_Pivotal](#samd_pivotal) (`samd_pivotal.program.json`)
@@ -569,6 +570,32 @@ flowchart TD
   n18 --> n19
   classDef terminal fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b
   class n1,n19 terminal
+```
+
+---
+
+## BacterialNaturalEnvelopeStudy
+
+Stage 1 bacterial natural-envelope study: reuse SamplePrepNanoporePipeline motifs.h5, run cohort RM-motif comparison as a strain-confounding check, then score laboratory queries against the natural-isolate envelope with R9/R10 chemistry calibration. One-class feasibility only; not a validated two-class origin classifier.
+
+- **Fixture:** `workflow_engine/domain/fixtures/bacterial_natural_envelope_study.program.json` (v2)
+- **Steps:** 2 executable step(s), 2 unique action(s)
+- **Declared variables:** `bacterialMotifOutputDir`, `bacterialEnvelopeOutputDir`
+- **Actions:** `pipeline.bacterial_motif_compare`, `pipeline.bacterial_natural_envelope`
+
+```mermaid
+flowchart TD
+  n1(["Start"])
+  subgraph sg_1 ["FOREACH (parallel): comparison in project.comparisons"]
+    n2["pipeline.bacterial_motif_compare"]
+  end
+  n3["pipeline.bacterial_natural_envelope"]
+  n4(["End"])
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  classDef terminal fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b
+  class n1,n4 terminal
 ```
 
 ---

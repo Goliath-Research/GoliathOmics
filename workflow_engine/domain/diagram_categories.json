@@ -29,6 +29,7 @@
         "rnaseq_study_lifecycle.program.json",
         "proteomics_study_lifecycle.program.json",
         "bacterial_methylome_study_lifecycle.program.json",
+        "bacterial_natural_envelope_study.program.json",
         "samd_research.program.json",
         "samd_holdout_enrichment.program.json",
         "samd_pivotal.program.json"

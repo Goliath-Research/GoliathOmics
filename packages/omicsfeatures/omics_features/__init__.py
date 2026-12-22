@@ -10,13 +10,17 @@ from .matrix import load_feature_matrix
 from .de_select import DeSelectConfig, run_de_select, select_de_features
 from .bacterial_motif import BacterialMotifCompareConfig, run_bacterial_motif_compare
 from .bacterial_envelope import (
+    BacterialNaturalEnvelopeConfig,
     ChemistryCalibration,
     EnvelopeScore,
     NaturalEnvelopeConfig,
     NaturalEnvelopeModel,
+    calibrate_sample_from_motifs,
     estimate_chemistry_calibration,
     fit_natural_envelope,
     infer_chemistry_from_qc,
+    load_envelope_metadata,
+    run_bacterial_natural_envelope,
     run_natural_envelope_bringup,
 )
 
@@ -31,12 +35,16 @@ __all__ = [
     "run_de_select",
     "BacterialMotifCompareConfig",
     "run_bacterial_motif_compare",
+    "BacterialNaturalEnvelopeConfig",
     "ChemistryCalibration",
     "EnvelopeScore",
     "NaturalEnvelopeConfig",
     "NaturalEnvelopeModel",
+    "calibrate_sample_from_motifs",
     "estimate_chemistry_calibration",
     "fit_natural_envelope",
     "infer_chemistry_from_qc",
+    "load_envelope_metadata",
+    "run_bacterial_natural_envelope",
     "run_natural_envelope_bringup",
 ]

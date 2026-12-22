@@ -438,6 +438,35 @@ class BacterialMotifCompareTaskOutput(ActionOutputBase):
     feature_mode: Literal["bacterial_motif"] = Field(default="bacterial_motif", max_length=32)
 
 
+class BacterialNaturalEnvelopeTaskInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tool: str = "BacterialNaturalEnvelope"
+    project: Optional[str] = None
+    projectPath: Optional[str] = None
+    comparison: Optional[str] = None
+    outputDir: Optional[str] = None
+    resolvedConfigPath: Optional[str] = None
+    stepOverride: Optional[Dict[str, Any]] = None
+
+
+class BacterialNaturalEnvelopeTaskOutput(ActionOutputBase):
+    n_train: int = 0
+    n_holdout: int = 0
+    n_query: int = 0
+    n_query_outside: int = 0
+    n_query_abstain: int = 0
+    holdout_in_envelope_rate: Optional[float] = None
+    holdout_abstain_rate: Optional[float] = None
+    holdout_false_alarm_rate: Optional[float] = None
+    claim_boundary: Optional[Annotated[str, Field(max_length=512)]] = None
+    scores_csv: Optional[Annotated[str, Field(max_length=4096)]] = None
+    summary_json: Optional[Annotated[str, Field(max_length=4096)]] = None
+    feature_mode: Literal["bacterial_natural_envelope"] = Field(
+        default="bacterial_natural_envelope", max_length=32
+    )
+
+
 class BiomarkerFilterTaskOutput(ActionOutputBase):
     n_genes: int
     outputCsv: str = Field(max_length=1024)

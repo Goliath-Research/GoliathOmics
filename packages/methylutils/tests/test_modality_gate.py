@@ -68,16 +68,21 @@ def test_refuse_methyl_action_under_rnaseq() -> None:
         refuse_methyl_action_for_modality("sample.goliath_longread_align", "rnaseq")
     with pytest.raises(ValueError, match="methylation-pack-only"):
         refuse_methyl_action_for_modality("pipeline.bacterial_motif_compare", "rnaseq")
+    with pytest.raises(ValueError, match="methylation-pack-only"):
+        refuse_methyl_action_for_modality("pipeline.bacterial_natural_envelope", "rnaseq")
     refuse_methyl_action_for_modality("pipeline.centroid", "methylation")
     refuse_methyl_action_for_modality("sample.goliath_longread_align", "methylation")
     refuse_methyl_action_for_modality("pipeline.bacterial_motif_compare", "methylation")
+    refuse_methyl_action_for_modality("pipeline.bacterial_natural_envelope", "methylation")
     refuse_methyl_action_for_modality("pipeline.rna_de_select", "rnaseq")
 
 
 def test_bacterial_nanopore_pack_pairing() -> None:
     assert infer_program_family("sample_prep_nanopore.program.json") == "methylation"
     assert infer_program_family("bacterial_methylome_study_lifecycle.program.json") == "methylation"
+    assert infer_program_family("bacterial_natural_envelope_study.program.json") == "methylation"
     assert infer_profile_family("bacterial_ont_linear_motif") == "methylation"
+    assert infer_profile_family("bacterial_ont_natural_envelope") == "methylation"
     enforce_pack_pairing(
         {
             "program_path": "bacterial_methylome_study_lifecycle.program.json",

@@ -17,10 +17,11 @@ import json
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import h5py
 import numpy as np
+from pydantic import BaseModel, ConfigDict, Field
 
 from .feature_store import find_feature_h5, read_feature_datasets
 
@@ -123,6 +124,64 @@ class NaturalEnvelopeConfig:
     baseline_condition: str = "M9_37C"
     housekeeping_motifs: Tuple[str, ...] = ("m6A:GATC:2", "5mC:CCWGG:2")
     excluded_marks: Tuple[str, ...] = ("m4C",)
+
+    @classmethod
+    def from_mapping(cls, cfg: Optional[Mapping[str, Any]]) -> "NaturalEnvelopeConfig":
+        if not isinstance(cfg, Mapping):
+            return cls()
+        kwargs: Dict[str, Any] = {}
+        for key in (
+            "min_scale",
+            "active_threshold",
+            "in_dist_z",
+            "anomaly_z",
+            "min_shared_motifs",
+            "baseline_condition",
+        ):
+            if key in cfg and cfg[key] is not None:
+                kwargs[key] = cfg[key]
+        if cfg.get("housekeeping_motifs") is not None:
+            kwargs["housekeeping_motifs"] = tuple(cfg["housekeeping_motifs"])
+        if cfg.get("excluded_marks") is not None:
+            kwargs["excluded_marks"] = tuple(cfg["excluded_marks"])
+        return cls(**kwargs)
+
+
+class BacterialNaturalEnvelopeConfig(BaseModel):
+    """Study-level runner config for the Stage 1 natural-envelope action."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    kind: str = "motifs"
+    apply_chemistry_calibration: bool = True
+    metadata_csv: Optional[Union[str, List[str]]] = None
+    min_scale: float = Field(default=0.05, ge=0.0)
+    active_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
+    in_dist_z: float = Field(default=2.0, gt=0.0)
+    anomaly_z: float = Field(default=3.5, gt=0.0)
+    min_shared_motifs: int = Field(default=1, ge=1)
+    baseline_condition: str = "M9_37C"
+    housekeeping_motifs: List[str] = Field(default_factory=lambda: ["m6A:GATC:2", "5mC:CCWGG:2"])
+    excluded_marks: List[str] = Field(default_factory=lambda: ["m4C"])
+    wga_floor: float = Field(default=0.0, ge=0.0, le=1.0)
+    bridge_r10: Optional[Dict[str, float]] = None
+    bridge_r9: Optional[Dict[str, float]] = None
+
+    @classmethod
+    def from_resolved(cls, cfg: Optional[Dict[str, Any]]) -> "BacterialNaturalEnvelopeConfig":
+        return cls(**cfg) if isinstance(cfg, dict) else cls()
+
+    def to_envelope_config(self) -> NaturalEnvelopeConfig:
+        return NaturalEnvelopeConfig(
+            min_scale=self.min_scale,
+            active_threshold=self.active_threshold,
+            in_dist_z=self.in_dist_z,
+            anomaly_z=self.anomaly_z,
+            min_shared_motifs=self.min_shared_motifs,
+            baseline_condition=self.baseline_condition,
+            housekeeping_motifs=tuple(self.housekeeping_motifs),
+            excluded_marks=tuple(self.excluded_marks),
+        )
 
 
 @dataclass(frozen=True)
@@ -588,4 +647,271 @@ def run_natural_envelope_bringup(
         "exported_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     json_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    return summary
+
+
+_NATURAL_TOKENS = ("natural", "environmental", "environment", "wild")
+_LAB_TOKENS = ("laboratory", "lab", "propagated")
+
+
+def _sample_id_from_dir(sample_dir: str | Path) -> str:
+    return Path(sample_dir).name
+
+
+def _label_matches(label: str, tokens: Tuple[str, ...]) -> bool:
+    text = str(label).strip().lower()
+    return any(tok in text for tok in tokens)
+
+
+def _csv_paths(value: Optional[Union[str, Sequence[str]]]) -> List[Path]:
+    if value is None:
+        return []
+    if isinstance(value, (str, Path)):
+        return [Path(value)]
+    return [Path(p) for p in value]
+
+
+def _read_metadata_csv(path: Path) -> Dict[str, Dict[str, str]]:
+    if not path.is_file():
+        return {}
+    with path.open("r", encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        if not reader.fieldnames or "sample_id" not in reader.fieldnames:
+            return {}
+        out: Dict[str, Dict[str, str]] = {}
+        for row in reader:
+            sid = str(row.get("sample_id") or "").strip()
+            if not sid:
+                continue
+            out[sid] = {str(k): str(v).strip() if v is not None else "" for k, v in row.items()}
+        return out
+
+
+def load_envelope_metadata(
+    *,
+    project_path: Optional[str | Path] = None,
+    metadata_csv: Optional[Union[str, Sequence[str]]] = None,
+) -> Dict[str, Dict[str, str]]:
+    """Load per-sample strain/condition/chemistry rows from explicit or sidecar CSVs."""
+    tables: Dict[str, Dict[str, str]] = {}
+    paths = _csv_paths(metadata_csv)
+    if project_path is not None:
+        project_dir = Path(project_path).expanduser().resolve().parent
+        if not paths:
+            for candidate in sorted(project_dir.glob("*.csv")):
+                paths.append(candidate)
+    for path in paths:
+        resolved = path if path.is_file() else (
+            Path(project_path).expanduser().resolve().parent / path if project_path else path
+        )
+        tables.update(_read_metadata_csv(resolved))
+    return tables
+
+
+def _metadata_for_sample(
+    sample_dir: str | Path, metadata: Mapping[str, Mapping[str, str]]
+) -> Dict[str, str]:
+    sid = _sample_id_from_dir(sample_dir)
+    row = dict(metadata.get(sid) or {})
+    if "strain" not in row or not row.get("strain"):
+        parts = sid.split("_")
+        if len(parts) >= 2 and parts[0] in {"ENV", "LAB"}:
+            row.setdefault("strain", parts[1])
+    return row
+
+
+def _housekeeping_values(
+    feature_ids: Sequence[str],
+    values: np.ndarray,
+    housekeeping_motifs: Sequence[str],
+) -> List[float]:
+    by_id = {str(fid): float(values[j]) for j, fid in enumerate(feature_ids)}
+    out: List[float] = []
+    for motif in housekeeping_motifs:
+        v = by_id.get(str(motif), float("nan"))
+        if np.isfinite(v):
+            out.append(float(v))
+    return out
+
+
+def calibrate_sample_from_motifs(
+    sample_dir: str | Path,
+    *,
+    metadata: Optional[Mapping[str, str]] = None,
+    config: Optional[BacterialNaturalEnvelopeConfig] = None,
+) -> ChemistryCalibration:
+    """Estimate per-sample chemistry calibration from housekeeping motifs and metadata."""
+    cfg = config or BacterialNaturalEnvelopeConfig()
+    _sid, fids, vals = _read_motifs_dir(sample_dir, kind=cfg.kind)
+    meta = dict(metadata or {})
+    chemistry = str(meta.get("chemistry") or "").strip() or "unknown"
+    hk_vals = _housekeeping_values(fids, vals, cfg.housekeeping_motifs)
+    return estimate_chemistry_calibration(
+        wga_values=[cfg.wga_floor],
+        housekeeping_values=hk_vals or [1.0],
+        chemistry=chemistry,
+        bridge_r10=cfg.bridge_r10,
+        bridge_r9=cfg.bridge_r9,
+        excluded_marks=tuple(cfg.excluded_marks),
+    )
+
+
+def _resolve_envelope_cohorts(
+    project_path: str,
+) -> Tuple[List[str], List[str], Optional[Dict[str, Any]]]:
+    from methyl_utils import load_project
+
+    project = load_project(project_path)
+    groups = project.get_resolved_groups(require_h5=False)
+    if not groups:
+        raise RuntimeError(f"project {project_path} resolved no groups")
+
+    natural_dirs: List[str] = []
+    query_dirs: List[str] = []
+    unlabeled: List[Tuple[str, List[str]]] = []
+    for label, paths in groups:
+        path_list = [str(p) for p in paths]
+        if _label_matches(str(label), _NATURAL_TOKENS):
+            natural_dirs.extend(path_list)
+        elif _label_matches(str(label), _LAB_TOKENS):
+            query_dirs.extend(path_list)
+        else:
+            unlabeled.append((str(label), path_list))
+
+    if not natural_dirs or not query_dirs:
+        # Fall back to control=query / disease=natural, matching motif-compare sides.
+        sided = project._get_resolved_groups_with_side(require_h5=False)
+        natural_dirs = []
+        query_dirs = []
+        for _label, paths, side in sided:
+            if side == "disease":
+                natural_dirs.extend(str(p) for p in paths)
+            else:
+                query_dirs.extend(str(p) for p in paths)
+    if not natural_dirs:
+        raise RuntimeError("natural-envelope requires at least one natural/environmental sample")
+    if not query_dirs:
+        raise RuntimeError("natural-envelope requires at least one laboratory/query sample")
+
+    partitions = getattr(project, "validation_partitions", None)
+    return natural_dirs, query_dirs, partitions if isinstance(partitions, dict) else None
+
+
+def _split_natural_train_holdout(
+    natural_dirs: Sequence[str],
+    partitions: Optional[Mapping[str, Any]],
+) -> Tuple[List[str], List[str]]:
+    if not partitions:
+        return list(natural_dirs), []
+    train_ids = {str(x) for x in (partitions.get("development_train") or [])}
+    holdout_ids = {str(x) for x in (partitions.get("locked_test") or [])}
+    train: List[str] = []
+    holdout: List[str] = []
+    leftover: List[str] = []
+    for sample_dir in natural_dirs:
+        sid = _sample_id_from_dir(sample_dir)
+        if sid in holdout_ids:
+            holdout.append(sample_dir)
+        elif sid in train_ids or not train_ids:
+            train.append(sample_dir)
+        else:
+            leftover.append(sample_dir)
+    if leftover and not holdout:
+        holdout.extend(leftover)
+    elif leftover:
+        train.extend(leftover)
+    if not train:
+        raise RuntimeError("natural-envelope training split resolved no natural samples")
+    return train, holdout
+
+
+def run_bacterial_natural_envelope(
+    *,
+    project_path: Optional[str | Path] = None,
+    output_dir: str | Path,
+    comparison: Optional[str] = None,
+    config: Optional[Dict[str, Any] | BacterialNaturalEnvelopeConfig] = None,
+    natural_train_dirs: Optional[Sequence[str | Path]] = None,
+    natural_holdout_dirs: Optional[Sequence[str | Path]] = None,
+    query_dirs: Optional[Sequence[str | Path]] = None,
+) -> Dict[str, Any]:
+    """Fit the Stage 1 envelope from a project manifest and score lab queries.
+
+    Reuses per-sample ``{sample_id}.motifs.h5`` files emitted by
+    ``SamplePrepNanoporePipeline``. Natural samples form the one-class envelope;
+    laboratory samples are scored as queries. ``comparison`` is accepted for
+    workflow symmetry with motif-compare and is unused.
+    """
+    del comparison
+    cfg = (
+        config
+        if isinstance(config, BacterialNaturalEnvelopeConfig)
+        else BacterialNaturalEnvelopeConfig.from_resolved(config if isinstance(config, dict) else None)
+    )
+    partitions: Optional[Dict[str, Any]] = None
+    if natural_train_dirs is None or query_dirs is None:
+        if not project_path:
+            raise RuntimeError(
+                "run_bacterial_natural_envelope requires project_path or explicit sample dirs"
+            )
+        natural_dirs, resolved_query, partitions = _resolve_envelope_cohorts(str(project_path))
+        train_dirs, holdout_dirs = _split_natural_train_holdout(natural_dirs, partitions)
+        query = [str(p) for p in resolved_query]
+    else:
+        train_dirs = [str(p) for p in natural_train_dirs]
+        holdout_dirs = [str(p) for p in (natural_holdout_dirs or ())]
+        query = [str(p) for p in query_dirs]
+
+    metadata = load_envelope_metadata(project_path=project_path, metadata_csv=cfg.metadata_csv)
+
+    def _meta_list(dirs: Sequence[str]) -> List[Dict[str, str]]:
+        return [_metadata_for_sample(d, metadata) for d in dirs]
+
+    train_meta = _meta_list(train_dirs)
+    holdout_meta = _meta_list(holdout_dirs)
+    query_meta = _meta_list(query)
+
+    train_strains = [m.get("strain") or "" for m in train_meta]
+    train_conditions = [m.get("growth_condition") or m.get("condition") or "" for m in train_meta]
+    use_conditions = all(train_strains) and all(train_conditions)
+
+    def _cals(dirs: Sequence[str], metas: Sequence[Mapping[str, str]]) -> Optional[List[ChemistryCalibration]]:
+        if not cfg.apply_chemistry_calibration:
+            return None
+        return [
+            calibrate_sample_from_motifs(d, metadata=meta, config=cfg)
+            for d, meta in zip(dirs, metas)
+        ]
+
+    summary = run_natural_envelope_bringup(
+        natural_train_dirs=train_dirs,
+        natural_holdout_dirs=holdout_dirs,
+        query_dirs=query,
+        train_strains=train_strains if use_conditions else None,
+        train_conditions=train_conditions if use_conditions else None,
+        holdout_conditions=[
+            (m.get("growth_condition") or m.get("condition") or None) for m in holdout_meta
+        ]
+        if use_conditions
+        else None,
+        query_conditions=[
+            (m.get("growth_condition") or m.get("condition") or None) for m in query_meta
+        ]
+        if use_conditions
+        else None,
+        train_calibrations=_cals(train_dirs, train_meta),
+        holdout_calibrations=_cals(holdout_dirs, holdout_meta),
+        query_calibrations=_cals(query, query_meta),
+        config=cfg.to_envelope_config(),
+        output_dir=output_dir,
+        kind=cfg.kind,
+    )
+    summary["feature_mode"] = "bacterial_natural_envelope"
+    summary["n_query_outside"] = sum(
+        1 for s in summary.get("scores") or [] if s.get("group") == "query" and s.get("decision") == "outside_natural_envelope"
+    )
+    summary["n_query_abstain"] = sum(
+        1 for s in summary.get("scores") or [] if s.get("group") == "query" and s.get("decision") == "abstain"
+    )
+    Path(summary["summary_json"]).write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary

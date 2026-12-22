@@ -1,4 +1,4 @@
-"""Nanopore sample-prep and bacterial motif-compare in-process handlers."""
+"""Nanopore sample-prep and bacterial motif/envelope in-process handlers."""
 
 from __future__ import annotations
 
@@ -33,6 +33,8 @@ from ..task_models.nanopore_prep_models import (
 from ..task_models.pipeline_models import (
     BacterialMotifCompareTaskInput,
     BacterialMotifCompareTaskOutput,
+    BacterialNaturalEnvelopeTaskInput,
+    BacterialNaturalEnvelopeTaskOutput,
 )
 from .common import resolve_reference_fasta
 from .sample_prep import _drop_local_bam_on_failure
@@ -374,4 +376,49 @@ def _handle_bacterial_motif_compare(
         balanced_accuracy=result.get("balanced_accuracy"),
         motif_compare_csv=result.get("motif_compare_csv"),
         results_json=result.get("results_json"),
+    )
+
+
+def _handle_bacterial_natural_envelope(
+    _capability: str, _action_name: str, input: BacterialNaturalEnvelopeTaskInput
+) -> BacterialNaturalEnvelopeTaskOutput:
+    from methyl_utils import load_project
+    from methyl_utils.action_config_resolver import resolve_for_project
+    from omics_features.bacterial_envelope import run_bacterial_natural_envelope
+
+    project = input.projectPath or input.project
+    if not project:
+        raise RuntimeError("pipeline.bacterial_natural_envelope requires projectPath or project")
+    project_obj = load_project(str(project))
+    output_dir = input.outputDir
+    if not output_dir:
+        output_dir = str(Path(project_obj.get_project_root()) / "bacterial_natural_envelope")
+
+    cfg = dict(
+        resolve_for_project(
+            "bacterial_envelope",
+            project_obj,
+            resolved_config_path=input.resolvedConfigPath,
+            step_override=input.stepOverride,
+        )
+    )
+    result = run_bacterial_natural_envelope(
+        project_path=str(project),
+        output_dir=output_dir,
+        comparison=input.comparison,
+        config=cfg,
+    )
+    return BacterialNaturalEnvelopeTaskOutput(
+        status="ok",
+        n_train=int(result.get("n_train") or 0),
+        n_holdout=int(result.get("n_holdout") or 0),
+        n_query=int(result.get("n_query") or 0),
+        n_query_outside=int(result.get("n_query_outside") or 0),
+        n_query_abstain=int(result.get("n_query_abstain") or 0),
+        holdout_in_envelope_rate=result.get("holdout_in_envelope_rate"),
+        holdout_abstain_rate=result.get("holdout_abstain_rate"),
+        holdout_false_alarm_rate=result.get("holdout_false_alarm_rate"),
+        claim_boundary=result.get("claim_boundary"),
+        scores_csv=result.get("scores_csv"),
+        summary_json=result.get("summary_json"),
     )

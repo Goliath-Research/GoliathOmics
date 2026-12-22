@@ -1,0 +1,65 @@
+{
+  "pipelineProcedure": "bacterial_ont_natural_envelope",
+  "catalog": {
+    "title": "Bacterial ONT Stage 1 natural envelope",
+    "summary": "Temporary Stage 1 procedure: Nanopore bacterial methylomes through SamplePrepNanoporePipeline, then a one-class natural-envelope score of laboratory queries against natural isolates with R9/R10 chemistry calibration.",
+    "visibility": "operator",
+    "lifecycle": "active",
+    "family": "specialty"
+  },
+  "description": "Stage 1 bacterial origin bring-up: reuse bacterial_ont_linear_motif sample prep (MojoLongReadAlign -> GoliathExtractor --mod-bam -> MojoMotifProfile motifs.h5), then BacterialNaturalEnvelopeStudy. Motif comparison is a strain-confounding check. The envelope score is a one-class feasibility tool for n_lab=1 vs natural isolates, not a validated two-class origin classifier.",
+  "pipelineProfile": "samd_research",
+  "researchMode": "gene_fc",
+  "analyteExpectation": [
+    "bacterial_isolate",
+    "microbial_gdna",
+    "bacterial_gdna",
+    "bacteria",
+    "bacterial",
+    "microbial",
+    "prokaryote",
+    "bacterial_culture"
+  ],
+  "libraryProtocol": "nanopore_native",
+  "alignmentMode": "nanopore_linear",
+  "usePangenome": false,
+  "useNanopore": true,
+  "skipBasecall": true,
+  "skipAlign": false,
+  "samplePrepProgram": "workflow_engine/domain/fixtures/sample_prep_nanopore.program.json",
+  "lifecycleProgram": "workflow_engine/domain/fixtures/bacterial_natural_envelope_study.program.json",
+  "runDmpSelection": false,
+  "runGeneFeaturecuts": false,
+  "stabilityFeaturecutsEnabled": false,
+  "stabilityGeneFeaturecutsEnabled": false,
+  "actionConfig": {
+    "sample_prep": {
+      "library_protocol": "nanopore_native",
+      "skip_basecall": true,
+      "skip_align": false
+    },
+    "goliath_longread_align": {
+      "alignment_mode": "nanopore_linear",
+      "device": "auto",
+      "preserve_mod_tags": true
+    },
+    "goliath_mod_extract": {
+      "contexts": ["m6A", "m4C", "5mC"],
+      "strand_specific": true,
+      "min_cov": 10
+    },
+    "goliath_motif_profile": {
+      "device": "auto",
+      "mod_contexts": ["m6A", "m4C", "5mC"]
+    },
+    "cell_deconvolution": null,
+    "bacterial_motif": {
+      "cross_strain_mode": true
+    },
+    "bacterial_envelope": {
+      "apply_chemistry_calibration": true,
+      "baseline_condition": "M9_37C",
+      "excluded_marks": ["m4C"]
+    }
+  }
+}

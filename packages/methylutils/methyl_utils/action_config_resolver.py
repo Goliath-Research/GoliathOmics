@@ -50,6 +50,7 @@ ActionConfigKey = Literal[
     "goliath_mod_extract",
     "goliath_motif_profile",
     "bacterial_motif",
+    "bacterial_envelope",
 ]
 
 DEFAULT_SITE_PATH = Path("/work/site/methyl_site.json")

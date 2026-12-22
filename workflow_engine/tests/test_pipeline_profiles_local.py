@@ -44,6 +44,12 @@ def test_load_bacterial_ont_procedure_and_scope_flags() -> None:
     proc = load_procedure("bacterial_ont_linear_motif")
     assert proc.get("pipelineProcedure") == "bacterial_ont_linear_motif"
     assert proc.get("libraryProtocol") == "nanopore_native"
+    envelope_proc = load_procedure("bacterial_ont_natural_envelope")
+    assert envelope_proc.get("pipelineProcedure") == "bacterial_ont_natural_envelope"
+    assert envelope_proc.get("samplePrepProgram", "").endswith("sample_prep_nanopore.program.json")
+    assert envelope_proc.get("lifecycleProgram", "").endswith(
+        "bacterial_natural_envelope_study.program.json"
+    )
 
     for valid_analyte in ("bacterial_isolate", "microbial_gdna"):
         validate_procedure_analyte(
@@ -93,6 +99,14 @@ def test_phase1_bacterial_configs_match_schemas() -> None:
     assert isinstance(proc["useNanopore"], bool)
     assert isinstance(proc["skipBasecall"], bool)
     assert isinstance(proc["skipAlign"], bool)
+
+    envelope_proc = _load_json(
+        DOMAIN / "profiles" / "procedures" / "bacterial_ont_natural_envelope.procedure.json"
+    )
+    for req in proc_schema["required"]:
+        assert req in envelope_proc
+    assert envelope_proc["libraryProtocol"] == "nanopore_native"
+    assert envelope_proc["lifecycleProgram"].endswith("bacterial_natural_envelope_study.program.json")
 
     site_schema = _load_json(SCHEMAS_CONFIG / "site_manifest.schema.json")
     site = _load_json(DOMAIN / "profiles" / "site_ecoli_k12_mg1655.example.json")

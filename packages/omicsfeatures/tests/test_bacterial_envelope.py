@@ -13,6 +13,7 @@ from omics_features.bacterial_envelope import (
     estimate_chemistry_calibration,
     fit_natural_envelope,
     infer_chemistry_from_qc,
+    run_bacterial_natural_envelope,
     run_natural_envelope_bringup,
 )
 from omics_features.feature_store import write_sample_features
@@ -171,3 +172,98 @@ def test_stage1_1_vs_18_envelope_and_real_h5_roundtrip(tmp_path: Path) -> None:
     assert "m6A:GCACNNNNNNGTT:3" in by_id["LAB_MG1655_WT_5kHz"]["novel_active_motifs"]
     assert "m6A:NAT_RM1:2" in by_id["LAB_MG1655_WT_5kHz"]["missing_conserved_motifs"]
     assert h5py.is_hdf5(q_novel / "LAB_MG1655_WT_5kHz.motifs.h5")
+
+
+def test_project_runner_uses_partitions_metadata_and_motifs_h5(tmp_path: Path) -> None:
+    rng = np.random.default_rng(11)
+    conds = ["M9_25C", "M9_37C", "LB_37C", "M9_96h", "M9_42C"]
+
+    def _natural_row(cond: str) -> dict[str, float]:
+        delta = {"M9_25C": -0.04, "M9_37C": 0.0, "LB_37C": 0.06, "M9_96h": -0.08, "M9_42C": -0.16}[cond]
+        return {
+            "m6A:GATC:2": float(np.clip(0.86 + rng.normal(0, 0.01), 0.0, 1.0)),
+            "5mC:CCWGG:2": float(np.clip(0.87 + rng.normal(0, 0.01), 0.0, 1.0)),
+            "m6A:NAT_RM1:2": float(np.clip(0.70 + delta + rng.normal(0, 0.015), 0.0, 1.0)),
+            "m4C:NOISE:1": 0.35,
+        }
+
+    samples_root = tmp_path / "samples"
+    samples_root.mkdir()
+    natural_ids: list[str] = []
+    train_ids: list[str] = []
+    holdout_ids: list[str] = []
+    meta_rows = ["sample_id,strain,growth_condition,chemistry"]
+    for strain in ("SC419", "SC452"):
+        for cond in conds:
+            sid = f"ENV_{strain}_{cond}"
+            _write_motifs(samples_root, sid, _natural_row(cond))
+            natural_ids.append(sid)
+            meta_rows.append(f"{sid},{strain},{cond},R9.4.1")
+            if cond == "M9_42C":
+                holdout_ids.append(sid)
+            else:
+                train_ids.append(sid)
+    for cond in conds:
+        sid = f"ENV_SC469_{cond}"
+        _write_motifs(samples_root, sid, _natural_row(cond))
+        natural_ids.append(sid)
+        holdout_ids.append(sid)
+        meta_rows.append(f"{sid},SC469,{cond},R9.4.1")
+
+    lab_id = "LAB_MG1655_WT_5kHz"
+    _write_motifs(
+        samples_root,
+        lab_id,
+        {
+            "m6A:GATC:2": 0.96,
+            "5mC:CCWGG:2": 0.98,
+            "m6A:AACNNNNNNGTGC:2": 0.92,
+            "m6A:GCACNNNNNNGTT:3": 0.95,
+        },
+    )
+    meta_rows.append(f"{lab_id},MG1655,M9_37C,R10.4.1")
+    (tmp_path / "sample_metadata.csv").write_text("\n".join(meta_rows) + "\n", encoding="utf-8")
+    (tmp_path / "laboratory_ids.csv").write_text(lab_id + "\n", encoding="utf-8")
+    (tmp_path / "natural_ids.csv").write_text("\n".join(natural_ids) + "\n", encoding="utf-8")
+
+    project = {
+        "project_name": "envelope_stage1",
+        "output_base": str(tmp_path / "out"),
+        "samples_base_path": str(samples_root),
+        "controls": {
+            "label": "laboratory_propagated",
+            "groups": [{"label": "laboratory", "sample_paths": ["laboratory_ids.csv"]}],
+        },
+        "diseases": {
+            "label": "environmental_natural",
+            "groups": [{"label": "environmental_natural", "sample_paths": ["natural_ids.csv"]}],
+        },
+        "comparisons": "control_vs_each_disease",
+        "chromosomes": ["NC_000913.3"],
+        "contexts": ["m6A", "m4C", "5mC"],
+        "validation_partitions": {
+            "development_train": [lab_id, *train_ids],
+            "locked_test": holdout_ids,
+        },
+        "regulatory": {
+            "primary_modality": "methylation",
+            "primary_analyte": "bacterial_isolate",
+        },
+    }
+    project_path = tmp_path / "project.json"
+    project_path.write_text(json.dumps(project), encoding="utf-8")
+
+    summary = run_bacterial_natural_envelope(
+        project_path=project_path,
+        output_dir=tmp_path / "envelope_out",
+        config={"metadata_csv": "sample_metadata.csv", "apply_chemistry_calibration": True},
+    )
+    assert summary["n_train"] == 8
+    assert summary["n_holdout"] == 7
+    assert summary["n_query"] == 1
+    assert summary["feature_mode"] == "bacterial_natural_envelope"
+    by_id = {s["sample_id"]: s for s in summary["scores"]}
+    assert by_id[lab_id]["decision"] == "outside_natural_envelope"
+    assert by_id[lab_id]["chemistry_applied"] == "R10.4.1"
+    assert by_id[train_ids[0]]["chemistry_applied"] == "R9.4.1"
+    assert "m4C:NOISE:1" not in summary["envelope_motifs"]

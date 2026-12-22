@@ -92,6 +92,7 @@ PROT_PREP="$FIXTURES/sample_prep_proteomics.program.json"
 PROT_LIFECYCLE="$FIXTURES/proteomics_study_lifecycle.program.json"
 NANOPORE_PREP="$FIXTURES/sample_prep_nanopore.program.json"
 BACT_LIFECYCLE="$FIXTURES/bacterial_methylome_study_lifecycle.program.json"
+BACT_ENVELOPE="$FIXTURES/bacterial_natural_envelope_study.program.json"
 [[ -f "$LIFECYCLE" ]] || LIFECYCLE="$REPO_FIXTURES/study_validation_lifecycle.program.json"
 [[ -f "$SAMPLE_PREP" ]] || SAMPLE_PREP="$REPO_FIXTURES/sample_prep.program.json"
 [[ -f "$REMEDIATE" ]] || REMEDIATE="$REPO_FIXTURES/sample_prep_remediate.program.json"
@@ -101,6 +102,7 @@ BACT_LIFECYCLE="$FIXTURES/bacterial_methylome_study_lifecycle.program.json"
 [[ -f "$PROT_LIFECYCLE" ]] || PROT_LIFECYCLE="$REPO_FIXTURES/proteomics_study_lifecycle.program.json"
 [[ -f "$NANOPORE_PREP" ]] || NANOPORE_PREP="$REPO_FIXTURES/sample_prep_nanopore.program.json"
 [[ -f "$BACT_LIFECYCLE" ]] || BACT_LIFECYCLE="$REPO_FIXTURES/bacterial_methylome_study_lifecycle.program.json"
+[[ -f "$BACT_ENVELOPE" ]] || BACT_ENVELOPE="$REPO_FIXTURES/bacterial_natural_envelope_study.program.json"
 for f in "$SAMPLE_PREP" "$REMEDIATE" "$LIFECYCLE"; do
   [[ -f "$f" ]] || { echo "Missing $f" >&2; exit 1; }
 done
@@ -139,6 +141,9 @@ if [[ -f "$NANOPORE_PREP" ]]; then
 fi
 if [[ -f "$BACT_LIFECYCLE" ]]; then
   compile_one "$BACT_LIFECYCLE" "$OUTPUT_DIR/bacterial_methylome_study_lifecycle_compiled.json"
+fi
+if [[ -f "$BACT_ENVELOPE" ]]; then
+  compile_one "$BACT_ENVELOPE" "$OUTPUT_DIR/bacterial_natural_envelope_study_compiled.json"
 fi
 
 CATALOG_JSON=""
