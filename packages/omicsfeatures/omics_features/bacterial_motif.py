@@ -133,7 +133,7 @@ def _classify_rm_status(
         return "gain_in_disease"
     if control_mean >= cfg.active_threshold and disease_mean <= cfg.inactive_threshold:
         return "loss_in_disease"
-    sig = math.isnan(bh_fdr) or bh_fdr <= cfg.fdr_alpha
+    sig = math.isfinite(bh_fdr) and bh_fdr <= cfg.fdr_alpha
     if abs(delta) >= cfg.min_delta and sig:
         return "differential"
     if control_mean >= cfg.active_threshold and disease_mean >= cfg.active_threshold:
@@ -153,7 +153,7 @@ def _resolve_two_groups_for_motifs(
         raise RuntimeError(f"project {project_path} resolved no groups")
     label_to_paths = {str(label): [str(p) for p in paths] for label, paths in groups}
     labels = list(label_to_paths.keys())
-    control_tokens = ("healthy", "control", "normal")
+    control_tokens = ("healthy", "control", "normal", "laboratory", "lab")
 
     control_label: Optional[str] = None
     disease_label: Optional[str] = None

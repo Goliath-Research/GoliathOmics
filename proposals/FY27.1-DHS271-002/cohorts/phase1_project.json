@@ -28,6 +28,13 @@
   "chromosomes": [
     "NC_000913.3"
   ],
+  "cross_strain_join": "motif_identity",
+  "reference_assemblies": {
+    "MG1655": "NC_000913.3",
+    "SC419": "GCA_902810255.1",
+    "SC452": "GCA_902810195.1",
+    "SC469": "GCA_902810165.1"
+  },
   "contexts": [
     "m6A",
     "m4C",
