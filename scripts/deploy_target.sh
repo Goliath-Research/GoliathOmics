@@ -194,13 +194,23 @@ real_data="$(jq -r '.real_data // false' "$PROFILE")"
 validate_gateway_db_login() {
   local mode="$1"
   case "$mode" in
-    owner|gateway_role) ;;
+    owner|gateway_role|openbao_issued) ;;
     *)
-      die "gateway.db_login must be owner or gateway_role (got: ${mode})"
+      die "gateway.db_login must be owner, gateway_role, or openbao_issued (got: ${mode})"
       ;;
   esac
   if [[ "$real_data" == "true" && "$mode" == "owner" ]]; then
-    die "Refusing gateway.db_login=owner on real_data target (${TARGET}); use gateway_role (goliath_gateway)."
+    die "Refusing gateway.db_login=owner on real_data target (${TARGET}); use openbao_issued or gateway_role (goliath_gateway)."
+  fi
+  if [[ "$mode" == "openbao_issued" ]]; then
+    local bao_addr bao_role
+    bao_addr="$(jq_get '.openbao.addr // empty')"
+    bao_role="$(jq_get '.openbao.gateway_db_role // empty')"
+    case "$bao_addr" in
+      https://*) ;;
+      *) die "gateway.db_login=openbao_issued requires openbao.addr starting with https://" ;;
+    esac
+    [[ -n "$bao_role" ]] || die "gateway.db_login=openbao_issued requires openbao.gateway_db_role"
   fi
 }
 validate_gateway_db_login "$(jq_get '.gateway.db_login // "gateway_role"')"
@@ -299,7 +309,13 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   info "schema: goliathapp=$(jq_get '.schema.goliathapp // "per-release"') apply=$(jq_get '.schema.apply // "unset"') force=${FORCE_SCHEMA}"
   info "dual_activation: $(jq -r '.dual_activation // false' "$PROFILE") (gateway WF_WAKE_POSTGRES / worker WORKER_WAKE_HTTP when true)"
   info "shared storage: $(jq_get '.shared_storage.provider // "none"') $(jq_get '.shared_storage.endpoint // ""') bucket=$(jq_get '.shared_storage.bucket // ""')"
-  info "long-term storage: $(jq_get '.long_term_storage.provider // "none"') endpoint=$(jq_get '.long_term_storage.endpoint // ""') roles=$(jq_get '[.long_term_storage.roles[]?] | join(",")')"
+  info "long-term storage: $(jq_get '.long_term_storage.provider // "none"') endpoint=$(jq_get '.long_term_storage.endpoint // ""') bucket=$(jq_get '.long_term_storage.bucket // ""') roles=$(jq_get '[.long_term_storage.roles[]?] | join(",")')"
+  if jq -e '.phi_storage | type == "object"' "$PROFILE" >/dev/null; then
+    info "phi storage: $(jq_get '.phi_storage.provider // "none"') endpoint=$(jq_get '.phi_storage.endpoint // ""') bucket=$(jq_get '.phi_storage.bucket // ""') classification=$(jq_get '.phi_storage.data_classification // "phi"') key_provider=$(jq_get '.phi_storage.key_provider_ref // ""')"
+  fi
+  if jq -e '.openbao | type == "object"' "$PROFILE" >/dev/null; then
+    info "openbao: vm=$(jq_get '.openbao.vm_name // ""') addr=$(jq_get '.openbao.addr // ""') auth=$(jq_get '.openbao.auth_method // "approle"') require_issued_db_login=$(jq -r '.openbao.require_issued_db_login // false' "$PROFILE")"
+  fi
   info "deployment_kind: ${deployment_kind}"
   if [[ "$deployment_kind" == "on_prem" ]]; then
     info "on_prem: site=$(jq_get '.on_prem.partner_site_code') partner_storage_auth=$(jq_get '.on_prem.partner_storage.auth_mode') coded_paths_only=true goliath_storage_secrets=none"
@@ -560,12 +576,14 @@ load_gateway_role_passwords() {
 # gateway.db_login "owner" makes the gateway log in as database.user (the
 # owner) even when a goliath_gateway password is available. Default
 # "gateway_role" keeps the least-privilege role whenever its password is set.
+# "openbao_issued" omits static DB credentials and relies on OpenBao-issued
+# short-lived logins fetched just-in-time at runtime.
 gateway_db_login() {
   local mode
   mode="$(jq_get '.gateway.db_login // "gateway_role"')"
   case "$mode" in
-    owner|gateway_role) printf '%s' "$mode" ;;
-    *) die "gateway.db_login must be owner or gateway_role" ;;
+    owner|gateway_role|openbao_issued) printf '%s' "$mode" ;;
+    *) die "gateway.db_login must be owner, gateway_role, or openbao_issued" ;;
   esac
 }
 
@@ -608,6 +626,13 @@ long_bucket="$(jq_get '.long_term_storage.bucket // empty')"
 long_endpoint="$(jq_get '.long_term_storage.endpoint // empty')"
 long_host="$(jq_get '.long_term_storage.host // empty')"
 long_share="$(jq_get '.long_term_storage.share // empty')"
+
+phi_bucket="$(jq_get '.phi_storage.bucket // empty')"
+phi_endpoint="$(jq_get '.phi_storage.endpoint // empty')"
+phi_location_ref="$(jq_get '.phi_storage.storage_location_ref // empty')"
+phi_endpoint_name="$(jq_get '.phi_storage.storage_endpoint_name // empty')"
+phi_credential_ref="$(jq_get '.phi_storage.credential_ref // empty')"
+phi_key_provider_ref="$(jq_get '.phi_storage.key_provider_ref // empty')"
 
 gateway_url="$(jq_get '.gateway.public_base_url // empty')"
 
@@ -942,12 +967,17 @@ run_gateway() {
     info "no gateway hosts; skipping gateway"
     return 0
   fi
-  load_db_password
-  load_gateway_role_passwords
-  local gw_db_user gw_db_password
-  gw_db_user="$(gateway_db_user_for_runtime)"
-  info "gateway db_login=$(gateway_db_login) user=${gw_db_user}"
-  gw_db_password="$(gateway_db_password_for_runtime)"
+  local gw_login_mode gw_db_user="" gw_db_password=""
+  gw_login_mode="$(gateway_db_login)"
+  if [[ "$gw_login_mode" == "openbao_issued" ]]; then
+    info "gateway db_login=openbao_issued (no static DB password; fetched just-in-time from OpenBao)"
+  else
+    load_db_password
+    load_gateway_role_passwords
+    gw_db_user="$(gateway_db_user_for_runtime)"
+    info "gateway db_login=${gw_login_mode} user=${gw_db_user}"
+    gw_db_password="$(gateway_db_password_for_runtime)"
+  fi
   # The release artifact is already on the runner (GOLIATH_RELEASE_SRC).
   # Runtime promote does not stage it onto this gateway: goliath-test workers
   # are self-provision and skip SSH. Without the wheel, /opt/goliath-gateway
@@ -1028,10 +1058,36 @@ run_gateway() {
       POSTGRES_HOST "$gw_postgres_host"
       POSTGRES_PORT "$db_port"
       POSTGRES_DB "$db_name"
-      POSTGRES_USER "$gw_db_user"
-      POSTGRES_PASSWORD "$gw_db_password"
       POSTGRES_SSLMODE "$db_ssl"
     )
+    if [[ "$gw_login_mode" == "openbao_issued" ]]; then
+      local bao_addr bao_cacert bao_auth bao_transit_mount bao_transit_key bao_kv_mount bao_gw_role
+      bao_addr="$(jq_get '.openbao.addr')"
+      bao_cacert="$(jq_get '.openbao.cacert // empty')"
+      bao_auth="$(jq_get '.openbao.auth_method // "approle"')"
+      bao_transit_mount="$(jq_get '.openbao.transit_mount // "transit"')"
+      bao_transit_key="$(jq_get '.openbao.transit_key // "goliath-kek"')"
+      bao_kv_mount="$(jq_get '.openbao.kv_mount // "goliath-kv"')"
+      bao_gw_role="$(jq_get '.openbao.gateway_db_role // "goliath-gateway"')"
+      gw_pairs+=(
+        GOLIATH_KEY_PROVIDER openbao
+        GOLIATH_OPENBAO_ADDR "$bao_addr"
+        GOLIATH_OPENBAO_AUTH "$bao_auth"
+        GOLIATH_OPENBAO_TRANSIT_MOUNT "$bao_transit_mount"
+        GOLIATH_OPENBAO_TRANSIT_KEY "$bao_transit_key"
+        GOLIATH_OPENBAO_KV_MOUNT "$bao_kv_mount"
+        GOLIATH_REQUIRE_ISSUED_DB_LOGIN 1
+        GOLIATH_DB_CREDENTIAL_ROLE "$bao_gw_role"
+      )
+      if [[ -n "$bao_cacert" ]]; then
+        gw_pairs+=(GOLIATH_OPENBAO_CACERT "$bao_cacert")
+      fi
+    else
+      gw_pairs+=(
+        POSTGRES_USER "$gw_db_user"
+        POSTGRES_PASSWORD "$gw_db_password"
+      )
+    fi
     if [[ -n "$db_sslrootcert" ]]; then
       gw_pairs+=(PGSSLROOTCERT "$db_sslrootcert")
     fi

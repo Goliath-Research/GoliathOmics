@@ -16,10 +16,12 @@ security + deadsnakes python3.14). Pods install from `/work` automatically.
 
 ## GoliathAlign / Mojo (automatic)
 
-`release-assemble` downloads `goliath-align-host-linux-amd64-jammy.tar.gz`
-(GoliathAlign GitHub Release, built on jammy) into the deploy bundle. On every
+`release-assemble` downloads `goliath-align-host-linux-amd64-resolute.tar.gz`
+(GoliathAlign GitHub Release, built on Ubuntu 26.04 / `resolute`, matching
+`scripts/assemble_release.sh`; legacy Clara 4.7.0-1 base remains Ubuntu 22.04 /
+`jammy` while Parabricks is bundled) into the deploy bundle. On every
 boot, `start_shared_worker.sh` → `goliath_align_local.sh` extracts it onto
-**local disk** (same reason as MethylExtractor: `/work` cannot exec reliably)
+**local disk** (same reason as GoliathExtractor: `/work` cannot exec reliably)
 and sets `METHYL_METHYLGRAPHER_BIN` / `GOLIATH_ALIGN_HOME`.
 
 | Path | Host binary |

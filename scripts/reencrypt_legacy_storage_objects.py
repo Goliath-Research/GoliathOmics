@@ -60,6 +60,7 @@ from methyl_domain.storage_encryption import (
 )
 from methyl_domain.storage_endpoint_policy import (
     StorageEndpointConfig,
+    assert_bucket_classification_routing,
     resolve_ca_bundle_path,
     resolve_env_credentials_by_name,
     study_object_prefix,
@@ -732,6 +733,11 @@ def _load_endpoint_s3_client(conn: Any, endpoint_code: str, env: Mapping[str, st
         study_prefix_template=str(r[11] or "{study_code}/"),
     )
     validate_endpoint_policy(cfg)
+    assert_bucket_classification_routing(
+        cfg,
+        payload_class="phi_sample",
+        real_data=(cfg.data_classification == "phi"),
+    )
     study_object_prefix(cfg, "TST01")
     ca_bundle = resolve_ca_bundle_path(cfg, env=env)
     creds = resolve_env_credentials_by_name(cfg, env=env)
