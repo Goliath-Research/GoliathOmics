@@ -17,6 +17,10 @@
 #   pangenome/canary/gse261315/...  # public HPRC/methylGrapher WGBS canary FASTQs
 #   deconv/loyfer/immune-v1/       # prebuilt UXM/CelFiE immune bundle
 #   deconv/loyfer/plasma-v1/       # plasma/cfDNA-oriented cell-type bundle
+#   linear/<species-strain>/<assembly>/       microbial polished FASTA
+#   annotation/<species-strain>/<assembly>/   microbial GFF3 / GTF / GenBank
+#   linear/ecoli-k12-mg1655/refseq-asm584v2/
+#   annotation/ecoli-k12-mg1655/refseq-asm584v2/
 #
 # Operator usage (upload local → QNAP):
 #   export AWS_ACCESS_KEY_ID=...
@@ -90,6 +94,8 @@ Options:
                              pangenome/GRCh38/d9/1.70
                              pangenome/GRCh38/d9-bs/1.70
                              pangenome/canary
+                             linear/ecoli-k12-mg1655/refseq-asm584v2
+                             annotation/ecoli-k12-mg1655/refseq-asm584v2
   -h, --help             Show this help
 
 Required env:

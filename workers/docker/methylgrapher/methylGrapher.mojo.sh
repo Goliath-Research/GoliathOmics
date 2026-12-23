@@ -55,10 +55,13 @@ if [[ -x "${MOJO_BIN}" ]]; then
   export PYTHONPATH="${ROOT}/scripts:${ROOT}${PYTHONPATH:+:$PYTHONPATH}"
   # Mojo std.python needs pixi CPython symbols globally (dlopen alone misses
   # Py_Initialize in the trimmed runtime-bundle layout).
-  if [[ -e "${ROOT}/mojo-env/lib/libpython3.13.so.1.0" ]]; then
-    export LD_PRELOAD="${ROOT}/mojo-env/lib/libpython3.13.so.1.0${LD_PRELOAD:+:$LD_PRELOAD}"
-    export PYTHONHOME="${ROOT}/mojo-env"
-  fi
+  for _libpy in "${ROOT}/mojo-env/lib"/libpython3.*.so.1.0; do
+    if [[ -e "${_libpy}" ]]; then
+      export LD_PRELOAD="${_libpy}${LD_PRELOAD:+:$LD_PRELOAD}"
+      export PYTHONHOME="${ROOT}/mojo-env"
+      break
+    fi
+  done
   cd "${ROOT}"
   exec "${MOJO_BIN}" src/main.mojo "$@"
 fi

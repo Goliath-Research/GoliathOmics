@@ -288,6 +288,11 @@ GOLDEN_INPUTS: Dict[str, Dict[str, Any]] = {
         "projectPath": "/work/p/project.json",
         "outputDir": "/work/p/bacterial_motif_compare",
     },
+    "pipeline.bacterial_natural_envelope": {
+        "tool": "BacterialNaturalEnvelope",
+        "projectPath": "/work/p/project.json",
+        "outputDir": "/work/p/bacterial_natural_envelope",
+    },
 }
 
 GOLDEN_OUTPUTS: Dict[str, Dict[str, Any]] = {
@@ -683,5 +688,20 @@ GOLDEN_OUTPUTS: Dict[str, Dict[str, Any]] = {
         "motif_compare_csv": "/work/p/bacterial_motif_compare/bacterial_motif_compare.csv",
         "results_json": "/work/p/bacterial_motif_compare/bacterial_motif_compare.json",
         "feature_mode": "bacterial_motif",
+    },
+    "pipeline.bacterial_natural_envelope": {
+        "status": "ok",
+        "n_train": 10,
+        "n_holdout": 8,
+        "n_query": 1,
+        "n_query_outside": 1,
+        "n_query_abstain": 0,
+        "holdout_in_envelope_rate": 0.75,
+        "holdout_abstain_rate": 0.125,
+        "holdout_false_alarm_rate": 0.125,
+        "claim_boundary": "Stage 1 one-class natural-envelope feasibility score (n_lab=1). Not a validated two-class origin classifier.",
+        "scores_csv": "/work/p/bacterial_natural_envelope/bacterial_envelope_scores.csv",
+        "summary_json": "/work/p/bacterial_natural_envelope/bacterial_envelope_summary.json",
+        "feature_mode": "bacterial_natural_envelope",
     },
 }

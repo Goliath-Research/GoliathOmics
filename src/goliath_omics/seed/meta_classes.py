@@ -541,7 +541,7 @@ def seed(conn) -> int:
     conn.commit()
     # Each regeneration drops and recreates every dependent Meta view (hundreds of
     # locks). Doing them all in one transaction can exhaust the shared lock table
-    # (max_locks_per_transaction = 64 on a default PostgreSQL 18), so commit per class.
+    # (max_locks_per_transaction = 64 on a default PostgreSQL 19 (and 18.7 fallback)), so commit per class.
     for class_id in class_ids:
         with conn.cursor() as cur:
             cur.execute('SELECT "Meta".sp_class_regenerate_views(%s)', (class_id,))

@@ -1,0 +1,86 @@
+{
+  "name": "goliath-prod",
+  "rollouts_environment": "goliath-prod",
+  "real_data": true,
+  "gateway": {
+    "install_root": "/opt/goliath-gateway",
+    "env_file": "/opt/goliath-gateway/env/gateway.env",
+    "user": "linuxuser",
+    "bind_host": "127.0.0.1",
+    "port": 8080,
+    "public_base_url": "https://gateway.goliathresearch.com/v1",
+    "tls": {
+      "mode": "external",
+      "domain": "gateway.goliathresearch.com"
+    },
+    "db_login": "openbao_issued"
+  },
+  "openbao": {
+    "vm_name": "goliath-openbao-1",
+    "addr": "https://goliath-openbao-1.goliathresearch.internal:8200",
+    "cacert": "/etc/goliath/openbao-ca.pem",
+    "auth_method": "approle",
+    "transit_mount": "transit",
+    "transit_key": "goliath-kek",
+    "kv_mount": "goliath-kv",
+    "require_issued_db_login": true,
+    "gateway_db_role": "goliath-gateway",
+    "portal_db_role": "goliath-portal"
+  },
+  "database": {
+    "kind": "neon",
+    "host": "ep-prod-pooler.us-east-2.aws.neon.tech",
+    "schema_host": "ep-prod.us-east-2.aws.neon.tech",
+    "port": 5432,
+    "dbname": "GoliathOmics_v2",
+    "user": "neondb_owner",
+    "sslmode": "verify-full",
+    "channel_binding": "require",
+    "gateway_role": {
+      "user": "goliath_gateway"
+    },
+    "portal_role": {
+      "user": "goliath_portal"
+    }
+  },
+  "long_term_storage": {
+    "provider": "myqnapcloud",
+    "auth_mode": "credential_ref",
+    "storage_location_ref": "goliath-qnap-genomes",
+    "storage_endpoint_name": "goliath-qnap-genomes",
+    "credential_ref": "goliath-qnap-genomes",
+    "bucket": "goliath-omics",
+    "endpoint": "https://s3.us-east-1.myqnapcloud.io",
+    "host": "s3.us-east-1.myqnapcloud.io",
+    "share": "goliath-omics",
+    "addressing_style": "path",
+    "data_classification": "non_phi",
+    "roles": [
+      "hot",
+      "cold"
+    ]
+  },
+  "phi_storage": {
+    "provider": "myqnapcloud",
+    "auth_mode": "credential_ref",
+    "storage_location_ref": "goliath-qnap-phi",
+    "storage_endpoint_name": "goliath-qnap-phi",
+    "credential_ref": "goliath-qnap-phi",
+    "bucket": "goliath-omics-phi",
+    "endpoint": "https://s3.us-east-1.myqnapcloud.io",
+    "host": "s3.us-east-1.myqnapcloud.io",
+    "share": "goliath-omics-phi",
+    "addressing_style": "path",
+    "data_classification": "phi",
+    "require_client_side_encryption": true,
+    "key_provider_ref": "openbao",
+    "roles": [
+      "cold"
+    ]
+  },
+  "schema": {
+    "goliathapp": "per-release",
+    "apply": "none"
+  },
+  "dual_activation": true
+}

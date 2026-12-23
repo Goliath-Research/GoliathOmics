@@ -58,6 +58,7 @@ from .proteomics_prep import (
 )
 from .nanopore_prep import (
     _handle_bacterial_motif_compare,
+    _handle_bacterial_natural_envelope,
     _handle_delete_nanopore_reads,
     _handle_download_nanopore_reads,
     _handle_goliath_longread_align,
@@ -93,6 +94,7 @@ __all__ = [
     "_resolve_reference_fasta",
     "_handle_archive_sample",
     "_handle_bacterial_motif_compare",
+    "_handle_bacterial_natural_envelope",
     "_handle_context_resolve_project",
     "_handle_delete_bam",
     "_handle_delete_fastqs",

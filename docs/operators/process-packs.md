@@ -41,13 +41,14 @@ The study `primary_analyte` must match the procedure's `analyteExpectation`. Fil
 | `cfdna_emseq_mhl_survival` | `cfdna` | `emseq_targeted` |
 | `plant_wgbs_gene_fc` | `plant_tissue` | `wgbs_linear` |
 | `bacterial_ont_linear_motif` | `bacterial_isolate` | `nanopore_native` |
+| `bacterial_ont_natural_envelope` | `bacterial_isolate` | `nanopore_native` |
 
 ## Modality programs
 
 | Modality | SamplePrep program | Lifecycle program | Profile |
 |----------|--------------------|-------------------|---------|
-| Methylation | `sample_prep.program.json` (and `sample_prep_emseq`, `sample_prep_epigbs`, `sample_prep_remediate`, `sample_prep_nanopore`) | `study_validation_lifecycle.program.json` (plus `plant_study_lifecycle.program.json` and `bacterial_methylome_study_lifecycle.program.json`) | `samd_research` and the other methylation profiles under `workflow_engine/domain/profiles/` |
+| Methylation | `sample_prep.program.json` (and `sample_prep_emseq`, `sample_prep_epigbs`, `sample_prep_remediate`, `sample_prep_nanopore`) | `study_validation_lifecycle.program.json` (plus `plant_study_lifecycle.program.json`, `bacterial_methylome_study_lifecycle.program.json`, and `bacterial_natural_envelope_study.program.json`) | `samd_research` and the other methylation profiles under `workflow_engine/domain/profiles/` |
 | RNA-seq | `sample_prep_rnaseq.program.json` | `rnaseq_study_lifecycle.program.json` | `rnaseq_research` |
 | Proteomics | `sample_prep_proteomics.program.json` | `proteomics_study_lifecycle.program.json` | `proteomics_research` |
 
-`scripts/deploy_workflow_definitions.sh` compiles the methylation trio always, and the optional specialty/modality programs (`sample_prep_nanopore.program.json`, `bacterial_methylome_study_lifecycle.program.json`, `plant_study_lifecycle.program.json`, RNA-seq, and proteomics) when the fixture files are present. Chapter [20](../usage/20-rnaseq-process-pack.md), chapter [22](../usage/22-proteomics-process-pack.md), and chapter [26](../usage/26-bacterial-nanopore-methylome-pack.md) describe those packs.
+`scripts/deploy_workflow_definitions.sh` compiles the methylation trio always, and the optional specialty/modality programs (`sample_prep_nanopore.program.json`, `bacterial_methylome_study_lifecycle.program.json`, `bacterial_natural_envelope_study.program.json`, `plant_study_lifecycle.program.json`, RNA-seq, and proteomics) when the fixture files are present. Chapter [20](../usage/20-rnaseq-process-pack.md), chapter [22](../usage/22-proteomics-process-pack.md), and chapter [26](../usage/26-bacterial-nanopore-methylome-pack.md) describe those packs.

@@ -277,7 +277,7 @@ GoliathOmics follows GoliathApp's `docs/security/backup-and-restore-runbook.md` 
 
 ### Official Omics restore and verification sequence
 
-1. **Provision a disposable target:** Create a new Neon PITR branch (or a fresh scratch PostgreSQL 18 database) and export verified TLS libpq settings (`PGSSLMODE=verify-full`, `PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt`).
+1. **Provision a disposable target:** Create a new Neon PITR branch (or a fresh scratch PostgreSQL 19 database, or PG 18.7 fallback only when a managed host does not yet support PG 19) and export verified TLS libpq settings (`PGSSLMODE=verify-full`, `PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt`).
 2. **GoliathApp platform schema & seeds (W19 steps 1–4):**
    - `bash "$GOLIATH_APP_SQL_DIR/apply_schema.sh"` (or `scripts/apply_goliathapp_schema.sh` for release bundles)
    - `python3 "$GOLIATH_APP_SQL_DIR/seed_semantic_catalog.py"`

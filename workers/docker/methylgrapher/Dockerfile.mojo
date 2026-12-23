@@ -13,7 +13,7 @@
 # goliath/methylgrapher:1.70. In-image: METHYLGRAPHER_MCALL_ENGINE=python
 # (methylGrapher.mojo.sh skips Mojo and runs engine.cli).
 
-FROM ubuntu:22.04
+FROM ubuntu:26.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -35,7 +35,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ARG GPU_VARIANT=cuda
 ENV METHYLGRAPHER_GPU_VARIANT=${GPU_VARIANT}
 
-# Mojo 1.0 CUDA create on driver <580 needs system ptxas (staged by build script).
+# Mojo 1.4 CUDA create on driver <580 needs system ptxas (staged by build script).
 COPY cuda/bin/ptxas /opt/goliath-align/cuda/bin/ptxas
 RUN chmod +x /opt/goliath-align/cuda/bin/ptxas \
     && ln -sf /opt/goliath-align/cuda/bin/ptxas /usr/local/bin/ptxas
@@ -74,7 +74,7 @@ ENV METHYLGRAPHER_GPU_GIRAFFE_FALLBACK=mojo \
     METHYLGRAPHER_GIRAFFE_DEVICE=auto \
     METHYLGRAPHER_GPU_REQUIRE=1 \
     PYTHONPATH=/opt/goliath-align/scripts:/opt/goliath-align
-# CuPy into mojo-env CPython 3.13 — Align quartet_map runs under PYTHONHOME.
+# CuPy into mojo-env CPython 3.14 — Align quartet_map runs under PYTHONHOME.
 # Trimmed pixi env has no pip; bootstrap via ensurepip / get-pip.
 RUN if [ "${GPU_VARIANT}" = "cuda" ] && [ -x /opt/goliath-align/mojo-env/bin/python3 ]; then \
       /opt/goliath-align/mojo-env/bin/python3 -m ensurepip --upgrade \

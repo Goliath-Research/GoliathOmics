@@ -231,46 +231,49 @@ def select_training_feature_matrix(
     return arr[:, cols]
 
 
-def _weighted_mean(values: np.ndarray, weights: np.ndarray) -> float:
+def _weighted_moments_mojo_first(
+    values: np.ndarray, weights: np.ndarray
+) -> Tuple[float, float, float, float]:
+    """Single-pass weighted (mean, std, skew, excess kurtosis), Mojo-first."""
+    try:
+        from methyl_utils.mojo_numeric import mojo_numeric_available, weighted_moments
+
+        if mojo_numeric_available():
+            return weighted_moments(values, weights)
+    except Exception:
+        pass
     w_sum = float(np.sum(weights))
     if w_sum <= 0.0:
-        return float("nan")
-    return float(np.sum(values * weights) / w_sum)
+        nan = float("nan")
+        return nan, nan, nan, nan
+    mu = float(np.sum(values * weights) / w_sum)
+    d = values - mu
+    d2 = d * d
+    var = max(float(np.sum(weights * d2) / w_sum), 0.0)
+    sd = float(np.sqrt(var))
+    if not np.isfinite(sd) or sd <= 1e-12:
+        nan = float("nan")
+        return mu, sd, nan, nan
+    inv_sd = 1.0 / sd
+    skew = float(np.sum(weights * d2 * d) / w_sum) * (inv_sd**3)
+    kurt = float(np.sum(weights * d2 * d2) / w_sum) * (inv_sd**4) - 3.0
+    return mu, sd, skew, kurt
+
+
+def _weighted_mean(values: np.ndarray, weights: np.ndarray) -> float:
+    return _weighted_moments_mojo_first(values, weights)[0]
 
 
 def _weighted_std(values: np.ndarray, weights: np.ndarray) -> float:
-    mu = _weighted_mean(values, weights)
-    if not np.isfinite(mu):
-        return float("nan")
-    w_sum = float(np.sum(weights))
-    if w_sum <= 0.0:
-        return float("nan")
-    var = float(np.sum(weights * ((values - mu) ** 2)) / w_sum)
-    return float(np.sqrt(max(var, 0.0)))
+    return _weighted_moments_mojo_first(values, weights)[1]
 
 
 def _weighted_kurtosis(values: np.ndarray, weights: np.ndarray) -> float:
-    mu = _weighted_mean(values, weights)
-    sd = _weighted_std(values, weights)
-    if not np.isfinite(mu) or not np.isfinite(sd) or sd <= 1e-12:
-        return float("nan")
-    z = (values - mu) / sd
-    w_sum = float(np.sum(weights))
-    if w_sum <= 0.0:
-        return float("nan")
-    return float(np.sum(weights * (z**4)) / w_sum - 3.0)
+    return _weighted_moments_mojo_first(values, weights)[3]
 
 
 def _weighted_skewness(values: np.ndarray, weights: np.ndarray) -> float:
-    mu = _weighted_mean(values, weights)
-    sd = _weighted_std(values, weights)
-    if not np.isfinite(mu) or not np.isfinite(sd) or sd <= 1e-12:
-        return float("nan")
-    z = (values - mu) / sd
-    w_sum = float(np.sum(weights))
-    if w_sum <= 0.0:
-        return float("nan")
-    return float(np.sum(weights * (z**3)) / w_sum)
+    return _weighted_moments_mojo_first(values, weights)[2]
 
 
 def _first_existing_column(df: pd.DataFrame, candidates: Sequence[str]) -> Optional[str]:

@@ -1,0 +1,17 @@
+# Hardware override: AMD ROCm/HIP GPU worker.
+# Pass numeric GIDs via AMD_VIDEO_GID / AMD_RENDER_GID if group names differ
+# between the host kernel and the container.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f compose.amd.yml --profile worker up -d
+
+services:
+  goliath-worker:
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - ${AMD_VIDEO_GID:-video}
+      - ${AMD_RENDER_GID:-render}
+    environment:
+      ROCM_VISIBLE_DEVICES: ${ROCM_VISIBLE_DEVICES:-all}

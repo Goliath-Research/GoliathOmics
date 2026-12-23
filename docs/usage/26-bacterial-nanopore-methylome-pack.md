@@ -48,12 +48,32 @@ flowchart LR
 
 ## Default *E. coli* K-12 MG1655 site provisioning
 
-Provision the default *E. coli* K-12 MG1655 (`NC_000913.3` / `GCF_000005845.2`) reference, GFF3/GTF annotation, and known RM motif table once per cluster:
+Provision the default *E. coli* K-12 MG1655 (`NC_000913.3` / `GCF_000005845.2`) reference, GFF3/GTF/GenBank annotation, and known RM motif table once per cluster. The same two roots hold later microbial species and strains:
+
+```text
+/work/genomes/linear/<species-strain>/<assembly>/       polished FASTA
+/work/genomes/annotation/<species-strain>/<assembly>/   GFF3, GTF, GenBank
+```
+
+Those trees are the shared working copy of `s3://goliath-omics/genomes/` on myQNAPCloud.
 
 ```bash
 scripts/download_ecoli_k12_mg1655.sh
+scripts/sync_genomes_to_s3.sh --only linear/ecoli-k12-mg1655/refseq-asm584v2
+scripts/sync_genomes_to_s3.sh --only annotation/ecoli-k12-mg1655/refseq-asm584v2
 export METHYL_SITE_CONFIG=workflow_engine/domain/profiles/site_ecoli_k12_mg1655.example.json
 ```
+
+On a Windows workstation those Linux scripts run in Docker Desktop.
+
+Workers stay isolated from NCBI, ENA, and public AWS buckets. The operator provisions the locked Phase I public assemblies and raw reads once, then stores them on myQNAPcloud. Long-term S3 keys are read from OpenBao (`goliath-kv`, path `goliath/shared/storage/myqnapcloud-one/reference`). Provision parameters are a JSON document mapped to `Phase1ProvisionConfig`, with CLI flags for the same fields. OpenBao token and AppRole secret-id values stay in 0600 files named by that config. Re-runs skip objects that are already present:
+
+```bash
+scripts/provision_phase1_public_assets.sh --config scripts/phase1_provision.example.json --genomes-only
+scripts/provision_phase1_public_assets.sh --config scripts/phase1_provision.example.json --raw-only
+```
+
+Raw POD5/FAST5 land under `s3://goliath-omics/raw/dhs271-002-phase1/<sample_id>/`. Assemblies use the same `linear/` and `annotation/` genome roots as MG1655. SC419/SC452/SC469 GenBank GCA records contain sequence only, so the provisioner also stores the sequence-identical RefSeq `GCF_` FASTA, GenBank, GFF3, and GTF. RefSeq contig IDs use the `NZ_` prefix; align and annotate against that matching pair.
 
 Committed example files under `docs/examples/samd/bacterial-nanopore-methylome/`:
 
@@ -83,6 +103,22 @@ GoliathOmics is species-agnostic. To run any other bacterium (for example *Pseud
   - **Phasevarion switching** (high inter-isolate variance or range within a cohort for variable Type I/III methyltransferase motifs).
 
 Note that mammalian blood cell deconvolution (`sample.cell_deconvolution`) is omitted from `BacterialMethylomeStudyLifecycle`.
+
+### Stage 1 natural-envelope bring-up
+
+The temporary Stage 1 path reuses `SamplePrepNanoporePipeline` `{sample_id}.motifs.h5` outputs. It does not run the locus-level centroid/detector lifecycle.
+
+Procedure `bacterial_ont_natural_envelope` pins:
+
+- sample prep: `workflow_engine/domain/fixtures/sample_prep_nanopore.program.json`
+- study program: `workflow_engine/domain/fixtures/bacterial_natural_envelope_study.program.json` (`BacterialNaturalEnvelopeStudy`)
+
+`BacterialNaturalEnvelopeStudy` runs:
+
+1. `pipeline.bacterial_motif_compare` as a strain-confounding check on the same motif tables.
+2. `pipeline.bacterial_natural_envelope`, which fits a one-class envelope on natural/environmental samples and scores laboratory queries.
+
+Natural vs laboratory cohorts are resolved from project group labels (`environmental` / `natural` vs `laboratory` / `lab`). `validation_partitions.development_train` and `locked_test` split natural train vs holdout. Chemistry is detected and corrected from processed R9.4.1 and R10.4.1 reference methylomes (`actionConfig.bacterial_envelope.r9_reference_dirs` / `r10_reference_dirs`, plus the matching WGA floors and optional MG1655 bridge dirs). A new sample is assigned to the closer chemistry reference; alignment-QC `median_qscore` is only a fallback. Optional `metadata_csv` may supply `strain` and `growth_condition` for within-strain condition shifts. `m4C` stays in the envelope: K-12 is largely `m4C`-negative, while natural isolates carry strain-specific Type II/III `m4C` motifs that help flag a laboratory query as outside the natural repertoire. R9.4.1 `m4C` occupancy is noisier than R10.4.1, so motif presence/absence is the primary `m4C` signal. The claim boundary remains: Stage 1 one-class natural-envelope feasibility score (`n_lab=1`); not a validated two-class origin classifier.
 
 ## Worker configuration reference
 

@@ -7,6 +7,7 @@ Only the latest target configs matter (no backward-compat for retired images).
 Mapping (worker.os overrides when set):
   * goliath-worker / clara-parabricks / *ubuntu2204* / jammy → ubuntu-22.04
   * *ubuntu2404* / noble / ubuntu:24.04 → ubuntu-24.04
+  * *ubuntu2604* / resolute / ubuntu:26.04 → ubuntu-26.04
   * SSH workers without image/os contribute nothing
 """
 from __future__ import annotations
@@ -47,6 +48,16 @@ def os_from_image(image: str) -> str | None:
         )
     ):
         return "ubuntu-24.04"
+    if any(
+        x in img
+        for x in (
+            "ubuntu2604",
+            "ubuntu-26.04",
+            "ubuntu:26.04",
+            "resolute",
+        )
+    ):
+        return "ubuntu-26.04"
     return None
 
 

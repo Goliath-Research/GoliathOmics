@@ -114,7 +114,7 @@
 <li><strong>Backend Database &amp; Orchestration Engine (<code>GoliathApp</code>):</strong> The distributed execution engine managing DomainProgram compilation, task queues, lease recovery, Content-Addressed Action Store (CAAS) caching, and SaMD claim gates over PostgreSQL.</li>
 <li><strong>Open-source alignment and extraction (published method class, MIT):</strong><ul>
 <li><strong><code>mojo-align</code></strong>: Native-Mojo multi-GPU alignment engine (linear path follows <strong>bwa-meth</strong>; pangenome path follows methylGrapher / vg giraffe) delivering pangenome graph alignment (eliminating reference bias across diverse Florida populations) on NVIDIA CUDA and AMD ROCm.</li>
-<li><strong><code>MethylExtractor</code></strong>: MIT fork of <strong>MethylDackel</strong> — high-throughput C cytosine extractor with coordinate-based paired-end mate clipping to eliminate double-counting artifacts, writing high-density chunked Zstd HDF5 storage.</li>
+<li><strong><code>GoliathExtractor</code></strong>: Dual-mode native C extractor (originated from <strong>MethylDackel</strong> and substantially extended with comprehensive QC statistics, coordinate-based paired-end mate clipping, chunked Zstd HDF5 storage, and direct HTSlib <code>--mod-bam</code> extraction for gDNA <code>4mC</code>, <code>5mC</code>, and <code>6mA</code> modifications beyond bisulfite contexts).</li>
 </ul>
 </li>
 </ul>

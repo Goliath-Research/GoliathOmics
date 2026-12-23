@@ -4,6 +4,8 @@ from .base import ActionOutputBase
 from .pipeline_models import (
     BacterialMotifCompareTaskInput,
     BacterialMotifCompareTaskOutput,
+    BacterialNaturalEnvelopeTaskInput,
+    BacterialNaturalEnvelopeTaskOutput,
     BiomarkerFilterSummary,
     BiomarkerFilterTaskInput,
     BiomarkerFilterTaskOutput,
@@ -121,6 +123,8 @@ __all__ = [
     "ArchiveSampleTaskOutput",
     "BacterialMotifCompareTaskInput",
     "BacterialMotifCompareTaskOutput",
+    "BacterialNaturalEnvelopeTaskInput",
+    "BacterialNaturalEnvelopeTaskOutput",
     "BiomarkerFilterSummary",
     "BiomarkerFilterTaskInput",
     "BiomarkerFilterTaskOutput",

@@ -676,7 +676,7 @@ install_local_extractor() {
 }
 
 
-# GoliathAlign host runtime (MojoFq2bamMeth / pangenome_wgbs): jammy tarball in
+# GoliathAlign host runtime (MojoFq2bamMeth / pangenome_wgbs): resolute tarball in
 # the release; extract onto local disk every boot (same reason as MethylExtractor).
 install_local_goliath_align() {
   local manifest helper="" candidate tar_name sha release

@@ -25,7 +25,8 @@
   },
   "annotation": {
     "gtf": "/work/genomes/annotation/ecoli-k12-mg1655/refseq-asm584v2/GCF_000005845.2_ASM584v2_genomic.gtf",
-    "gff3": "/work/genomes/annotation/ecoli-k12-mg1655/refseq-asm584v2/GCF_000005845.2_ASM584v2_genomic.gff"
+    "gff3": "/work/genomes/annotation/ecoli-k12-mg1655/refseq-asm584v2/GCF_000005845.2_ASM584v2_genomic.gff",
+    "genbank": "/work/genomes/annotation/ecoli-k12-mg1655/refseq-asm584v2/GCF_000005845.2_ASM584v2_genomic.gbff"
   },
   "methyl_mapper_home": "/work/cache/methyl_mapper",
   "caches": {

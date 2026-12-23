@@ -44,6 +44,7 @@ METHYL_ONLY_ACTIONS = frozenset(
         "sample.goliath_motif_profile",
         "sample.delete_nanopore_reads",
         "pipeline.bacterial_motif_compare",
+        "pipeline.bacterial_natural_envelope",
     }
 )
 

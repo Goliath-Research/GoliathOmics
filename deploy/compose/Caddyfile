@@ -1,0 +1,22 @@
+# Reverse proxy & automatic TLS for GoliathApp / GoliathOmics control plane.
+# Domains are supplied via non-secret environment variables in .env.
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+{$GOLIATH_APP_DOMAIN:app.goliathresearch.com}, {$GOLIATH_OMICS_DOMAIN:omics.goliathresearch.com} {
+	import security_headers
+	reverse_proxy goliath-portal:3400
+}
+
+{$GOLIATH_GATEWAY_DOMAIN:gateway.goliathresearch.com} {
+	import security_headers
+	reverse_proxy goliath-gateway:8080
+}

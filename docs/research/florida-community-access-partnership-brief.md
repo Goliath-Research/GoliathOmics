@@ -33,7 +33,7 @@ Modern oncology diagnostics increasingly require combining multiple genomic moda
 * **Backend Database & Orchestration Engine (`GoliathApp`):** The distributed execution engine managing DomainProgram compilation, task queues, lease recovery, Content-Addressed Action Store (CAAS) caching, and SaMD claim gates over PostgreSQL.
 * **Open-source alignment and extraction (published method class, MIT):**
   * **`mojo-align`**: Native-Mojo multi-GPU alignment engine (linear path follows **bwa-meth**; pangenome path follows methylGrapher / vg giraffe) delivering pangenome graph alignment (eliminating reference bias across diverse Florida populations) on NVIDIA CUDA and AMD ROCm.
-  * **`MethylExtractor`**: MIT fork of **MethylDackel** — high-throughput C cytosine extractor with coordinate-based paired-end mate clipping to eliminate double-counting artifacts, writing high-density chunked Zstd HDF5 storage.
+  * **`GoliathExtractor`**: Dual-mode native C extractor (originated from **MethylDackel** and substantially extended with comprehensive QC statistics, coordinate-based paired-end mate clipping, chunked Zstd HDF5 storage, and direct HTSlib `--mod-bam` extraction for gDNA `4mC`, `5mC`, and `6mA` modifications beyond bisulfite contexts).
 
 ```mermaid
 flowchart TB

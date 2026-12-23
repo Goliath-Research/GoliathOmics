@@ -1,0 +1,20 @@
+{
+  "genomesRoot": "/work/genomes",
+  "rawRoot": "/work/raw/dhs271-002-phase1",
+  "omicsRoot": "/work/GoliathOmics",
+  "s3Endpoint": "https://s3.us-east-1.myqnapcloud.io",
+  "s3Bucket": "goliath-omics",
+  "s3Region": "us-east-1",
+  "keepLocal": true,
+  "genomes": true,
+  "raw": true,
+  "dryRun": false,
+  "openbao": {
+    "addr": "https://127.0.0.1:18200",
+    "caCert": "/run/openbao/ca.crt",
+    "auth": "token",
+    "tokenFile": "/run/openbao/token",
+    "kvMount": "goliath-kv",
+    "secretPath": "goliath/shared/storage/myqnapcloud-one/reference"
+  }
+}

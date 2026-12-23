@@ -1,5 +1,7 @@
 # Shared worker
 
+> **Containerized deployment (recommended):** For single-box or multi-host Docker Compose deployments combining the control plane, optional pinned PostgreSQL 19, and the unified multi-arch worker image (`GoliathAlign` Mojo 1.4 + `GoliathExtractor`), see [`deploy/compose/README.md`](compose/README.md) and [`deploy/workers/image/Dockerfile.universal`](workers/image/Dockerfile.universal).
+
 Each cluster has two storage systems:
 
 - Shared read/write storage mounted at `/work` (override `GOLIATH_WORK_MOUNT`). Genomes, samples, and the release tree live here. It is for sharing input and output data only: nothing executes from it and runtime logs are not written to it. Every machine in the cluster can read what another machine writes.

@@ -2426,6 +2426,960 @@
         }
       }
     },
+    "pipeline.bacterial_natural_envelope": {
+      "base_namespace": null,
+      "capability": "bacterial-natural-envelope",
+      "description": "Stage 1 one-class natural-envelope score of laboratory queries against natural methylomes.",
+      "display_name": "Bacterial Natural Envelope",
+      "entity_code": "pipeline",
+      "exposure": "rbac",
+      "level": "domain",
+      "namespace": "omics",
+      "required_permission": null,
+      "schema_version": "1",
+      "schemas": {
+        "input": {
+          "content_hash": "8b808011352334301f5a99f8bbb624014530b4dc3c392dce31943e0e8602d0fd",
+          "schema_id": "goliath.actions/omics/pipeline.bacterial_natural_envelope/input/1",
+          "schema_json": {
+            "additionalProperties": false,
+            "properties": {
+              "comparison": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Comparison"
+              },
+              "outputDir": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Outputdir"
+              },
+              "project": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Project"
+              },
+              "projectPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Projectpath"
+              },
+              "resolvedConfigPath": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Resolvedconfigpath"
+              },
+              "stepOverride": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Stepoverride"
+              },
+              "tool": {
+                "default": "BacterialNaturalEnvelope",
+                "title": "Tool",
+                "type": "string"
+              }
+            },
+            "title": "BacterialNaturalEnvelopeTaskInput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        },
+        "output": {
+          "content_hash": "26e0c037616551ef3b711d75d0f85978d394a8051fdc197cb4c8b369466b73b9",
+          "schema_id": "goliath.actions/omics/pipeline.bacterial_natural_envelope/output/1",
+          "schema_json": {
+            "$defs": {
+              "AlignmentQcRef": {
+                "additionalProperties": false,
+                "description": "Alignment QC JSON artifact and pass/fail gate.",
+                "properties": {
+                  "$type": {
+                    "const": "AlignmentQcRef",
+                    "default": "AlignmentQcRef",
+                    "title": "$Type",
+                    "type": "string"
+                  },
+                  "guardrails": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/QcGuardrailsSummary"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "overallPass": {
+                    "title": "Overallpass",
+                    "type": "boolean"
+                  },
+                  "qcPath": {
+                    "maxLength": 4096,
+                    "title": "Qcpath",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "qcPath",
+                  "overallPass"
+                ],
+                "title": "AlignmentQcRef",
+                "type": "object"
+              },
+              "ArtifactRef": {
+                "additionalProperties": false,
+                "description": "Reference to a file or object written under shared storage (/work).",
+                "properties": {
+                  "bytes": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Bytes"
+                  },
+                  "kind": {
+                    "default": "file",
+                    "maxLength": 64,
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "path": {
+                    "maxLength": 4096,
+                    "title": "Path",
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "anyOf": [
+                      {
+                        "maxLength": 128,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Sha256"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "title": "ArtifactRef",
+                "type": "object"
+              },
+              "ExtractionQcRef": {
+                "additionalProperties": false,
+                "description": "Post-extraction QC JSON artifact and pass/fail gate.",
+                "properties": {
+                  "$type": {
+                    "const": "ExtractionQcRef",
+                    "default": "ExtractionQcRef",
+                    "title": "$Type",
+                    "type": "string"
+                  },
+                  "guardrails": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/QcGuardrailsSummary"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "overallPass": {
+                    "title": "Overallpass",
+                    "type": "boolean"
+                  },
+                  "qcPath": {
+                    "maxLength": 4096,
+                    "title": "Qcpath",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "qcPath",
+                  "overallPass"
+                ],
+                "title": "ExtractionQcRef",
+                "type": "object"
+              },
+              "FragmentomicsRef": {
+                "additionalProperties": false,
+                "description": "cfDNA fragmentomics run artifacts.",
+                "properties": {
+                  "$type": {
+                    "const": "FragmentomicsRef",
+                    "default": "FragmentomicsRef",
+                    "title": "$Type",
+                    "type": "string"
+                  },
+                  "outputDir": {
+                    "maxLength": 4096,
+                    "title": "Outputdir",
+                    "type": "string"
+                  },
+                  "summaryPath": {
+                    "anyOf": [
+                      {
+                        "maxLength": 4096,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Summarypath"
+                  }
+                },
+                "required": [
+                  "outputDir"
+                ],
+                "title": "FragmentomicsRef",
+                "type": "object"
+              },
+              "MethylSampleRef": {
+                "additionalProperties": false,
+                "description": "Sample lifecycle handle; fields accumulate through sample prep.",
+                "properties": {
+                  "$type": {
+                    "const": "MethylSampleRef",
+                    "default": "MethylSampleRef",
+                    "title": "$Type",
+                    "type": "string"
+                  },
+                  "alignmentQc": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/AlignmentQcRef"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "bamPath": {
+                    "anyOf": [
+                      {
+                        "maxLength": 4096,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Bampath"
+                  },
+                  "extractionQc": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/ExtractionQcRef"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "fastqFiles": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "maxLength": 4096,
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Fastqfiles"
+                  },
+                  "fragmentomics": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/FragmentomicsRef"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "h5Archive": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/SampleArchiveSummary"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "methylation": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/MethylationMatrixRef"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "metricsJson": {
+                    "anyOf": [
+                      {
+                        "maxLength": 4096,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Metricsjson"
+                  },
+                  "sampleDir": {
+                    "maxLength": 4096,
+                    "title": "Sampledir",
+                    "type": "string"
+                  },
+                  "sampleId": {
+                    "maxLength": 256,
+                    "title": "Sampleid",
+                    "type": "string"
+                  },
+                  "status": {
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Status"
+                  }
+                },
+                "required": [
+                  "sampleId",
+                  "sampleDir"
+                ],
+                "title": "MethylSampleRef",
+                "type": "object"
+              },
+              "MethylationMatrixRef": {
+                "additionalProperties": false,
+                "description": "Post-extract per-chromosome HDF5 methylation matrices on disk.",
+                "properties": {
+                  "$type": {
+                    "const": "MethylationMatrixRef",
+                    "default": "MethylationMatrixRef",
+                    "title": "$Type",
+                    "type": "string"
+                  },
+                  "chromosomes": {
+                    "items": {
+                      "maxLength": 64,
+                      "type": "string"
+                    },
+                    "title": "Chromosomes",
+                    "type": "array"
+                  },
+                  "contexts": {
+                    "items": {
+                      "maxLength": 64,
+                      "type": "string"
+                    },
+                    "title": "Contexts",
+                    "type": "array"
+                  },
+                  "h5Files": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "maxLength": 4096,
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "H5Files"
+                  },
+                  "h5Pattern": {
+                    "default": "{chr}-{ctx}.h5",
+                    "maxLength": 256,
+                    "title": "H5Pattern",
+                    "type": "string"
+                  },
+                  "sampleDir": {
+                    "maxLength": 4096,
+                    "title": "Sampledir",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sampleDir"
+                ],
+                "title": "MethylationMatrixRef",
+                "type": "object"
+              },
+              "QcGuardrailsSummary": {
+                "additionalProperties": false,
+                "properties": {
+                  "overall_pass": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Overall Pass"
+                  },
+                  "qc_history": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "$ref": "#/$defs/QcHistorySummary"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Qc History"
+                  },
+                  "screening": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/QcScreeningSummary"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                "title": "QcGuardrailsSummary",
+                "type": "object"
+              },
+              "QcHistorySummary": {
+                "additionalProperties": false,
+                "properties": {
+                  "attempt": {
+                    "default": 1,
+                    "title": "Attempt",
+                    "type": "integer"
+                  },
+                  "disposition": {
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Disposition"
+                  },
+                  "overall_pass": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Overall Pass"
+                  },
+                  "reason": {
+                    "default": "",
+                    "maxLength": 256,
+                    "title": "Reason",
+                    "type": "string"
+                  }
+                },
+                "title": "QcHistorySummary",
+                "type": "object"
+              },
+              "QcScreeningSummary": {
+                "additionalProperties": false,
+                "properties": {
+                  "disposition": {
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Disposition"
+                  },
+                  "message": {
+                    "anyOf": [
+                      {
+                        "maxLength": 256,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Message"
+                  },
+                  "trim_front1": {
+                    "default": 0,
+                    "title": "Trim Front1",
+                    "type": "integer"
+                  },
+                  "trim_front2": {
+                    "default": 0,
+                    "title": "Trim Front2",
+                    "type": "integer"
+                  },
+                  "trim_tail1": {
+                    "default": 0,
+                    "title": "Trim Tail1",
+                    "type": "integer"
+                  },
+                  "trim_tail2": {
+                    "default": 0,
+                    "title": "Trim Tail2",
+                    "type": "integer"
+                  }
+                },
+                "title": "QcScreeningSummary",
+                "type": "object"
+              },
+              "SampleArchiveSummary": {
+                "additionalProperties": false,
+                "properties": {
+                  "archiveMode": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "full",
+                          "qc_only",
+                          "none"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Archivemode"
+                  },
+                  "archiveSkipped": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Archiveskipped"
+                  },
+                  "missingConfiguration": {
+                    "items": {
+                      "maxLength": 256,
+                      "type": "string"
+                    },
+                    "title": "Missingconfiguration",
+                    "type": "array"
+                  },
+                  "remotePrefix": {
+                    "anyOf": [
+                      {
+                        "maxLength": 4096,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Remoteprefix"
+                  },
+                  "sampleArchived": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Samplearchived"
+                  },
+                  "skipReason": {
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Skipreason"
+                  },
+                  "skippedFiles": {
+                    "items": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "title": "Skippedfiles",
+                    "type": "array"
+                  },
+                  "uploadedFiles": {
+                    "items": {
+                      "maxLength": 4096,
+                      "type": "string"
+                    },
+                    "title": "Uploadedfiles",
+                    "type": "array"
+                  }
+                },
+                "title": "SampleArchiveSummary",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "action_name": {
+                "anyOf": [
+                  {
+                    "maxLength": 256,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Action Name"
+              },
+              "artifacts": {
+                "items": {
+                  "$ref": "#/$defs/ArtifactRef"
+                },
+                "title": "Artifacts",
+                "type": "array"
+              },
+              "capability": {
+                "anyOf": [
+                  {
+                    "maxLength": 256,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Capability"
+              },
+              "claim_boundary": {
+                "anyOf": [
+                  {
+                    "maxLength": 512,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Claim Boundary"
+              },
+              "domainSample": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/MethylSampleRef"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "duration_ms": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Duration Ms"
+              },
+              "exit_code": {
+                "default": 0,
+                "title": "Exit Code",
+                "type": "integer"
+              },
+              "feature_mode": {
+                "const": "bacterial_natural_envelope",
+                "default": "bacterial_natural_envelope",
+                "maxLength": 32,
+                "title": "Feature Mode",
+                "type": "string"
+              },
+              "finished_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Finished At Utc"
+              },
+              "holdout_abstain_rate": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Holdout Abstain Rate"
+              },
+              "holdout_false_alarm_rate": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Holdout False Alarm Rate"
+              },
+              "holdout_in_envelope_rate": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Holdout In Envelope Rate"
+              },
+              "manifest_path": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Manifest Path"
+              },
+              "n_holdout": {
+                "default": 0,
+                "title": "N Holdout",
+                "type": "integer"
+              },
+              "n_query": {
+                "default": 0,
+                "title": "N Query",
+                "type": "integer"
+              },
+              "n_query_abstain": {
+                "default": 0,
+                "title": "N Query Abstain",
+                "type": "integer"
+              },
+              "n_query_outside": {
+                "default": 0,
+                "title": "N Query Outside",
+                "type": "integer"
+              },
+              "n_train": {
+                "default": 0,
+                "title": "N Train",
+                "type": "integer"
+              },
+              "result_code": {
+                "default": 0,
+                "title": "Result Code",
+                "type": "integer"
+              },
+              "schema_version": {
+                "default": "1.0",
+                "pattern": "^1\\.0$",
+                "title": "Schema Version",
+                "type": "string"
+              },
+              "scores_csv": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Scores Csv"
+              },
+              "started_at_utc": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Started At Utc"
+              },
+              "status": {
+                "default": "ok",
+                "enum": [
+                  "ok",
+                  "skipped",
+                  "failed"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "summary_json": {
+                "anyOf": [
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Summary Json"
+              },
+              "tool": {
+                "anyOf": [
+                  {
+                    "maxLength": 256,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Tool"
+              }
+            },
+            "title": "BacterialNaturalEnvelopeTaskOutput",
+            "type": "object"
+          },
+          "schema_version": "1"
+        }
+      }
+    },
     "pipeline.cell_deconvolution": {
       "base_namespace": null,
       "capability": "methyl-cell-deconv",

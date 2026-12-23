@@ -1,0 +1,10 @@
+# Hardware override: portable CPU-only worker (x86_64 or arm64).
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f compose.cpu.yml --profile worker up -d
+
+services:
+  goliath-worker:
+    environment:
+      METHYLGRAPHER_TARGET_ACCELERATOR: cpu
+      GOLIATH_ALIGN_DEVICE: cpu

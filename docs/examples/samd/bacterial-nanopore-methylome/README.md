@@ -16,7 +16,27 @@ Example pack for the `bacterial_isolate` (alias `microbial_gdna`) analyte and `b
 
 ```bash
 scripts/download_ecoli_k12_mg1655.sh
+scripts/sync_genomes_to_s3.sh --only linear/ecoli-k12-mg1655/refseq-asm584v2
+scripts/sync_genomes_to_s3.sh --only annotation/ecoli-k12-mg1655/refseq-asm584v2
 export METHYL_SITE_CONFIG=workflow_engine/domain/profiles/site_ecoli_k12_mg1655.example.json
+```
+
+On a Windows workstation those Linux scripts run in Docker Desktop.
+
+Workers stay isolated from NCBI, ENA, and public AWS buckets. The operator provisions the locked Phase I public assemblies and raw reads once, then stores them on myQNAPcloud. Long-term S3 keys come from OpenBao. Provision parameters are JSON or CLI flags mapped to `Phase1ProvisionConfig`; OpenBao token and AppRole secret-id values stay in 0600 files named by that config. Re-runs skip objects that are already present:
+
+```bash
+scripts/provision_phase1_public_assets.sh --config scripts/phase1_provision.example.json --genomes-only
+scripts/provision_phase1_public_assets.sh --config scripts/phase1_provision.example.json --raw-only
+```
+
+SC419/SC452/SC469 GCA GenBank records have no gene features. The provisioner stores those locked GCA FASTA/GenBank files and the sequence-identical RefSeq GFF3/GTF/GenBank pair. Use the RefSeq FASTA with its GFF3 because those contig IDs carry the `NZ_` prefix.
+
+Layout for this and later microbial species/strains:
+
+```text
+linear/<species-strain>/<assembly>/       polished FASTA
+annotation/<species-strain>/<assembly>/   GFF3, GTF, GenBank
 ```
 
 ## Comparing against another strain or species

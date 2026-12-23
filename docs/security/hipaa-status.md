@@ -1,7 +1,7 @@
 # HIPAA implementation status
 
 This page tracks the [HIPAA compliance plan](hipaa-compliance-plan.md) against the code. It was updated
-for Phase G (`O18`) completion (2026-12-12 UTC), pinning GoliathApp `88d788ab0d7472d82026ed993eb24d20e216d3c0` (all platform HIPAA prerequisites G1–G8 active and all GoliathOmics software Phases A–G complete). Update it in the same pull request that lands an item.
+for Phase G (`O18`) completion (2026-12-12 UTC), pinning GoliathApp `f9a9de080099120134411ddea6982c4dcf7ea777` (all platform HIPAA prerequisites G1–G8 active, OpenBao off-host Raft snapshot shipping, Next.js `16.5.2` security fixes, PG 19 / Ubuntu 26.04 CI, and all GoliathOmics software Phases A–G complete). Update it in the same pull request that lands an item.
 
 **Done** means the item's goal is met in code on `main`. **Partial** means part of it is in place; the gap is
 named. **Missing** means no implementation was found.
@@ -79,7 +79,7 @@ named. **Missing** means no implementation was found.
 
 ## GoliathApp prerequisites (G1–G8)
 
-Generic GoliathApp work, changed only in GoliathApp. Checked against GoliathOmics pin `88d788ab0d7472d82026ed993eb24d20e216d3c0` (bumped in Phase E-1). All platform prerequisites **G1–G8** are merged and active at the pinned SHA.
+Generic GoliathApp work, changed only in GoliathApp. Checked against GoliathOmics pin `f9a9de080099120134411ddea6982c4dcf7ea777` (includes `88d788a` plus `c60618a` explicit-env `KeyProvider` enforcement and `f9a9de0` off-host Raft snapshot shipping). All platform prerequisites **G1–G8** are merged and active at the pinned SHA.
 
 | Item | Status on `GoliathApp` `main` (`88d788a`) | Omics Pin Status (`88d788a`) | Evidence |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ All software controls across **GoliathApp (G1–G8)** and **GoliathOmics (Phases
 
 | Item | Owner / Action |
 | --- | --- |
-| OpenBao `goliath-gateway.hcl` policy apply | Apply the updated `goliath-gateway.hcl` policy on the OpenBao host (G8/S3/G1) and, if Option 3 is selected, provision a separate Transit mount/KEK for the Identity Vault database. |
+| OpenBao `goliath-gateway.hcl` policy apply & just-in-time secret lifecycle | Apply the updated `goliath-gateway.hcl` policy on `goliath-openbao-1` (G8/S3/G1) and follow the **encrypt-in-DB → migrate-to-vault → ref-only → fetch/use/forget** secret lifecycle (no static DB passwords in `gateway.env` when `db_login = "openbao_issued"`). Route genomes/deliverables strictly to `goliath-omics` and sample PHI strictly to sealed `goliath-omics-phi`. If Option 3 is selected, provision a separate Transit mount/KEK for the Identity Vault database. |
 | GitHub Secret Scanning Push Protection | Enable **Secret Scanning** and **Push Protection** in GitHub repository settings for `Goliath-Research/GoliathOmics` (O3). |
 | Production DB rollout (with Neon backup branch) | When approved by David, create a Neon backup branch first, apply the pinned GoliathApp (`88d788a`) + GoliathOmics (`01_*`–`33_*`) schema/seeds to the results-tier database (`GoliathOmics_v2`), run the O20 restore drill on a disposable branch, and never touch the legacy read-only `GoliathOmics` database. For Option 3, provision a separate BAA-covered PostgreSQL database and apply GoliathApp + `scripts/apply_identity_vault_schema.sh`. |
 | Scheduled expirations & quarterly drills | Schedule `sp_dua_expire_due()` (O12), `sp_institution_code_attestation_expire_due()` (O23), `omics/DeidentificationDetermination.ExpireDue` (O14), `omics/RemoteAdminSession.ExpireDue` (O17), and quarterly O20 restore drills (`scripts/omics_restore_drill_verify.py`). |

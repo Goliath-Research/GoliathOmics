@@ -140,6 +140,7 @@ def test_phase4_catalog_linkage_schemas_and_w17_policy() -> None:
         "sample.goliath_motif_profile",
         "sample.delete_nanopore_reads",
         "pipeline.bacterial_motif_compare",
+        "pipeline.bacterial_natural_envelope",
     ]
     for action_name in new_actions:
         entry = find_catalog_entry(action_name)
@@ -685,6 +686,85 @@ def test_bacterial_motif_compare_rm_gain_loss_phasevarion_and_cross_strain(
     assert handler_out.output.feature_mode == "bacterial_motif"
 
 
+def test_bacterial_natural_envelope_handler_scores_lab_query(tmp_path: Path) -> None:
+    natural_dirs: List[Path] = []
+    for idx, strain in enumerate(("SC419", "SC452", "SC419", "SC452")):
+        sid = f"ENV_{strain}_M9_37C_{idx}"
+        sdir = tmp_path / "natural" / sid
+        sdir.mkdir(parents=True)
+        write_sample_features(
+            sample_dir=sdir,
+            sample_id=sid,
+            kind="motifs",
+            values={
+                "m6A:GATC:2": 0.90,
+                "5mC:CCWGG:2": 0.91,
+                "m6A:NAT_RM1:2": 0.70,
+            },
+            source="MojoMotifProfile",
+        )
+        natural_dirs.append(sdir)
+    lab_id = "LAB_MG1655_WT_5kHz"
+    lab_dir = tmp_path / "lab" / lab_id
+    lab_dir.mkdir(parents=True)
+    write_sample_features(
+        sample_dir=lab_dir,
+        sample_id=lab_id,
+        kind="motifs",
+        values={
+            "m6A:GATC:2": 0.96,
+            "5mC:CCWGG:2": 0.98,
+            "m6A:AACNNNNNNGTGC:2": 0.92,
+        },
+        source="MojoMotifProfile",
+    )
+    proj_path = tmp_path / "envelope_project.json"
+    proj_path.write_text(
+        json.dumps(
+            {
+                "project_name": "bact_envelope_proj",
+                "output_base": str(tmp_path / "proj_out"),
+                "controls": {
+                    "label": "laboratory_propagated",
+                    "groups": [{"label": "laboratory", "sample_paths": [str(lab_dir)]}],
+                },
+                "diseases": {
+                    "label": "environmental_natural",
+                    "groups": [
+                        {
+                            "label": "environmental_natural",
+                            "sample_paths": [str(p) for p in natural_dirs],
+                        }
+                    ],
+                },
+                "comparisons": "control_vs_each_disease",
+                "chromosomes": ["TST_BACT_CHR1"],
+                "contexts": ["m6A", "m4C", "5mC"],
+                "regulatory": {
+                    "primary_modality": "methylation",
+                    "primary_analyte": "bacterial_isolate",
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    handler_out = execute_task(
+        "bacterial-natural-envelope",
+        "pipeline.bacterial_natural_envelope",
+        {
+            "tool": "BacterialNaturalEnvelope",
+            "projectPath": str(proj_path),
+            "outputDir": str(tmp_path / "handler_envelope_out"),
+        },
+    )
+    assert handler_out.output.status == "ok"
+    assert handler_out.output.n_train == 4
+    assert handler_out.output.n_query == 1
+    assert handler_out.output.n_query_outside == 1
+    assert handler_out.output.feature_mode == "bacterial_natural_envelope"
+    assert "Not a validated two-class origin classifier" in (handler_out.output.claim_boundary or "")
+
+
 def test_domain_programs_compile_and_modality_gate() -> None:
     import sys
 
@@ -707,10 +787,15 @@ def test_domain_programs_compile_and_modality_gate() -> None:
     life_path = (
         REPO_ROOT / "workflow_engine/domain/fixtures/bacterial_methylome_study_lifecycle.program.json"
     )
+    envelope_path = (
+        REPO_ROOT / "workflow_engine/domain/fixtures/bacterial_natural_envelope_study.program.json"
+    )
     prep_res = compile_domain_program_file(prep_path, enrich_context=False)
     life_res = compile_domain_program_file(life_path, enrich_context=False)
+    envelope_res = compile_domain_program_file(envelope_path, enrich_context=False)
     assert prep_res.workflow.name == "SamplePrepNanoporePipeline"
     assert life_res.workflow.name == "BacterialMethylomeStudyLifecycle"
+    assert envelope_res.workflow.name == "BacterialNaturalEnvelopeStudy"
 
     for prog, ctx in (
         (
@@ -733,6 +818,17 @@ def test_domain_programs_compile_and_modality_gate() -> None:
                 "regulatory": {
                     "primary_modality": "methylation",
                     "primary_analyte": "microbial_gdna",
+                },
+            },
+        ),
+        (
+            envelope_path,
+            {
+                "programPath": str(envelope_path),
+                "pipelineProfile": "bacterial_ont_natural_envelope",
+                "regulatory": {
+                    "primary_modality": "methylation",
+                    "primary_analyte": "bacterial_isolate",
                 },
             },
         ),

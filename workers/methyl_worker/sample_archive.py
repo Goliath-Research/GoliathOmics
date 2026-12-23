@@ -49,6 +49,7 @@ from methyl_domain.sample_storage import (
 )
 from methyl_domain.storage_endpoint_policy import (
     StorageEndpointConfig,
+    assert_bucket_classification_routing,
     assert_phi_endpoint_encrypted,
 )
 from methyl_domain.storage_encryption import (
@@ -774,6 +775,17 @@ def archive_sample(
     )
 
     try:
+        if endpoint_policy is not None:
+            real_data_flag = (
+                os.environ.get("GOLIATH_ENV", "").strip().lower() == "production"
+                or os.environ.get("GOLIATH_REAL_DATA_TARGET", "").strip() == "1"
+            )
+            if endpoint_policy.data_classification == "phi" or real_data_flag:
+                assert_bucket_classification_routing(
+                    endpoint_policy,
+                    payload_class="phi_sample",
+                    real_data=real_data_flag,
+                )
         assert_phi_endpoint_encrypted(endpoint_policy, key_session=eff_key_session)
         if use_deid:
             eff_study_code = study_code or target.prefix.strip("/").split("/")[0] or "STUDY"

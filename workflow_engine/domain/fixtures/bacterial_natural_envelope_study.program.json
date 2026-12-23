@@ -1,0 +1,42 @@
+{
+  "programVersion": 2,
+  "name": "BacterialNaturalEnvelopeStudy",
+  "description": "Stage 1 bacterial natural-envelope study: reuse SamplePrepNanoporePipeline motifs.h5, run cohort RM-motif comparison as a strain-confounding check, then score laboratory queries against the natural-isolate envelope with R9/R10 chemistry calibration. One-class feasibility only; not a validated two-class origin classifier.",
+  "projectPath": "${var.projectPath}",
+  "variables": {
+    "bacterialMotifOutputDir": {
+      "schemaRef": "schemas/vars/path.schema.json",
+      "description": "Output directory root for cohort bacterial RM-motif and phasevarion comparison tables."
+    },
+    "bacterialEnvelopeOutputDir": {
+      "schemaRef": "schemas/vars/path.schema.json",
+      "description": "Output directory root for Stage 1 natural-envelope scores and chemistry-calibration summary."
+    }
+  },
+  "body": [
+    {
+      "for": {
+        "in": { "ref": "project.comparisons" },
+        "as": "comparison",
+        "parallel": true
+      },
+      "do": [
+        {
+          "do": "pipeline.bacterial_motif_compare",
+          "with": {
+            "comparison": { "ref": "comparison.label" },
+            "outputDir": "${var.bacterialMotifOutputDir}"
+          },
+          "node_key": "bacterial_motif_compare"
+        }
+      ]
+    },
+    {
+      "do": "pipeline.bacterial_natural_envelope",
+      "with": {
+        "outputDir": "${var.bacterialEnvelopeOutputDir}"
+      },
+      "node_key": "bacterial_natural_envelope"
+    }
+  ]
+}

@@ -1,0 +1,235 @@
+# Composable GoliathOmics / GoliathApp deployment stack.
+#
+# Profiles (combine as needed):
+#   control-plane   caddy (TLS) + goliath-portal + goliath-gateway
+#   db              self-hosted pinned PostgreSQL 19 (omit when using managed Neon)
+#   worker          unified multi-arch goliath-worker (GoliathAlign + GoliathExtractor)
+#
+# Hardware overrides (layer on top of this file for --profile worker):
+#   -f compose.nvidia.yml   NVIDIA CUDA GPUs (libmojo-compiler-nvptx-plugin)
+#   -f compose.amd.yml      AMD ROCm/HIP GPUs (/dev/kfd, /dev/dri)
+#   -f compose.cpu.yml      Portable CPU-only mode (x86_64 or arm64)
+#
+# Security rules:
+#   - Zero static DB passwords or S3 access keys live in this file or .env.
+#   - Control-plane services obtain short-lived DB logins and Transit KEK
+#     operations just-in-time from OpenBao (goliath-openbao-1).
+#   - Workers never hold DB credentials, static storage keys, or sshd.
+#   - Genomes/deliverables route to goliath-omics (non-PHI); sample PHI routes
+#     exclusively to sealed goliath-omics-phi (GLTHENC1, key_provider_ref=openbao).
+
+name: goliath
+
+services:
+  # ---------------------------------------------------------------------------
+  # Profile: control-plane (TLS proxy + portal + gateway)
+  # ---------------------------------------------------------------------------
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2.10-alpine}
+    profiles: ["control-plane"]
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      GOLIATH_APP_DOMAIN: ${GOLIATH_APP_DOMAIN:-app.goliathresearch.com}
+      GOLIATH_OMICS_DOMAIN: ${GOLIATH_OMICS_DOMAIN:-omics.goliathresearch.com}
+      GOLIATH_GATEWAY_DOMAIN: ${GOLIATH_GATEWAY_DOMAIN:-gateway.goliathresearch.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - goliath-portal
+      - goliath-gateway
+    networks:
+      - goliath-net
+
+  goliath-portal:
+    image: ${GOLIATH_PORTAL_IMAGE:-ghcr.io/goliath-research/goliath-platform-host:latest}
+    profiles: ["control-plane"]
+    restart: unless-stopped
+    expose:
+      - "3400"
+    environment:
+      NODE_ENV: production
+      PORT: "3400"
+      HOSTNAME: "0.0.0.0"
+      GOLIATH_ENV: ${GOLIATH_ENV:-goliath-prod}
+      # Database connection (non-secret; short-lived credentials issued by OpenBao).
+      PGHOST: ${POSTGRES_HOST:-postgres}
+      PGPORT: ${POSTGRES_PORT:-5432}
+      PGDATABASE: ${POSTGRES_DB:-GoliathOmics_v2}
+      PGSSLMODE: ${POSTGRES_SSLMODE:-verify-full}
+      # OpenBao just-in-time secret lifecycle (goliath-openbao-1).
+      GOLIATH_KEY_PROVIDER: openbao
+      GOLIATH_OPENBAO_ADDR: ${GOLIATH_OPENBAO_ADDR:-https://goliath-openbao-1.goliathresearch.internal:8200}
+      GOLIATH_OPENBAO_AUTH: ${GOLIATH_OPENBAO_AUTH:-approle}
+      GOLIATH_OPENBAO_CACERT: /etc/goliath/openbao-ca.pem
+      GOLIATH_OPENBAO_TRANSIT_MOUNT: ${GOLIATH_OPENBAO_TRANSIT_MOUNT:-transit}
+      GOLIATH_OPENBAO_TRANSIT_KEY: ${GOLIATH_OPENBAO_TRANSIT_KEY:-goliath-kek}
+      GOLIATH_OPENBAO_KV_MOUNT: ${GOLIATH_OPENBAO_KV_MOUNT:-goliath-kv}
+      GOLIATH_REQUIRE_ISSUED_DB_LOGIN: "1"
+      GOLIATH_DB_CREDENTIAL_ROLE: ${GOLIATH_PORTAL_DB_ROLE:-goliath-portal}
+      GOLIATH_OPENBAO_ROLE_ID_FILE: /run/secrets/openbao_portal_role_id
+      GOLIATH_OPENBAO_SECRET_ID_FILE: /run/secrets/openbao_portal_secret_id
+    volumes:
+      - ${GOLIATH_OPENBAO_CACERT_HOST:-./certs/openbao-ca.pem}:/etc/goliath/openbao-ca.pem:ro
+    secrets:
+      - openbao_portal_role_id
+      - openbao_portal_secret_id
+    networks:
+      - goliath-net
+
+  goliath-gateway:
+    image: ${GOLIATH_GATEWAY_IMAGE:-ghcr.io/goliath-research/goliath-gateway:latest}
+    profiles: ["control-plane"]
+    restart: unless-stopped
+    expose:
+      - "8080"
+    environment:
+      BACKEND_DB: postgres
+      WF_GATEWAY_HOST: "0.0.0.0"
+      WF_GATEWAY_PORT: "8080"
+      GOLIATH_ENV: ${GOLIATH_ENV:-goliath-prod}
+      # Database connection (non-secret; short-lived credentials issued by OpenBao).
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:-GoliathOmics_v2}
+      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE:-verify-full}
+      # OpenBao just-in-time secret lifecycle (goliath-openbao-1).
+      GOLIATH_KEY_PROVIDER: openbao
+      GOLIATH_OPENBAO_ADDR: ${GOLIATH_OPENBAO_ADDR:-https://goliath-openbao-1.goliathresearch.internal:8200}
+      GOLIATH_OPENBAO_AUTH: ${GOLIATH_OPENBAO_AUTH:-approle}
+      GOLIATH_OPENBAO_CACERT: /etc/goliath/openbao-ca.pem
+      GOLIATH_OPENBAO_TRANSIT_MOUNT: ${GOLIATH_OPENBAO_TRANSIT_MOUNT:-transit}
+      GOLIATH_OPENBAO_TRANSIT_KEY: ${GOLIATH_OPENBAO_TRANSIT_KEY:-goliath-kek}
+      GOLIATH_OPENBAO_KV_MOUNT: ${GOLIATH_OPENBAO_KV_MOUNT:-goliath-kv}
+      GOLIATH_REQUIRE_ISSUED_DB_LOGIN: "1"
+      GOLIATH_DB_CREDENTIAL_ROLE: ${GOLIATH_GATEWAY_DB_ROLE:-goliath-gateway}
+      GOLIATH_OPENBAO_ROLE_ID_FILE: /run/secrets/openbao_gateway_role_id
+      GOLIATH_OPENBAO_SECRET_ID_FILE: /run/secrets/openbao_gateway_secret_id
+      # Security & dual-activation settings (aligned with scripts/deploy_target.sh).
+      GATEWAY_WORKER_IP_BIND: "1"
+      WF_WAKE_POSTGRES: "1"
+      GOLIATH_DUAL_ACTIVATION: "1"
+    volumes:
+      - ${GOLIATH_OPENBAO_CACERT_HOST:-./certs/openbao-ca.pem}:/etc/goliath/openbao-ca.pem:ro
+    secrets:
+      - openbao_gateway_role_id
+      - openbao_gateway_secret_id
+    networks:
+      - goliath-net
+
+  # ---------------------------------------------------------------------------
+  # Profile: db (optional self-hosted PostgreSQL 19; omit when using Neon)
+  # ---------------------------------------------------------------------------
+  postgres:
+    # NEVER use postgres:latest — always pin an explicit PG 19 major/minor tag.
+    image: ${POSTGRES_IMAGE:-postgres:19.0-bookworm}
+    profiles: ["db"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-GoliathOmics_v2}
+      POSTGRES_USER: ${POSTGRES_BOOTSTRAP_USER:-postgres}
+      # Bootstrap-only secret used by initdb prior to applying
+      # GoliathApp/deploy/openbao/postgres_issuer_role.sql.
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_bootstrap_password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/etc/postgresql/certs/server.crt
+      - -c
+      - ssl_key_file=/etc/postgresql/certs/server.key
+      - -c
+      - ssl_ca_file=/etc/postgresql/certs/ca.crt
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - password_encryption=scram-sha-256
+    volumes:
+      # PG 18/19 versioned data directory layout — mount at /var/lib/postgresql.
+      - goliath_pgdata:/var/lib/postgresql
+      - ${POSTGRES_TLS_DIR:-./certs/postgres}:/etc/postgresql/certs:ro
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    secrets:
+      - pg_bootstrap_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_BOOTSTRAP_USER:-postgres} -d ${POSTGRES_DB:-GoliathOmics_v2}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks:
+      - goliath-net
+
+  # ---------------------------------------------------------------------------
+  # Profile: worker (unified multi-arch GoliathAlign + GoliathExtractor worker)
+  # ---------------------------------------------------------------------------
+  goliath-worker:
+    image: ${GOLIATH_WORKER_IMAGE:-ghcr.io/goliath-research/goliath-worker-universal:latest}
+    profiles: ["worker"]
+    restart: unless-stopped
+    environment:
+      # Gateway API & HTTP wake dual-activation (workers NEVER connect to Postgres).
+      WORKER_API_BASE: ${WORKER_API_BASE:-https://gateway.goliathresearch.com/v1}
+      WORKER_CAPABILITY: ${WORKER_CAPABILITY:-*}
+      GOLIATH_ENV: ${GOLIATH_ENV:-goliath-prod}
+      GOLIATH_DUAL_ACTIVATION: "1"
+      WORKER_WAKE_HTTP: "1"
+      # Strict local scratch (HIPAA O6) and sshd disabled (HIPAA O16).
+      GOLIATH_WORK_MOUNT: /work
+      METHYL_LOCAL_TMP: /tmp/methyl-pb
+      GOLIATH_WORKER_KEEPALIVE: "0"
+      # Host binaries baked into Dockerfile.universal (no nested Docker).
+      GOLIATH_ALIGN_HOME: /opt/goliath-align
+      GOLIATH_ALIGN_BIN: /usr/local/bin/goliath-align
+      GOLIATH_EXTRACTOR_BIN: /usr/local/bin/goliath-extractor
+      METHYL_METHYLGRAPHER_MODE: host
+      # Non-PHI storage refs (genomes, indexes, releases, deliverables).
+      GOLIATH_LONGTERM_PROVIDER: myqnapcloud
+      GOLIATH_LONGTERM_STORAGE_LOCATION_REF: ${GOLIATH_LONGTERM_STORAGE_LOCATION_REF:-goliath-qnap-genomes}
+      GOLIATH_LONGTERM_STORAGE_ENDPOINT_NAME: ${GOLIATH_LONGTERM_STORAGE_ENDPOINT_NAME:-goliath-qnap-genomes}
+      GOLIATH_LONGTERM_BUCKET: ${GOLIATH_LONGTERM_BUCKET:-goliath-omics}
+      GOLIATH_LONGTERM_ENDPOINT: ${GOLIATH_LONGTERM_ENDPOINT:-https://s3.us-east-1.myqnapcloud.io}
+      GOLIATH_LONGTERM_HOST: ${GOLIATH_LONGTERM_HOST:-s3.us-east-1.myqnapcloud.io}
+      GOLIATH_LONGTERM_SHARE: ${GOLIATH_LONGTERM_SHARE:-goliath-omics}
+      # Sealed PHI storage refs (samples; GLTHENC1 client-side encryption via OpenBao).
+      GOLIATH_PHI_PROVIDER: myqnapcloud
+      GOLIATH_PHI_STORAGE_LOCATION_REF: ${GOLIATH_PHI_STORAGE_LOCATION_REF:-goliath-qnap-phi}
+      GOLIATH_PHI_STORAGE_ENDPOINT_NAME: ${GOLIATH_PHI_STORAGE_ENDPOINT_NAME:-goliath-qnap-phi}
+      GOLIATH_PHI_BUCKET: ${GOLIATH_PHI_BUCKET:-goliath-omics-phi}
+      GOLIATH_PHI_ENDPOINT: ${GOLIATH_PHI_ENDPOINT:-https://s3.us-east-1.myqnapcloud.io}
+      GOLIATH_PHI_KEY_PROVIDER_REF: openbao
+    volumes:
+      # Shared non-executable data mount (genomes, references, releases).
+      - ${GOLIATH_WORK_HOST_DIR:-./data/work}:/work
+      # Worker-local scratch volume (replace with fast NVMe bind mount on prod hosts).
+      - goliath_worker_scratch:/tmp/methyl-pb
+    networks:
+      - goliath-net
+
+networks:
+  goliath-net:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:
+  goliath_pgdata:
+  goliath_worker_scratch:
+
+secrets:
+  openbao_portal_role_id:
+    file: ${OPENBAO_PORTAL_ROLE_ID_FILE:-./secrets/openbao_portal_role_id}
+  openbao_portal_secret_id:
+    file: ${OPENBAO_PORTAL_SECRET_ID_FILE:-./secrets/openbao_portal_secret_id}
+  openbao_gateway_role_id:
+    file: ${OPENBAO_GATEWAY_ROLE_ID_FILE:-./secrets/openbao_gateway_role_id}
+  openbao_gateway_secret_id:
+    file: ${OPENBAO_GATEWAY_SECRET_ID_FILE:-./secrets/openbao_gateway_secret_id}
+  pg_bootstrap_password:
+    file: ${POSTGRES_BOOTSTRAP_PASSWORD_FILE:-./secrets/pg_bootstrap_password}

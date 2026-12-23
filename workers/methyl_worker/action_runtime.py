@@ -51,6 +51,7 @@ ActionConfigKey = Literal[
     "goliath_mod_extract",
     "goliath_motif_profile",
     "bacterial_motif",
+    "bacterial_envelope",
 ]
 ArgvMap = Tuple[Tuple[str, str], ...]
 ContextVars = Tuple[str, ...]
@@ -125,6 +126,7 @@ PROJECT_ACTION_CONFIG_KEYS: FrozenSet[ActionConfigKey] = frozenset(
         "goliath_mod_extract",
         "goliath_motif_profile",
         "bacterial_motif",
+        "bacterial_envelope",
     }
 )
 
@@ -1737,7 +1739,24 @@ RUNTIME_CATALOG: Sequence[ActionCatalogEntry] = (
         dispatch=DEFAULT_ACTION_DISPATCH,
     ),
     _in_process(
+        "pipeline.bacterial_natural_envelope",
+        "bacterial-natural-envelope",
+        "pipeline.bacterial_natural_envelope",
+        "Stage 1 one-class natural-envelope score of laboratory queries against natural methylomes.",
+        "modeling",
+        _PIPELINE_MODULE,
+        "BacterialNaturalEnvelopeTaskInput",
+        _PIPELINE_MODULE,
+        "BacterialNaturalEnvelopeTaskOutput",
+        in_process_handler="_handle_bacterial_natural_envelope",
+        tool="BacterialNaturalEnvelope",
+        action_config_key="bacterial_envelope",
+        context_vars=("projectPath", "comparison", "outputDir"),
+        dispatch=DEFAULT_ACTION_DISPATCH,
+    ),
+    _in_process(
         "validation.plan_iterations",
+
         "validation.plan-iterations",
         "validation.plan_iterations",
         "Monte Carlo planner: stratified per-cohort subsamples and materialize run projects.",

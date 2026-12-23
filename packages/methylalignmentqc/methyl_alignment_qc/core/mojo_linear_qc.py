@@ -103,7 +103,7 @@ def build_mojo_linear_guardrail_report(
         "metrics_family": "mojo_linear",
         "details": details,
         "recommendation": (
-            "PASS: Mojo linear real metrics OK; proceed to MethylExtractor. "
+            "PASS: Mojo linear real metrics OK; proceed to GoliathExtractor. "
             "Picard-equivalent GC/cycle/deamination were not scored "
             "(metrics_source=samtools+placeholders)."
             if overall_pass
@@ -111,7 +111,7 @@ def build_mojo_linear_guardrail_report(
             "Do not treat placeholder Picard fields as diagnostic."
         ),
         "next_steps": (
-            "Run sample.methyl_extract (MethylExtractor), then sample.extraction_qc. "
+            "Run sample.methyl_extract (GoliathExtractor), then sample.extraction_qc. "
             "Optional: enrich with Clara collectmultiplemetrics for full Picard tables."
         ),
         "mojo_linear_note": (

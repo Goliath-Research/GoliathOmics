@@ -468,17 +468,25 @@ class EnrichmentAnalyzer:
         sort_by = self._resolve_sort_by(df, sort_by)
         if sort_by and sort_by in df.columns:
             df = df.sort_values(by=sort_by, ascending=sort_ascending)
-        # One row per gene: take first occurrence (already sorted) for weight
+        # One row per gene: take first occurrence (already sorted) for weight (vectorized)
         weight_by_gene: Dict[str, float] = {}
         genes_ordered: List[str] = []
         seen = set()
-        for _, row in df.iterrows():
-            g = str(row[gc]).strip() if pd.notna(row[gc]) else ""
+        gene_vals = df[gc].tolist()
+        imp_vals = df["gene_importance"].tolist() if "gene_importance" in df.columns else [None] * len(gene_vals)
+        for raw_g, raw_w in zip(gene_vals, imp_vals):
+            g = str(raw_g).strip() if pd.notna(raw_g) else ""
             if not g or g in seen:
                 continue
             seen.add(g)
+            if raw_w is None or pd.isna(raw_w):
+                raise ValueError("Mapper row is missing required 'gene_importance' for enrichment weighting.")
+            try:
+                w = float(raw_w)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Invalid gene_importance value for enrichment weighting: {raw_w!r}") from exc
             genes_ordered.append(g)
-            weight_by_gene[g] = self._gene_weight_from_row(row)
+            weight_by_gene[g] = w
         if top_n and len(genes_ordered) > top_n:
             genes_ordered = genes_ordered[:top_n]
             weight_by_gene = {g: weight_by_gene[g] for g in genes_ordered}
@@ -645,7 +653,7 @@ class EnrichmentAnalyzer:
                         return toks
             return []
 
-        for _, row in out.iterrows():
+        for row in out.to_dict("records"):
             toks = _tokens_from_row(row)
             vals = [lookup[g] for g in toks if g in lookup]
             if vals:
@@ -680,7 +688,7 @@ class EnrichmentAnalyzer:
                 print(f"  • {lib}: {count} terms")
             
             print(f"\nTop 5 most significant terms:")
-            for i, row in top_hits.head(5).iterrows():
+            for i, row in enumerate(top_hits.head(5).to_dict("records")):
                 print(f"  {i+1}. {row['Term']}")
                 print(f"     Library: {row['library']}, q-value: {row['Adjusted P-value']:.2e}")
                 print(f"     Overlap: {row['Overlap']}, Odds Ratio: {row['Odds Ratio']:.2f}")
