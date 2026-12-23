@@ -1,0 +1,210 @@
+# syntax=docker/dockerfile:1.7
+# goliath-worker-universal: multi-arch (linux/amd64, linux/arm64) Ubuntu 26.04
+# worker image bundling:
+#   - GoliathExtractor (goliath-extractor + auto-detected libH5Zzstd.so)
+#   - GoliathAlign (pixi-locked Mojo 1.4 / MAX 27.1 / Python 3.14 / zstd / h5py / hdf5plugin)
+#   - Python 3.14 + system_tools.list + isolated awscli + gcc (AOT Mojo builds)
+#
+# No NGC dependency, no nested Docker, no sshd by default (HIPAA O6 / O16).
+# For the legacy private NVIDIA Clara Parabricks flavor, see Dockerfile.
+#
+# Build (native or buildx multi-arch):
+#   docker buildx build \
+#     --platform linux/amd64,linux/arm64 \
+#     -f deploy/workers/image/Dockerfile.universal \
+#     -t ghcr.io/goliath-research/goliath-worker-universal:dev \
+#     deploy/workers/image
+#
+# Optional private-repo auth during build:
+#   --secret id=gh_token,env=GH_TOKEN
+
+ARG UBUNTU_IMAGE=ubuntu:26.04
+
+# ---------------------------------------------------------------------------
+# Stage 1: Build GoliathExtractor + HDF5 Zstd filter plugin from source
+# ---------------------------------------------------------------------------
+FROM ${UBUNTU_IMAGE} AS extractor-builder
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG GOLIATH_EXTRACTOR_REPO=https://github.com/Goliath-Research/GoliathExtractor.git
+ARG GOLIATH_EXTRACTOR_REF=main
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# NOTE: Do NOT install libcurl4-openssl-dev here — on Ubuntu 26.04, libhts-dev
+# depends on libcurl4-gnutls-dev and conflicts with the OpenSSL variant.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      build-essential \
+      cmake \
+      git \
+      ca-certificates \
+      pkg-config \
+      libhdf5-dev \
+      libhts-dev \
+      zlib1g-dev \
+      libbz2-dev \
+      liblzma-dev \
+      libcurl4-gnutls-dev \
+      libssl-dev \
+      libzstd-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN --mount=type=secret,id=gh_token,required=false \
+    git_args=(); \
+    if [[ -s /run/secrets/gh_token ]]; then \
+      tok="$(cat /run/secrets/gh_token)"; \
+      auth_b64="$(printf 'x-access-token:%s' "$tok" | base64 -w0)"; \
+      git_args=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth_b64}"); \
+    fi; \
+    git "${git_args[@]}" clone --depth 1 --branch "${GOLIATH_EXTRACTOR_REF}" \
+      "${GOLIATH_EXTRACTOR_REPO}" /src/GoliathExtractor
+
+WORKDIR /src/GoliathExtractor
+
+# Builds build/dynamic/<arch>/goliath-extractor and libH5Zzstd.so for TARGETARCH.
+# Layout /opt/goliath-extractor/{bin,lib/hdf5_zstd_plugin} lets
+# auto_detect_hdf5_zstd_plugin() resolve the plugin with zero HDF5_PLUGIN_PATH.
+RUN make dynamic plugin \
+ && bin_path="$(make -s print-dynamic-bin)" \
+ && bin_dir="$(dirname "$bin_path")" \
+ && install -d /out/opt/goliath-extractor/bin /out/opt/goliath-extractor/lib/hdf5_zstd_plugin \
+ && install -m 0755 "$bin_path" /out/opt/goliath-extractor/bin/goliath-extractor \
+ && install -m 0755 "${bin_dir}/hdf5_zstd_plugin/libH5Zzstd.so" \
+      /out/opt/goliath-extractor/lib/hdf5_zstd_plugin/libH5Zzstd.so
+
+# ---------------------------------------------------------------------------
+# Stage 2: Materialize GoliathAlign pixi environment (Mojo 1.4 / MAX 27.1)
+# ---------------------------------------------------------------------------
+FROM ${UBUNTU_IMAGE} AS align-builder
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG GOLIATH_ALIGN_REPO=https://github.com/Goliath-Research/GoliathAlign.git
+ARG GOLIATH_ALIGN_REF=main
+# Leave "latest" to stay compatible with pixi.lock v7; override to pin.
+ARG PIXI_VERSION=latest
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      git \
+      bzip2 \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN if [[ "${PIXI_VERSION}" == "latest" ]]; then \
+      curl -fsSL https://pixi.sh/install.sh | PIXI_HOME=/usr/local PIXI_NO_PATH_UPDATE=1 sh; \
+    else \
+      curl -fsSL https://pixi.sh/install.sh | PIXI_HOME=/usr/local PIXI_VERSION="${PIXI_VERSION}" PIXI_NO_PATH_UPDATE=1 sh; \
+    fi \
+ && /usr/local/bin/pixi --version
+
+RUN --mount=type=secret,id=gh_token,required=false \
+    git_args=(); \
+    if [[ -s /run/secrets/gh_token ]]; then \
+      tok="$(cat /run/secrets/gh_token)"; \
+      auth_b64="$(printf 'x-access-token:%s' "$tok" | base64 -w0)"; \
+      git_args=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth_b64}"); \
+    fi; \
+    git "${git_args[@]}" clone --depth 1 --branch "${GOLIATH_ALIGN_REF}" \
+      "${GOLIATH_ALIGN_REPO}" /opt/goliath-align
+
+WORKDIR /opt/goliath-align
+
+RUN /usr/local/bin/pixi install --frozen \
+ && rm -rf /root/.cache/rattler /root/.cache/pixi /opt/goliath-align/.git
+
+# ---------------------------------------------------------------------------
+# Stage 3: Minimal Ubuntu 26.04 runtime image
+# ---------------------------------------------------------------------------
+FROM ${UBUNTU_IMAGE} AS runtime
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG TARGETARCH
+
+LABEL org.opencontainers.image.title="goliath-worker-universal" \
+      org.opencontainers.image.description="Multi-arch Ubuntu 26.04 GoliathOmics worker (GoliathAlign Mojo 1.4 + GoliathExtractor + Python 3.14)" \
+      org.opencontainers.image.source="https://github.com/Goliath-Research/GoliathOmics" \
+      org.opencontainers.image.licenses="MIT"
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# Ubuntu 26.04 (resolute) ships python3.14, libhts3t64, libhdf5-310, libhdf5-hl-310,
+# libzstd1, samtools, bedtools, fastp, pigz, and acl natively.
+# gcc + libc6-dev are included so bin/goliath-align links AOT Mojo binaries against
+# system GLIBC_2.34+ (NVIDIA CUDA via libmojo-compiler-nvptx-plugin, AMD ROCm, or CPU).
+# openssh-server is only started when GOLIATH_WORKER_KEEPALIVE=1 (RunPod compatibility).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      tini \
+      gcc \
+      libc6-dev \
+      openssh-server \
+      samtools \
+      bedtools \
+      fastp \
+      pigz \
+      gzip \
+      acl \
+      tar \
+      coreutils \
+      python3 \
+      python3.14 \
+      python3.14-venv \
+      libhts3t64 \
+      libhdf5-310 \
+      libhdf5-hl-310 \
+      libzstd1 \
+      libcurl3t64-gnutls \
+      zlib1g \
+      libbz2-1.0 \
+      liblzma5 \
+ && ln -sf /usr/bin/python3.14 /usr/local/bin/python3 \
+ && ln -sf /usr/bin/python3.14 /usr/local/bin/python \
+ && mkdir -p /var/run/sshd /run/sshd \
+ && ssh-keygen -A \
+ && rm -rf /var/lib/apt/lists/*
+
+# Isolated aws CLI venv for S3-compatible object stores (never touches worker pins).
+RUN python3.14 -m venv /opt/awscli \
+ && /opt/awscli/bin/pip install --no-cache-dir "awscli>=1.36,<2" \
+ && ln -sf /opt/awscli/bin/aws /usr/local/bin/aws \
+ && aws --version
+
+# GoliathExtractor + auto-detected HDF5 Zstd plugin (no HDF5_PLUGIN_PATH required).
+COPY --from=extractor-builder /out/opt/goliath-extractor /opt/goliath-extractor
+RUN ln -sf /opt/goliath-extractor/bin/goliath-extractor /usr/local/bin/goliath-extractor \
+ && ln -sf /opt/goliath-extractor/bin/goliath-extractor /usr/local/bin/MethylExtractor \
+ && install -d /usr/local/hdf5/lib/plugin \
+ && cp /opt/goliath-extractor/lib/hdf5_zstd_plugin/libH5Zzstd.so /usr/local/hdf5/lib/plugin/libH5Zzstd.so
+
+# GoliathAlign + pixi environment (Mojo 1.4 / MAX 27.1 / zstd / h5py / hdf5plugin).
+COPY --from=align-builder /usr/local/bin/pixi /usr/local/bin/pixi
+COPY --from=align-builder /opt/goliath-align /opt/goliath-align
+RUN chmod 0755 /opt/goliath-align/bin/goliath-align \
+ && ln -sf /opt/goliath-align/bin/goliath-align /usr/local/bin/goliath-align \
+ && ln -sf /opt/goliath-align/bin/goliath-align /usr/local/bin/methylGrapher
+
+COPY start-universal.sh /start.sh
+RUN chmod 0755 /start.sh \
+ && mkdir -p /tmp/methyl-pb /work
+
+ENV GOLIATH_START_KEEPALIVE=/start.sh \
+    GOLIATH_WORKER_KEEPALIVE=0 \
+    GOLIATH_ALIGN_HOME=/opt/goliath-align \
+    GOLIATH_ALIGN_BIN=/usr/local/bin/goliath-align \
+    GOLIATH_EXTRACTOR_BIN=/usr/local/bin/goliath-extractor \
+    METHYL_METHYLGRAPHER_MODE=host \
+    METHYL_LOCAL_TMP=/tmp/methyl-pb \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/goliath-extractor/bin:/opt/goliath-align/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+HEALTHCHECK --interval=60s --timeout=10s --start-period=15s --retries=3 \
+  CMD test -x /usr/local/bin/goliath-extractor && test -x /usr/local/bin/goliath-align && test -d "${METHYL_LOCAL_TMP:-/tmp/methyl-pb}"
+
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["/start.sh"]
