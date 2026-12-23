@@ -45,7 +45,7 @@ LIST_PAGE_CAP = 50
 
 # Container start command currently on the live goliath-worker template.
 # Sent as v2 `cmd` (exec form). `args` is derived by the API; do not send both.
-START = "set +x;python3 -c \"import os,json,base64,re,urllib.request as u;e=os.environ.get;t=e(\\\"GH_TOKEN\\\") or e(\\\"GITHUB_TOKEN\\\") or \\\"\\\";r=e(\\\"GOLIATH_GITHUB_REPO\\\") or \\\"Goliath-Research/GoliathOmics\\\";g=e(\\\"GOLIATH_RELEASE_TAG\\\") or \\\"\\\";a=(e(\\\"GOLIATH_GITHUB_API\\\") or \\\"https://api.github.com\\\").rstrip(\\\"/\\\");assert t and chr(10) not in t and chr(13) not in t and re.fullmatch(\\\"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\\\",r);h={\\\"Authorization\\\":\\\"Bearer \\\"+t};q=lambda n: json.load(u.urlopen(u.Request(a+n,headers=h),timeout=60));g=g or next((i[\\\"tag_name\\\"] for i in q(\\\"/repos/\\\"+r+\\\"/releases?per_page=100\\\") if isinstance(i,dict) and not i.get(\\\"draft\\\") and not i.get(\\\"prerelease\\\") and str(i.get(\\\"tag_name\\\") or \\\"\\\").startswith(\\\"goliathomics-\\\")), \\\"\\\");assert re.fullmatch(\\\"goliathomics-[A-Za-z0-9._+-]+\\\",g);b=base64.b64decode(q(\\\"/repos/\\\"+r+\\\"/contents/deploy/runpod/goliath-worker-bootstrap.sh?ref=\\\"+g)[\\\"content\\\"]);assert b\\\"goliath-worker\\\" in b;open(\\\"/tmp/goliath-worker-bootstrap.sh\\\",\\\"wb\\\").write(b)\"&&exec bash /tmp/goliath-worker-bootstrap.sh \"$@\"||{ echo goliath-stub-failed >&2;exec \"${GOLIATH_START_KEEPALIVE:-/start.sh}\";}"
+START = "set +x;f=$(python3 -c \"import os,sys,json,base64,re,urllib.request as u;e=os.getenv;t=e(\\\"GH_TOKEN\\\") or e(\\\"GITHUB_TOKEN\\\") or \\\"\\\";p=\\\"deploy/runpod/goliath-worker-bootstrap.sh\\\";w=e(\\\"GOLIATH_ROOT\\\") or \\\"/work/goliath\\\";s=\\\"\\\" if t else next((x for x in(w+\\\"/current/runtime-bundle/\\\"+p,w+\\\"/bin/goliath-worker-start.sh\\\") if os.path.isfile(x)),\\\"\\\");s and (print(s),sys.exit(0));r=e(\\\"GOLIATH_GITHUB_REPO\\\") or \\\"Goliath-Research/GoliathOmics\\\";g=e(\\\"GOLIATH_RELEASE_TAG\\\") or \\\"\\\";a=(e(\\\"GOLIATH_GITHUB_API\\\") or \\\"https://api.github.com\\\").rstrip(\\\"/\\\");assert t and chr(10) not in t and chr(13) not in t and re.fullmatch(\\\"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\\\",r);h={\\\"Authorization\\\":\\\"Bearer \\\"+t};q=lambda n:json.load(u.urlopen(u.Request(a+n,headers=h),timeout=60));g=g or next((i[\\\"tag_name\\\"] for i in q(\\\"/repos/\\\"+r+\\\"/releases?per_page=100\\\") if isinstance(i,dict) and not i.get(\\\"draft\\\") and not i.get(\\\"prerelease\\\") and str(i.get(\\\"tag_name\\\") or \\\"\\\").startswith(\\\"goliathomics-\\\")),\\\"\\\");assert re.fullmatch(\\\"goliathomics-[A-Za-z0-9._+-]+\\\",g);b=base64.b64decode(q(\\\"/repos/\\\"+r+\\\"/contents/\\\"+p+\\\"?ref=\\\"+g)[\\\"content\\\"]);assert b\\\"goliath-worker\\\" in b;f=\\\"/tmp/goliath-worker-bootstrap.sh\\\";open(f,\\\"wb\\\").write(b);print(f)\")&&exec bash \"$f\" \"$@\"||{ echo goliath-stub-failed >&2;exec \"${GOLIATH_START_KEEPALIVE:-/start.sh}\";}"
 
 FORBIDDEN_WORKER_ENV_KEYS = frozenset(
     {
@@ -69,11 +69,10 @@ ENV = {
     "GOLIATH_ENV": "goliath-test",
     "GOLIATH_GITHUB_REPO": "Goliath-Research/GoliathOmics",
     "CLUSTER_KEY": "goliath",
-    "GOLIATH_SHARED_STORAGE_LOCATION_REF": "goliath-b2-new-data",
     "GOLIATH_LONGTERM_STORAGE_LOCATION_REF": "goliath-qnap-longterm",
-    "B2_BUCKET": "goliath-omics",
-    "B2_ENDPOINT": "https://s3.us-east-005.backblazeb2.com",
+    "GOLIATH_PHI_STORAGE_LOCATION_REF": "goliath-qnap-phi",
     "LONGTERM_BUCKET": "goliath-omics",
+    "LONGTERM_PHI_BUCKET": "goliath-omics-phi",
     "LONGTERM_ENDPOINT": "https://s3.us-east-1.myqnapcloud.io",
     "LONGTERM_HOST": "s3.us-east-1.myqnapcloud.io",
     "LONGTERM_SHARE": "goliath-omics",

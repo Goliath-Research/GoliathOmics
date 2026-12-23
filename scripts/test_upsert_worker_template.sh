@@ -23,7 +23,7 @@ grep -q 'set RUNPOD_API_KEY' "$TMP/nokey.err" || fail "missing key message"
 # 2. --dry-run without a key prints the planned v2 body and does not need the API.
 env -u RUNPOD_API_KEY python3 "$SCRIPT" --dry-run >"$TMP/dry.out" 2>"$TMP/dry.err" || fail "dry-run without key should succeed"
 grep -q 'RUNPOD_API_KEY unset' "$TMP/dry.out" || fail "dry-run should say the key is unset"
-python3 - <<'PY' "$TMP/dry.out"
+python3 - <<'PY' "$TMP/dry.out" "$ROOT/deploy/runpod/template-start-command.sh"
 import json, sys
 from pathlib import Path
 text = Path(sys.argv[1]).read_text()
@@ -39,6 +39,11 @@ assert "mounts" not in body, "templates cannot carry a global volume; omit mount
 assert "args" not in body, "send cmd only; args is derived"
 assert body["cmd"][0:2] == ["bash", "-lc"]
 assert "goliath-worker-bootstrap.sh" in body["cmd"][2]
+stub_cmd_line = next(
+    line for line in Path(sys.argv[2]).read_text().splitlines()
+    if line.startswith("bash -lc '")
+)
+assert body["cmd"][2] == stub_cmd_line[len("bash -lc '"):-1], "START must match template-start-command.sh"
 assert body["disk"] == 30
 assert body["public"] is False
 assert body["serverless"] is False
@@ -46,9 +51,14 @@ assert body["startJupyter"] is False
 assert body["startSsh"] is False
 assert body["env"]["WORKER_API_BASE"] == "https://gateway.goliathresearch.com/v1"
 assert "GOLIATH_GATEWAY_CA_PEM" not in body["env"]
-assert "NGC_API_KEY" in body["env"]
-assert body["env"]["GOLIATH_SHARED_STORAGE_LOCATION_REF"] == "goliath-b2-new-data"
+assert body["env"]["NGC_API_KEY"] == "{{ RUNPOD_SECRET_NGC_API_KEY }}"
 assert body["env"]["GOLIATH_LONGTERM_STORAGE_LOCATION_REF"] == "goliath-qnap-longterm"
+assert body["env"]["GOLIATH_PHI_STORAGE_LOCATION_REF"] == "goliath-qnap-phi"
+assert body["env"]["LONGTERM_BUCKET"] == "goliath-omics"
+assert body["env"]["LONGTERM_PHI_BUCKET"] == "goliath-omics-phi"
+assert "B2_BUCKET" not in body["env"]
+assert "B2_ENDPOINT" not in body["env"]
+assert "GOLIATH_SHARED_STORAGE_LOCATION_REF" not in body["env"]
 for forbidden in (
     "B2_ACCESS_KEY_ID",
     "B2_SECRET_ACCESS_KEY",

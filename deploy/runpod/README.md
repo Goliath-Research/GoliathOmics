@@ -160,11 +160,11 @@ If the download or the bootstrap fails, the line prints `goliath-stub-failed` an
 
 <!-- goliath-template-start:begin -->
 ```text
-bash -lc 'set +x;python3 -c "import os,json,base64,re,urllib.request as u;e=os.environ.get;t=e(\"GH_TOKEN\") or e(\"GITHUB_TOKEN\") or \"\";r=e(\"GOLIATH_GITHUB_REPO\") or \"Goliath-Research/GoliathOmics\";g=e(\"GOLIATH_RELEASE_TAG\") or \"\";a=(e(\"GOLIATH_GITHUB_API\") or \"https://api.github.com\").rstrip(\"/\");assert t and chr(10) not in t and chr(13) not in t and re.fullmatch(\"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\",r);h={\"Authorization\":\"Bearer \"+t};q=lambda n: json.load(u.urlopen(u.Request(a+n,headers=h),timeout=60));g=g or next((i[\"tag_name\"] for i in q(\"/repos/\"+r+\"/releases?per_page=100\") if isinstance(i,dict) and not i.get(\"draft\") and not i.get(\"prerelease\") and str(i.get(\"tag_name\") or \"\").startswith(\"goliathomics-\")), \"\");assert re.fullmatch(\"goliathomics-[A-Za-z0-9._+-]+\",g);b=base64.b64decode(q(\"/repos/\"+r+\"/contents/deploy/runpod/goliath-worker-bootstrap.sh?ref=\"+g)[\"content\"]);assert b\"goliath-worker\" in b;open(\"/tmp/goliath-worker-bootstrap.sh\",\"wb\").write(b)"&&exec bash /tmp/goliath-worker-bootstrap.sh "$@"||{ echo goliath-stub-failed >&2;exec "${GOLIATH_START_KEEPALIVE:-/start.sh}";}'
+bash -lc 'set +x;f=$(python3 -c "import os,sys,json,base64,re,urllib.request as u;e=os.getenv;t=e(\"GH_TOKEN\") or e(\"GITHUB_TOKEN\") or \"\";p=\"deploy/runpod/goliath-worker-bootstrap.sh\";w=e(\"GOLIATH_ROOT\") or \"/work/goliath\";s=\"\" if t else next((x for x in(w+\"/current/runtime-bundle/\"+p,w+\"/bin/goliath-worker-start.sh\") if os.path.isfile(x)),\"\");s and (print(s),sys.exit(0));r=e(\"GOLIATH_GITHUB_REPO\") or \"Goliath-Research/GoliathOmics\";g=e(\"GOLIATH_RELEASE_TAG\") or \"\";a=(e(\"GOLIATH_GITHUB_API\") or \"https://api.github.com\").rstrip(\"/\");assert t and chr(10) not in t and chr(13) not in t and re.fullmatch(\"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\",r);h={\"Authorization\":\"Bearer \"+t};q=lambda n:json.load(u.urlopen(u.Request(a+n,headers=h),timeout=60));g=g or next((i[\"tag_name\"] for i in q(\"/repos/\"+r+\"/releases?per_page=100\") if isinstance(i,dict) and not i.get(\"draft\") and not i.get(\"prerelease\") and str(i.get(\"tag_name\") or \"\").startswith(\"goliathomics-\")),\"\");assert re.fullmatch(\"goliathomics-[A-Za-z0-9._+-]+\",g);b=base64.b64decode(q(\"/repos/\"+r+\"/contents/\"+p+\"?ref=\"+g)[\"content\"]);assert b\"goliath-worker\" in b;f=\"/tmp/goliath-worker-bootstrap.sh\";open(f,\"wb\").write(b);print(f)")&&exec bash "$f" "$@"||{ echo goliath-stub-failed >&2;exec "${GOLIATH_START_KEEPALIVE:-/start.sh}";}'
 ```
 <!-- goliath-template-start:end -->
 
-`GH_TOKEN` is required on every boot so the template line can download the current bootstrap. It is also required the first time the volume has neither the bundle copy nor `/work/goliath/bin/goliath-worker-start.sh`. After a release bundle is promoted, later boots still refresh the bootstrap from the release, then prefer the start script inside `/work/goliath/current`.
+In deployment (`GH_TOKEN` unset), the stub boots directly from `/work/goliath/current/runtime-bundle/deploy/runpod/goliath-worker-bootstrap.sh` (or `/work/goliath/bin/goliath-worker-start.sh`) without calling GitHub. `GH_TOKEN` is only for development or initial volume bootstrap when `/work/goliath` does not yet contain a release bundle or start script.
 
 ## Environment variables
 
@@ -176,17 +176,16 @@ Set plain values in the template. Reference RunPod secrets as `{{ RUNPOD_SECRET_
 | `GOLIATH_ENV` | `goliath-test` |
 | `GOLIATH_GITHUB_REPO` | `Goliath-Research/GoliathOmics` |
 | `CLUSTER_KEY` | `goliath` |
-| `GOLIATH_SHARED_STORAGE_LOCATION_REF` | `goliath-b2-new-data` (`omics/StorageLocation` Meta code; HIPAA S1/S3) |
-| `GOLIATH_LONGTERM_STORAGE_LOCATION_REF` | `goliath-qnap-longterm` (`omics/StorageLocation` Meta code; HIPAA S1/S3) |
-| `B2_BUCKET` | `goliath-omics` (new data; S3 protocol) |
-| `B2_ENDPOINT` | `https://s3.us-east-005.backblazeb2.com` |
-| `LONGTERM_BUCKET` | `goliath-omics` (long-term storage; S3 protocol) |
+| `GOLIATH_LONGTERM_STORAGE_LOCATION_REF` | `goliath-qnap-longterm` (`omics/StorageLocation` Meta code; R/W `goliath-omics` for genomes, IP, deliverables) |
+| `GOLIATH_PHI_STORAGE_LOCATION_REF` | `goliath-qnap-phi` (`omics/StorageLocation` Meta code; immutable/versioned `goliath-omics-phi` for HIPAA PHI & samples) |
+| `LONGTERM_BUCKET` | `goliath-omics` (R/W long-term storage; S3 protocol) |
+| `LONGTERM_PHI_BUCKET` | `goliath-omics-phi` (immutable/versioned long-term PHI storage; S3 protocol) |
 | `LONGTERM_ENDPOINT` | `https://s3.us-east-1.myqnapcloud.io` |
 | `LONGTERM_HOST` | `s3.us-east-1.myqnapcloud.io` |
 | `LONGTERM_SHARE` | `goliath-omics` |
-| `NGC_API_KEY` | `{{ RUNPOD_SECRET_NGC_API_KEY }}` (Parabricks image pull only) |
+| `NGC_API_KEY` | `{{ RUNPOD_SECRET_NGC_API_KEY }}` (deployment secret; Parabricks image pull / IP protection) |
 
-Long-lived storage keys (`B2_ACCESS_KEY_ID`, `B2_SECRET_ACCESS_KEY`, `LONGTERM_ACCESS_KEY_ID`, `LONGTERM_SECRET_ACCESS_KEY`), `GH_TOKEN`, and `CURSOR_API_KEY` are **not** placed in the worker template, `worker.env`, or `secrets.env` (HIPAA S3). `B2_*` and `LONGTERM_*` non-secret bucket/endpoint settings and `GOLIATH_*_STORAGE_LOCATION_REF` land in the per-node `worker.env`. Workers request short-lived, task-scoped credentials per transfer through the GoliathApp gateway (`POST /v1/workers/storage/credentials`, G2/S3) and hold them in memory only for the duration of the transfer. The start script never persists storage access keys into `secrets.env`, `worker.env`, `AWS_*`, or `GOLIATH_LONGTERM_*`.
+`/work` (the RunPod global volume) is the shared non-PHI mount used for parallel worker processing (extraction, QC, and intermediate non-PHI artifacts). Backblaze B2 is not used. Long-lived storage keys (`B2_ACCESS_KEY_ID`, `B2_SECRET_ACCESS_KEY`, `LONGTERM_ACCESS_KEY_ID`, `LONGTERM_SECRET_ACCESS_KEY`), `GH_TOKEN`, and `CURSOR_API_KEY` are **not** placed in the worker template, `worker.env`, or `secrets.env` (HIPAA S3). `LONGTERM_*` non-secret bucket/endpoint settings and `GOLIATH_*_STORAGE_LOCATION_REF` land in the per-node `worker.env`. Workers request short-lived, task-scoped credentials per transfer through the GoliathApp gateway (`POST /v1/workers/storage/credentials`, G2/S3) and hold them in memory only for the duration of the transfer. The start script never persists storage access keys into `secrets.env`, `worker.env`, `AWS_*`, or `GOLIATH_LONGTERM_*`.
 
 Workers do not use the database. The gateway holds the database password, and wakes reach the worker through the gateway: with `GOLIATH_DUAL_ACTIVATION=1` (the default) the adapter sets `WORKER_WAKE_HTTP=1`, so the worker long-polls `POST /v1/workers/wakes/wait`. The adapter sets no database host, name or user, and a database password in the template no longer turns on database access. `GOLIATH_WORKER_NEEDS_DATABASE=1` remains an explicit operator opt-in; it then needs `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER` and `NEON_TEST_PASSWORD` set in the template.
 

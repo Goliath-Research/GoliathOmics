@@ -1170,8 +1170,8 @@ if "\n" in readme_line:
     raise SystemExit("template start command must be one line")
 if readme_line != file_line:
     raise SystemExit("readme start command does not match template-start-command.sh")
-if len(file_line) > 1200:
-    raise SystemExit(f"template start command is {len(file_line)} chars; keep it <= 1200")
+if len(file_line) > 1500:
+    raise SystemExit(f"template start command is {len(file_line)} chars; keep it <= 1500")
 if not file_line.startswith("bash -lc '") or not file_line.endswith("'"):
     raise SystemExit("template start command must be bash -lc of one single-quoted script")
 inner = file_line[len("bash -lc '"):-1]
@@ -1716,6 +1716,44 @@ grep -q 'stub-kept' "$keep_marker" || fail "missing GH_TOKEN should fall back to
 if grep -q 'gh-sekret-token' "$out" "$err"; then
   fail "missing token stub printed GH_TOKEN"
 fi
+
+# Tokenless deployment boot: prefers current bundle bootstrap, then bin/goliath-worker-start.sh.
+tokenless_root="$paste_mount/tokenless-work"
+mkdir -p "$tokenless_root/current/runtime-bundle/deploy/runpod" "$tokenless_root/bin"
+cat >"$tokenless_root/current/runtime-bundle/deploy/runpod/goliath-worker-bootstrap.sh" <<'EOF'
+#!/bin/bash
+printf 'local-bundle-bootstrap:%s\n' "$*"
+EOF
+cat >"$tokenless_root/bin/goliath-worker-start.sh" <<'EOF'
+#!/bin/bash
+printf 'local-bin-start:%s\n' "$*"
+EOF
+: >"$api_urls"
+rm -f "$keep_marker"
+env -u GH_TOKEN -u GITHUB_TOKEN \
+  GOLIATH_ROOT="$tokenless_root" \
+  GOLIATH_GITHUB_API="http://127.0.0.1:${api_port}" \
+  GOLIATH_GITHUB_REPO="Goliath-Research/GoliathOmics" \
+  GOLIATH_START_KEEPALIVE="$keep_stub" \
+  PATH="$boot_bin:$PATH" \
+  bash "$stub_cmd" >"$out" 2>"$err"
+grep -q '^local-bundle-bootstrap:$' "$out" || fail "tokenless boot should exec bundle bootstrap"
+[[ ! -s "$api_urls" ]] || fail "tokenless bundle boot should not call GitHub"
+[[ ! -e "$keep_marker" ]] || fail "tokenless bundle boot should not fall back to keepalive"
+
+rm -f "$tokenless_root/current/runtime-bundle/deploy/runpod/goliath-worker-bootstrap.sh"
+: >"$api_urls"
+env -u GH_TOKEN -u GITHUB_TOKEN \
+  GOLIATH_ROOT="$tokenless_root" \
+  GOLIATH_GITHUB_API="http://127.0.0.1:${api_port}" \
+  GOLIATH_GITHUB_REPO="Goliath-Research/GoliathOmics" \
+  GOLIATH_START_KEEPALIVE="$keep_stub" \
+  PATH="$boot_bin:$PATH" \
+  bash "$stub_cmd" >"$out" 2>"$err"
+grep -q '^local-bin-start:$' "$out" || fail "tokenless boot should exec bin/goliath-worker-start.sh"
+[[ ! -s "$api_urls" ]] || fail "tokenless bin boot should not call GitHub"
+[[ ! -e "$keep_marker" ]] || fail "tokenless bin boot should not fall back to keepalive"
+rm -rf "$tokenless_root"
 
 : >"$api_urls"
 rm -f "$keep_marker"
