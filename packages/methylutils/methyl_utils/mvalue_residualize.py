@@ -263,8 +263,10 @@ class ResidualizeModel:
 
     @classmethod
     def load(cls, path: str | Path) -> "ResidualizeModel":
+        from .model_integrity import safe_np_load
+
         p = Path(path)
-        with np.load(p, allow_pickle=True) as data:
+        with safe_np_load(p, allow_pickle=True) as data:
             names = [str(x) for x in data["covariate_names"].tolist()]
             dropped = [str(x) for x in data["dropped_covariates"].tolist()] if "dropped_covariates" in data else []
             trains = [str(x) for x in data["train_sample_ids"].tolist()] if "train_sample_ids" in data else []

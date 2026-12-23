@@ -1426,6 +1426,9 @@ def train_tabular_model(
     selected_method_dir = models_root / f"{selected_idx:02d}_{methods[selected_idx]['method']}"
     model_path = out_dir / "tabular-model.joblib"
     shutil.copyfile(selected_method_dir / "tabular-model.joblib", model_path)
+    from methyl_utils.model_integrity import safe_joblib_load, write_model_checksum
+
+    write_model_checksum(model_path)
     selected_train_metrics_path = selected_method_dir / "training_metrics.json"
     if selected_train_metrics_path.is_file():
         shutil.copyfile(selected_train_metrics_path, out_dir / "training_metrics.json")
@@ -1452,7 +1455,7 @@ def train_tabular_model(
     with open(out_dir / "tabular-model-metadata.json", "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2)
 
-    selected_estimator = joblib.load(model_path)
+    selected_estimator = safe_joblib_load(model_path)
     train_probs = np.asarray(selected_estimator.predict_proba(X), dtype=np.float64)
     train_pred = np.asarray(selected_estimator.predict(X), dtype=np.int32)
     comparison_dir = classifier_comparison_output_dir(project, out_dir)
@@ -1488,7 +1491,9 @@ def predict_tabular_model_from_project(
     if not model_path.is_file() or not meta_path.is_file():
         raise FileNotFoundError(f"Tabular model artifacts not found under {model_dir}")
 
-    estimator = joblib.load(model_path)
+    from methyl_utils.model_integrity import safe_joblib_load
+
+    estimator = safe_joblib_load(model_path)
     with open(meta_path, encoding="utf-8") as f:
         meta = json.load(f)
     class_names = [str(x) for x in meta.get("class_names", [])]

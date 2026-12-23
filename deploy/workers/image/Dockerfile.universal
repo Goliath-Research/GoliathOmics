@@ -190,8 +190,15 @@ RUN chmod 0755 /opt/goliath-align/bin/goliath-align \
  && ln -sf /opt/goliath-align/bin/goliath-align /usr/local/bin/methylGrapher
 
 COPY start-universal.sh /start.sh
-RUN chmod 0755 /start.sh \
- && mkdir -p /tmp/methyl-pb /work
+RUN groupadd --gid 10001 goliath \
+ && useradd --uid 10001 --gid 10001 --create-home --shell /bin/bash goliath \
+ && chmod 0755 /start.sh \
+ && mkdir -p /tmp/methyl-pb /work \
+      /opt/goliath-align/.pixi/envs/default/share/max/cache \
+      /opt/goliath-align/.pixi/envs/default/share/max/crashdb \
+ && chown -R goliath:goliath /tmp/methyl-pb /work \
+      /opt/goliath-align/.pixi/envs/default/share/max/cache \
+      /opt/goliath-align/.pixi/envs/default/share/max/crashdb
 
 ENV GOLIATH_START_KEEPALIVE=/start.sh \
     GOLIATH_WORKER_KEEPALIVE=0 \
@@ -202,6 +209,8 @@ ENV GOLIATH_START_KEEPALIVE=/start.sh \
     METHYL_LOCAL_TMP=/tmp/methyl-pb \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/goliath-extractor/bin:/opt/goliath-align/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+USER goliath
 
 HEALTHCHECK --interval=60s --timeout=10s --start-period=15s --retries=3 \
   CMD test -x /usr/local/bin/goliath-extractor && test -x /usr/local/bin/goliath-align && test -d "${METHYL_LOCAL_TMP:-/tmp/methyl-pb}"

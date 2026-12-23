@@ -63,7 +63,11 @@ def is_production_storage_mode(env: Optional[Mapping[str, str]] = None) -> bool:
     source = env if env is not None else os.environ
     goliath_env = str(source.get("GOLIATH_ENV") or "").strip().lower()
     real_data = str(source.get("GOLIATH_REAL_DATA_TARGET") or "").strip().lower()
-    return goliath_env in {"production", "prod"} or real_data in {"1", "true", "yes"}
+    return (
+        goliath_env in {"production", "prod"}
+        or goliath_env.endswith(("-prod", "_prod", "-production", "_production"))
+        or real_data in {"1", "true", "yes"}
+    )
 
 
 class StorageEncryptionError(RuntimeError):

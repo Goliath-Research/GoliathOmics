@@ -229,8 +229,9 @@ def predict_ecdf_aggregated_ovr_from_project(
     output_dir: str | Path,
     evaluation_partition: Optional[str] = None,
 ) -> Dict[str, Any]:
-    with open(model_path, "rb") as f:
-        package = pickle.load(f)
+    from methyl_utils.model_integrity import safe_pickle_load
+
+    package = safe_pickle_load(model_path)
     if not isinstance(package, dict) or package.get("classifier_type") != AGGREGATED_ECDF_OVR_TYPE:
         raise ValueError(f"Model file is not {AGGREGATED_ECDF_OVR_TYPE}: {model_path}")
 

@@ -28,6 +28,15 @@ services:
     image: ${CADDY_IMAGE:-caddy:2.10-alpine}
     profiles: ["control-plane"]
     restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    tmpfs:
+      - /tmp
     ports:
       - "80:80"
       - "443:443"
@@ -49,6 +58,13 @@ services:
     image: ${GOLIATH_PORTAL_IMAGE:-ghcr.io/goliath-research/goliath-platform-host:latest}
     profiles: ["control-plane"]
     restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
     expose:
       - "3400"
     environment:
@@ -56,6 +72,8 @@ services:
       PORT: "3400"
       HOSTNAME: "0.0.0.0"
       GOLIATH_ENV: ${GOLIATH_ENV:-goliath-prod}
+      GOLIATH_REAL_DATA_TARGET: ${GOLIATH_REAL_DATA_TARGET:-1}
+      GOLIATH_PLATFORM_HOST_CSP_ENFORCE: "1"
       # Database connection (non-secret; short-lived credentials issued by OpenBao).
       PGHOST: ${POSTGRES_HOST:-postgres}
       PGPORT: ${POSTGRES_PORT:-5432}
@@ -85,6 +103,13 @@ services:
     image: ${GOLIATH_GATEWAY_IMAGE:-ghcr.io/goliath-research/goliath-gateway:latest}
     profiles: ["control-plane"]
     restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
     expose:
       - "8080"
     environment:
@@ -92,6 +117,7 @@ services:
       WF_GATEWAY_HOST: "0.0.0.0"
       WF_GATEWAY_PORT: "8080"
       GOLIATH_ENV: ${GOLIATH_ENV:-goliath-prod}
+      GOLIATH_REAL_DATA_TARGET: ${GOLIATH_REAL_DATA_TARGET:-1}
       # Database connection (non-secret; short-lived credentials issued by OpenBao).
       POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
       POSTGRES_PORT: ${POSTGRES_PORT:-5432}
@@ -129,6 +155,16 @@ services:
     image: ${POSTGRES_IMAGE:-postgres:19.0-bookworm}
     profiles: ["db"]
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-GoliathOmics_v2}
       POSTGRES_USER: ${POSTGRES_BOOTSTRAP_USER:-postgres}
@@ -173,11 +209,16 @@ services:
     image: ${GOLIATH_WORKER_IMAGE:-ghcr.io/goliath-research/goliath-worker-universal:latest}
     profiles: ["worker"]
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       # Gateway API & HTTP wake dual-activation (workers NEVER connect to Postgres).
       WORKER_API_BASE: ${WORKER_API_BASE:-https://gateway.goliathresearch.com/v1}
       WORKER_CAPABILITY: ${WORKER_CAPABILITY:-*}
       GOLIATH_ENV: ${GOLIATH_ENV:-goliath-prod}
+      GOLIATH_REAL_DATA_TARGET: ${GOLIATH_REAL_DATA_TARGET:-1}
       GOLIATH_DUAL_ACTIVATION: "1"
       WORKER_WAKE_HTTP: "1"
       # Strict local scratch (HIPAA O6) and sshd disabled (HIPAA O16).

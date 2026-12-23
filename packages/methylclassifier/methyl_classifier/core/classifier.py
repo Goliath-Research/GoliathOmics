@@ -14,6 +14,7 @@ from methyl_utils.ecdf_aggregated_ovr import (
     GENE_ECDF_OVR_TYPE,
     predict_aggregated_ecdf_ovr_proba,
 )
+from methyl_utils.model_integrity import RestrictedModelUnpickler, safe_pickle_loads, verify_model_checksum
 
 # Import from parent package
 from ..models.config import ClassifierConfig
@@ -45,8 +46,8 @@ MODULE_MAPPING = {
 }
 
 
-class CustomUnpickler(pickle.Unpickler):
-    """Custom unpickler that maps old module names to new ones."""
+class CustomUnpickler(RestrictedModelUnpickler):
+    """Restricted unpickler that maps old module names to new ones."""
 
     def find_class(self, module, name):
         # Map old module names to new ones
@@ -815,10 +816,9 @@ class MethylClassifier:
                     
                 # Load pre-fitted calibrator if available (from MethylDetector when enable_platt_calibration was used)
                 if 'platt_calibrator' in self.metadata and self.config.enable_platt_calibration:
-                    import pickle
-                    self.classifier.calibrator = pickle.loads(self.metadata['platt_calibrator'])
+                    self.classifier.calibrator = safe_pickle_loads(self.metadata['platt_calibrator'])
                     if 'platt_calibrator_scaler' in self.metadata:
-                        self.classifier.calibrator_scaler = pickle.loads(self.metadata['platt_calibrator_scaler'])
+                        self.classifier.calibrator_scaler = safe_pickle_loads(self.metadata['platt_calibrator_scaler'])
                     self._calibrated = True
                     print("Loaded pre-fitted Platt calibrator from model metadata")
                 else:
@@ -971,6 +971,7 @@ class MethylClassifier:
             print(f"  Chromosome {chrom}: Loaded {newest.name} (skipped {len(files_sorted)-1} older)")
             
             try:
+                verify_model_checksum(newest)
                 with open(newest, 'rb') as f:
                     model_package = CustomUnpickler(f).load()
                                     
@@ -982,10 +983,9 @@ class MethylClassifier:
                         classifier.set_temperature(self.config.temperature)
                         metadata = model_package.get('metadata', {})
                         if 'platt_calibrator' in metadata and self.config.enable_platt_calibration:
-                            import pickle
-                            classifier.calibrator = pickle.loads(metadata['platt_calibrator'])
+                            classifier.calibrator = safe_pickle_loads(metadata['platt_calibrator'])
                             if 'platt_calibrator_scaler' in metadata:
-                                classifier.calibrator_scaler = pickle.loads(metadata['platt_calibrator_scaler'])
+                                classifier.calibrator_scaler = safe_pickle_loads(metadata['platt_calibrator_scaler'])
                             any_platt_loaded = True
                         self.classifiers[chrom] = classifier
                         model_packages[chrom] = model_package

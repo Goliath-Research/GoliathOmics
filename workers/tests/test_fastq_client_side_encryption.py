@@ -38,6 +38,7 @@ from methyl_domain.storage_encryption import (
     decrypt_file_streaming,
     encrypt_file_streaming,
     is_encrypted_storage_object,
+    is_production_storage_mode,
     is_raw_read_file,
     read_encrypted_header,
     resolve_storage_key_session,
@@ -436,3 +437,12 @@ def test_backward_compatible_legacy_plaintext_read_is_flagged_and_encrypted_with
     with pytest.raises(StorageKeyProviderRequiredError):
         download_from_source(enc_src, out_dir, work_root=work_dir)
     assert not list(out_dir.glob("*.fastq"))
+
+
+def test_is_production_storage_mode_matches_goliath_prod() -> None:
+    assert is_production_storage_mode({}) is False
+    assert is_production_storage_mode({"GOLIATH_ENV": "development"}) is False
+    assert is_production_storage_mode({"GOLIATH_ENV": "production"}) is True
+    assert is_production_storage_mode({"GOLIATH_ENV": "goliath-prod"}) is True
+    assert is_production_storage_mode({"GOLIATH_ENV": "omics_production"}) is True
+    assert is_production_storage_mode({"GOLIATH_REAL_DATA_TARGET": "1"}) is True

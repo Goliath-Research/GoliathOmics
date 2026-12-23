@@ -1099,7 +1099,13 @@ run_gateway() {
       WF_GATEWAY_PORT "$port"
       GOLIATH_ENV "$GOLIATH_ENV"
     )
-    if [[ "$DUAL_ACTIVATION" == "true" ]]; then
+    if [[ "$real_data" == "true" ]]; then
+      gw_pairs+=(GOLIATH_REAL_DATA_TARGET 1)
+    fi
+    if [[ "$real_data" == "true" ]]; then
+    pairs+=(GOLIATH_REAL_DATA_TARGET 1)
+  fi
+  if [[ "$DUAL_ACTIVATION" == "true" ]]; then
       gw_pairs+=(
         WF_WAKE_POSTGRES 1
         GOLIATH_DUAL_ACTIVATION 1
@@ -1183,6 +1189,9 @@ worker_env_file() {
     GOLIATH_LONGTERM_HOST "$long_host"
     GOLIATH_LONGTERM_SHARE "$long_share"
   )
+  if [[ "$real_data" == "true" ]]; then
+    pairs+=(GOLIATH_REAL_DATA_TARGET 1)
+  fi
   if [[ "$DUAL_ACTIVATION" == "true" ]]; then
     # Workers get wakes from the gateway (POST /v1/workers/wakes/wait) and hold
     # no database settings; only the gateway connects to Postgres.
