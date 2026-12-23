@@ -9,6 +9,7 @@ DO $omics_nav$
 DECLARE
   v_parent_app int;
   v_parent_entities int;
+  v_parent_omics int;
   v_info_id int;
   v_role_admin int;
   v_role_god int;
@@ -65,6 +66,47 @@ BEGIN
     );
   END IF;
 
+  SELECT ni."Id" INTO v_info_id
+  FROM portal."NodeInfos" ni
+  WHERE ni."Name" = 'platform.nav.semantic_entity:omics.root'
+  LIMIT 1;
+  IF v_info_id IS NULL THEN
+    INSERT INTO portal."NodeInfos" ("Name", "Singleton", "FrameKey")
+    VALUES ('platform.nav.semantic_entity:omics.root', true, 'semantic_entity')
+    RETURNING "Id" INTO v_info_id;
+  END IF;
+
+  SELECT n."ID" INTO v_parent_omics
+  FROM portal."NavTree" n
+  WHERE n."NodePath" = '/app/entities/omics'
+  LIMIT 1;
+  IF v_parent_omics IS NULL THEN
+    SELECT node_id INTO v_parent_omics
+    FROM portal.sp_nav_register_node(
+      v_parent_entities,
+      'Omics',
+      5::smallint,
+      v_info_id,
+      '/app/entities/omics',
+      '0010.0085.0005'
+    );
+  ELSE
+    UPDATE portal."NavTree" n
+    SET "ParentID" = v_parent_entities,
+        "Caption" = 'Omics',
+        "Seq" = 5::smallint,
+        "InfoID" = v_info_id,
+        "SortPath" = '0010.0085.0005'
+    WHERE n."ID" = v_parent_omics
+      AND (
+        n."ParentID" IS DISTINCT FROM v_parent_entities
+        OR n."Caption" IS DISTINCT FROM 'Omics'
+        OR n."Seq" IS DISTINCT FROM 5::smallint
+        OR n."InfoID" IS DISTINCT FROM v_info_id
+        OR n."SortPath" IS DISTINCT FROM '0010.0085.0005'
+      );
+  END IF;
+
   CREATE TEMP TABLE _omics_entity_nav (
     entity_code text NOT NULL,
     caption text NOT NULL,
@@ -117,7 +159,7 @@ BEGIN
     IF v_node IS NULL THEN
       SELECT node_id INTO v_node
       FROM portal.sp_nav_register_node(
-        v_parent_entities,
+        v_parent_omics,
         nav_row.caption,
         nav_row.seq,
         v_info_id,
@@ -127,13 +169,13 @@ BEGIN
     ELSE
       UPDATE portal."NavTree" n
       SET "InfoID" = v_info_id,
-          "ParentID" = v_parent_entities,
+          "ParentID" = v_parent_omics,
           "Caption" = nav_row.caption,
           "Seq" = nav_row.seq
       WHERE n."ID" = v_node
         AND (
           n."InfoID" IS DISTINCT FROM v_info_id
-          OR n."ParentID" IS DISTINCT FROM v_parent_entities
+          OR n."ParentID" IS DISTINCT FROM v_parent_omics
           OR n."Caption" IS DISTINCT FROM nav_row.caption
           OR n."Seq" IS DISTINCT FROM nav_row.seq
         );
@@ -207,19 +249,35 @@ BEGIN
     FROM "RBAC"."Scopes" s
     WHERE s."ScopeType" = 'organization' AND COALESCE(s."Active", true)
   LOOP
-    FOR v_node IN
-      SELECT n."ID"
-      FROM portal."NavTree" n
-      WHERE n."NodePath" = '/app/entities'
-         OR n."NodePath" LIKE '/app/entities/omics/%'
-    LOOP
+    IF to_regprocedure('portal.sp_set_role_nav_access(integer,integer,integer,portal.nav_access_level,portal.access_effect,boolean)') IS NOT NULL THEN
       IF v_role_admin IS NOT NULL THEN
-        PERFORM portal.sp_grant_role_nav_node(v_role_admin, v_node, v_scope);
+        PERFORM portal.sp_set_role_nav_access(
+          v_role_admin, v_parent_omics, v_scope,
+          'write'::portal.nav_access_level, 'allow'::portal.access_effect, true
+        );
       END IF;
       IF v_role_god IS NOT NULL THEN
-        PERFORM portal.sp_grant_role_nav_node(v_role_god, v_node, v_scope);
+        PERFORM portal.sp_set_role_nav_access(
+          v_role_god, v_parent_omics, v_scope,
+          'write'::portal.nav_access_level, 'allow'::portal.access_effect, true
+        );
       END IF;
-    END LOOP;
+    ELSE
+      FOR v_node IN
+        SELECT n."ID"
+        FROM portal."NavTree" n
+        WHERE n."NodePath" = '/app/entities'
+           OR n."NodePath" = '/app/entities/omics'
+           OR n."NodePath" LIKE '/app/entities/omics/%'
+      LOOP
+        IF v_role_admin IS NOT NULL THEN
+          PERFORM portal.sp_grant_role_nav_node(v_role_admin, v_node, v_scope);
+        END IF;
+        IF v_role_god IS NOT NULL THEN
+          PERFORM portal.sp_grant_role_nav_node(v_role_god, v_node, v_scope);
+        END IF;
+      END LOOP;
+    END IF;
   END LOOP;
 
   IF to_regprocedure('portal.sp_sync_god_architect_operator_entitlements()') IS NOT NULL THEN

@@ -8,6 +8,13 @@ DECLARE
   v_info_id integer;
   v_node_id integer;
 BEGIN
+  -- Skip legacy unanchored root node when modern /app host NavTree is present.
+  IF EXISTS (
+    SELECT 1 FROM portal."NavTree" n WHERE n."NodePath" IN ('/app', '/app/entities')
+  ) THEN
+    RETURN;
+  END IF;
+
   SELECT ni."Id"
   INTO v_info_id
   FROM portal."NodeInfos" ni
