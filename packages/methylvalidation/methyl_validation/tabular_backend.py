@@ -1486,14 +1486,15 @@ def predict_tabular_model_from_project(
     out_dir.mkdir(parents=True, exist_ok=True)
     partition = str(evaluation_partition or "").strip().lower()
 
+    skops_path = model_dir / "tabular-model.skops"
     model_path = model_dir / "tabular-model.joblib"
     meta_path = model_dir / "tabular-model-metadata.json"
-    if not model_path.is_file() or not meta_path.is_file():
+    if (not skops_path.is_file() and not model_path.is_file()) or not meta_path.is_file():
         raise FileNotFoundError(f"Tabular model artifacts not found under {model_dir}")
 
-    from methyl_utils.model_integrity import safe_joblib_load
+    from methyl_utils.model_integrity import load_skops_model, safe_joblib_load
 
-    estimator = safe_joblib_load(model_path)
+    estimator = load_skops_model(skops_path) if skops_path.is_file() else safe_joblib_load(model_path)
     with open(meta_path, encoding="utf-8") as f:
         meta = json.load(f)
     class_names = [str(x) for x in meta.get("class_names", [])]

@@ -12,10 +12,15 @@ import pytest
 from methyl_utils.model_integrity import (
     ModelIntegrityError,
     is_model_checksum_required,
+    load_json_npz_model,
+    load_model_safe,
+    load_skops_model,
     safe_joblib_load,
     safe_np_load,
     safe_pickle_load,
     safe_pickle_loads,
+    save_json_npz_model,
+    save_skops_model,
     verify_model_checksum,
     write_model_checksum,
 )
@@ -107,3 +112,41 @@ def test_safe_joblib_load_with_sklearn_and_blocks_exploit(tmp_path: Path) -> Non
     joblib.dump(_ExploitOsSystem(), evil)
     with pytest.raises(ModelIntegrityError, match="Blocked unsafe pickle"):
         safe_joblib_load(evil, env={})
+
+
+def test_zero_pickle_json_npz_model_round_trip_and_tamper_check(tmp_path: Path) -> None:
+    npz_path, json_path = save_json_npz_model(
+        tmp_path / "safe_linear",
+        metadata={"model_type": "logistic", "features": ["f1", "f2"]},
+        arrays={"coef": np.array([[0.5, -1.2]], dtype=np.float64), "intercept": np.array([0.1])},
+    )
+    assert npz_path.is_file() and json_path.is_file()
+    meta, arrays = load_json_npz_model(npz_path, env={"GOLIATH_ENV": "goliath-prod"})
+    assert meta["model_type"] == "logistic"
+    np.testing.assert_array_equal(arrays["coef"], np.array([[0.5, -1.2]], dtype=np.float64))
+
+    # Rejects object-dtype arrays outright.
+    with pytest.raises(ModelIntegrityError, match="Refusing object-dtype"):
+        save_json_npz_model(
+            tmp_path / "bad_obj",
+            metadata={},
+            arrays={"bad": np.asarray([object()], dtype=object)},
+        )
+
+    # Tampering caught by SHA-256 sidecar.
+    json_path.write_text('{"tampered": true}\n', encoding="utf-8")
+    with pytest.raises(ModelIntegrityError, match="SHA-256 mismatch"):
+        load_json_npz_model(npz_path, env={"GOLIATH_ENV": "goliath-prod"})
+
+
+def test_skops_model_round_trip_via_load_model_safe(tmp_path: Path) -> None:
+    pytest.importorskip("skops")
+    from sklearn.linear_model import LogisticRegression
+
+    X = np.array([[0.0, 1.0], [1.0, 0.0], [0.1, 0.9], [0.9, 0.1]])
+    y = np.array([0, 1, 0, 1])
+    clf = LogisticRegression().fit(X, y)
+    path = save_skops_model(clf, tmp_path / "tabular-model.skops")
+    loaded = load_model_safe(path, env={"GOLIATH_ENV": "goliath-prod"})
+    np.testing.assert_array_equal(loaded.predict(X), clf.predict(X))
+    assert type(load_skops_model(path, env={"GOLIATH_ENV": "goliath-prod"})) is LogisticRegression

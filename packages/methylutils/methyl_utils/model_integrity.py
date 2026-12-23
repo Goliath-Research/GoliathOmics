@@ -403,3 +403,150 @@ def safe_np_load(
         return _SafeNpzArchive(p, allow_pickle=True)
     with open(p, "rb") as f:
         return _read_npy_safe(f, allow_pickle=True)
+
+
+# ---------------------------------------------------------------------------
+# Zero-pickle / safe non-pickle model persistence (JSON+NPZ and skops)
+# ---------------------------------------------------------------------------
+
+def save_json_npz_model(
+    base_path: str | Path,
+    *,
+    metadata: Mapping[str, Any],
+    arrays: Mapping[str, Any],
+) -> tuple[Path, Path]:
+    """Persist model weights + metadata with zero pickle (``.npz`` + ``.json`` + ``.sha256``)."""
+    import json
+
+    base = Path(base_path)
+    npz_path = base if base.suffix == ".npz" else base.with_suffix(".npz")
+    json_path = npz_path.with_suffix(".json")
+    npz_path.parent.mkdir(parents=True, exist_ok=True)
+
+    np_arrays: dict[str, np.ndarray] = {}
+    for key, val in arrays.items():
+        arr = np.asarray(val)
+        if arr.dtype.hasobject:
+            raise ModelIntegrityError(
+                f"Refusing object-dtype array '{key}' in zero-pickle JSON+NPZ model format"
+            )
+        np_arrays[str(key)] = arr
+
+    np.savez_compressed(npz_path, **np_arrays)
+    json_path.write_text(json.dumps(dict(metadata), indent=2, sort_keys=True), encoding="utf-8")
+    write_model_checksum(npz_path)
+    write_model_checksum(json_path)
+    return npz_path, json_path
+
+
+def load_json_npz_model(
+    base_path: str | Path,
+    *,
+    expected_npz_sha256: Optional[str] = None,
+    expected_json_sha256: Optional[str] = None,
+    require_checksum: Optional[bool] = None,
+    env: Optional[Mapping[str, str]] = None,
+) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
+    """Load zero-pickle JSON+NPZ model with SHA-256 verification and ``allow_pickle=False``."""
+    import json
+
+    base = Path(base_path)
+    npz_path = base if base.suffix == ".npz" else base.with_suffix(".npz")
+    json_path = npz_path.with_suffix(".json")
+
+    verify_model_checksum(
+        npz_path,
+        expected_sha256=expected_npz_sha256,
+        require_checksum=require_checksum,
+        env=env,
+    )
+    verify_model_checksum(
+        json_path,
+        expected_sha256=expected_json_sha256,
+        require_checksum=require_checksum,
+        env=env,
+    )
+    metadata = json.loads(json_path.read_text(encoding="utf-8"))
+    if not isinstance(metadata, dict):
+        raise ModelIntegrityError(f"Expected JSON object metadata in {json_path}")
+    with np.load(npz_path, allow_pickle=False) as archive:
+        arrays = {key: np.asarray(archive[key]) for key in archive.files}
+    return metadata, arrays
+
+
+def save_skops_model(estimator: Any, path: str | Path) -> Path:
+    """Persist a scikit-learn estimator in safe non-pickle ``.skops`` format + ``.sha256``."""
+    import skops.io as sio
+
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    sio.dump(estimator, p)
+    write_model_checksum(p)
+    return p
+
+
+def load_skops_model(
+    path: str | Path,
+    *,
+    expected_sha256: Optional[str] = None,
+    require_checksum: Optional[bool] = None,
+    env: Optional[Mapping[str, str]] = None,
+) -> Any:
+    """Verify SHA-256 and load a ``.skops`` model, validating every type against our allow-list."""
+    verify_model_checksum(
+        path,
+        expected_sha256=expected_sha256,
+        require_checksum=require_checksum,
+        env=env,
+    )
+    import skops.io as sio
+
+    untrusted = sio.get_untrusted_types(file=str(path))
+    trusted: list[str] = []
+    for fqname in untrusted:
+        if "." in fqname:
+            mod, sym = fqname.rsplit(".", 1)
+            validate_unpickle_global(mod, sym)
+            trusted.append(fqname)
+        else:
+            validate_unpickle_global("builtins", fqname)
+            trusted.append(fqname)
+    return sio.load(str(path), trusted=trusted)
+
+
+def save_model_safe(obj: Any, path: str | Path) -> Path:
+    """Save a model using non-pickle ``.skops`` when possible."""
+    p = Path(path)
+    if p.suffix.lower() == ".skops":
+        return save_skops_model(obj, p)
+    raise ModelIntegrityError(
+        f"Unsupported safe model extension '{p.suffix}'; use '.skops' or save_json_npz_model()"
+    )
+
+
+def load_model_safe(
+    path: str | Path,
+    *,
+    expected_sha256: Optional[str] = None,
+    require_checksum: Optional[bool] = None,
+    env: Optional[Mapping[str, str]] = None,
+) -> Any:
+    """Dispatch safe model loading by extension (prefers ``.skops`` / ``.npz`` over legacy pickle)."""
+    p = Path(path)
+    suffix = p.suffix.lower()
+    if suffix == ".skops":
+        return load_skops_model(
+            p, expected_sha256=expected_sha256, require_checksum=require_checksum, env=env
+        )
+    if suffix == ".npz":
+        return load_json_npz_model(
+            p, expected_npz_sha256=expected_sha256, require_checksum=require_checksum, env=env
+        )
+    if suffix == ".joblib":
+        return safe_joblib_load(
+            p, expected_sha256=expected_sha256, require_checksum=require_checksum, env=env
+        )
+    return safe_pickle_load(
+        p, expected_sha256=expected_sha256, require_checksum=require_checksum, env=env
+    )
+

@@ -13,10 +13,16 @@
 
 {$GOLIATH_APP_DOMAIN:app.goliathresearch.com}, {$GOLIATH_OMICS_DOMAIN:omics.goliathresearch.com} {
 	import security_headers
+	request_body {
+		max_size 16MB
+	}
 	reverse_proxy goliath-portal:3400
 }
 
 {$GOLIATH_GATEWAY_DOMAIN:gateway.goliathresearch.com} {
 	import security_headers
+	request_body {
+		max_size 16MB
+	}
 	reverse_proxy goliath-gateway:8080
 }

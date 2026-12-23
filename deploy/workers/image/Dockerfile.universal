@@ -81,8 +81,10 @@ FROM ${UBUNTU_IMAGE} AS align-builder
 ARG DEBIAN_FRONTEND=noninteractive
 ARG GOLIATH_ALIGN_REPO=https://github.com/Goliath-Research/GoliathAlign.git
 ARG GOLIATH_ALIGN_REF=main
-# Leave "latest" to stay compatible with pixi.lock v7; override to pin.
-ARG PIXI_VERSION=latest
+ARG TARGETARCH
+ARG PIXI_VERSION=0.87.0
+ARG PIXI_SHA256_AMD64=8b101f60fcd7a3792e5788f92477f9e5d77ab7aa57f30ab25e244fbf7bac6aa7
+ARG PIXI_SHA256_ARM64=d30d089b12d00802d01cb5c87a5a74b2259feee045b4fef75956249910c08f34
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -92,13 +94,21 @@ RUN apt-get update \
       curl \
       git \
       bzip2 \
+      tar \
  && rm -rf /var/lib/apt/lists/*
 
-RUN if [[ "${PIXI_VERSION}" == "latest" ]]; then \
-      curl -fsSL https://pixi.sh/install.sh | PIXI_HOME=/usr/local PIXI_NO_PATH_UPDATE=1 sh; \
-    else \
-      curl -fsSL https://pixi.sh/install.sh | PIXI_HOME=/usr/local PIXI_VERSION="${PIXI_VERSION}" PIXI_NO_PATH_UPDATE=1 sh; \
-    fi \
+# Download pinned pixi release tarball and verify SHA-256 checksum (no curl|sh).
+RUN case "${TARGETARCH}" in \
+      amd64) pixi_arch="x86_64-unknown-linux-musl"; pixi_sha="${PIXI_SHA256_AMD64}" ;; \
+      arm64) pixi_arch="aarch64-unknown-linux-musl"; pixi_sha="${PIXI_SHA256_ARM64}" ;; \
+      *) echo "Unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac \
+ && curl -fsSL -o /tmp/pixi.tar.gz \
+      "https://github.com/prefix-dev/pixi/releases/download/v${PIXI_VERSION}/pixi-${pixi_arch}.tar.gz" \
+ && echo "${pixi_sha}  /tmp/pixi.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/pixi.tar.gz -C /usr/local/bin pixi \
+ && chmod 0755 /usr/local/bin/pixi \
+ && rm -f /tmp/pixi.tar.gz \
  && /usr/local/bin/pixi --version
 
 RUN --mount=type=secret,id=gh_token,required=false \
