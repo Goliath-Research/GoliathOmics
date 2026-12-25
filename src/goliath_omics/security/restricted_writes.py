@@ -9,6 +9,7 @@ checks are delegated strictly to ``goliath_app.security.meta_fields`` and
 from __future__ import annotations
 
 import json
+import os
 from typing import Any, Mapping, Optional, Sequence
 
 from goliath_app.security.key_providers import KeyProvider, KeyProviderSecurityError, is_production_env
@@ -24,13 +25,21 @@ PATIENT_CLASS_NAME = "omics/Patient"
 PATIENT_RESTRICTED_FIELDS: frozenset[str] = frozenset({"external_id", "year_born"})
 
 
+def _merged_process_env(env: Optional[Mapping[str, str]]) -> Mapping[str, str]:
+    """Overlay explicit env on the process environment for deployment-mode checks."""
+    if env is None:
+        return os.environ
+    return {**os.environ, **dict(env)}
+
+
 def assert_key_provider_allowed_for_env(
     provider: KeyProvider,
     env: Optional[Mapping[str, str]] = None,
 ) -> None:
     """Refuse non-production KeyProviders (``local``) when running in production or real-data mode."""
+    effective_env = _merged_process_env(env)
     kind = str(getattr(provider, "provider_kind", "") or "").strip().lower()
-    if (is_production_env(env) or is_production_storage_mode(env)) and kind == "local":
+    if (is_production_env(effective_env) or is_production_storage_mode(effective_env)) and kind == "local":
         raise KeyProviderSecurityError(
             "LocalKeyProvider is prohibited in production environments; configure OpenBao "
             "(GOLIATH_KEY_PROVIDER=openbao) or another production-approved KeyProvider"
