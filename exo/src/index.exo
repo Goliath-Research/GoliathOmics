@@ -124,10 +124,80 @@ module SemanticRuntime {
     operation: String
   }
 
+  type CoreAccessAuditEntity {
+    accessRoute: String
+    actorEmail: String?
+    actorUserId: Int?
+    auditId: Int
+    breakGlassGrantId: Int?
+    className: String
+    methodName: String?
+    recordedAtUtc: String
+    scopeId: Int
+  }
+
+  type CoreBreakGlassGrantEntity {
+    expiresAtUtc: String
+    grantId: Int
+    granteeEmail: String
+    granteeUserId: Int
+    justification: String
+    reviewedAtUtc: String?
+    startsAtUtc: String
+    status: String
+  }
+
   type CoreOrganizationEntity {
     active: Boolean
     name: String
     organizationId: Int
+  }
+
+  type CoreRoleEntity {
+    bypassScope: Boolean
+    name: String
+    roleId: Int
+  }
+
+  type CoreScopeEntity {
+    active: Boolean
+    name: String
+    organizationId: Int?
+    scopeId: Int
+    scopeType: String
+  }
+
+  type CoreUserEntity {
+    active: Boolean
+    email: String
+    fullName: String
+    userId: Int
+  }
+
+  type EngineWorkerEntity {
+    clusterKey: String
+    createdAtUtc: String
+    desiredState: String
+    displayName: String?
+    externalWorkerKey: String
+    hostname: String?
+    lastSeenAtUtc: String?
+    status: String
+    workerId: Int
+  }
+
+  type EngineWorkflowRunEntity {
+    completedAtUtc: String?
+    instanceId: Int
+    startedAtUtc: String
+    status: String
+    studyName: String?
+    workflowDefName: String
+  }
+
+  type EngineWorkflowRunStateCountEntity {
+    runCount: Int
+    status: String
   }
 
   type InvItemEntity {
@@ -378,16 +448,64 @@ module SemanticRuntime {
   ): Vector<CoreOrganizationEntity>
 
   @access(PortalAuthContext.session_token != "")
+  query coreListAccessAudit(
+    params: Json?,
+    @inject auth: PortalAuthContext
+  ): Vector<CoreAccessAuditEntity>
+
+  @access(PortalAuthContext.session_token != "")
+  query coreListBreakGlassGrants(
+    params: Json?,
+    @inject auth: PortalAuthContext
+  ): Vector<CoreBreakGlassGrantEntity>
+
+  @access(PortalAuthContext.session_token != "")
   query coreListOrganizations(
     params: Json?,
     @inject auth: PortalAuthContext
   ): Vector<CoreOrganizationEntity>
 
   @access(PortalAuthContext.session_token != "")
+  query coreListRoles(
+    params: Json?,
+    @inject auth: PortalAuthContext
+  ): Vector<CoreRoleEntity>
+
+  @access(PortalAuthContext.session_token != "")
+  query coreListScopes(
+    params: Json?,
+    @inject auth: PortalAuthContext
+  ): Vector<CoreScopeEntity>
+
+  @access(PortalAuthContext.session_token != "")
+  query coreListUsers(
+    params: Json?,
+    @inject auth: PortalAuthContext
+  ): Vector<CoreUserEntity>
+
+  @access(PortalAuthContext.session_token != "")
   query coreRestrictedProbe(
     params: Json?,
     @inject auth: PortalAuthContext
   ): Vector<CoreOrganizationEntity>
+
+  @access(PortalAuthContext.session_token != "")
+  query engineListWorkers(
+    params: Json?,
+    @inject auth: PortalAuthContext
+  ): Vector<EngineWorkerEntity>
+
+  @access(PortalAuthContext.session_token != "")
+  query engineListWorkflowRuns(
+    params: Json?,
+    @inject auth: PortalAuthContext
+  ): Vector<EngineWorkflowRunEntity>
+
+  @access(PortalAuthContext.session_token != "")
+  query engineWorkflowRunsByState(
+    params: Json?,
+    @inject auth: PortalAuthContext
+  ): Vector<EngineWorkflowRunStateCountEntity>
 
   @access(PortalAuthContext.session_token != "")
   query invItemList(

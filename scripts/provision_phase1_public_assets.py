@@ -31,7 +31,7 @@ import ssl
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, cast
 from urllib import error as urllib_error
 from urllib import parse as urllib_parse
 from urllib import request as urllib_request
@@ -717,7 +717,7 @@ def load_config(argv: list[str] | None = None) -> Phase1ProvisionConfig:
             raise SystemExit("ERROR: --config must contain a JSON object")
         data = raw
     data = overlay_cli(data, args)
-    return Phase1ProvisionConfig.model_validate(data)
+    return cast(Phase1ProvisionConfig, Phase1ProvisionConfig.model_validate(data))
 
 
 def main(argv: list[str] | None = None) -> int:

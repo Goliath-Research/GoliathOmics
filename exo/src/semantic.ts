@@ -90,10 +90,72 @@ const RESTRICTED_FIELDS_BY_CLASS: Record<string, readonly string[]> = {
 };
 
 const ENTITY_FIELD_MAP: Record<string, Record<string, string>> = {
+  "core.access_audit": {
+    "access_route": "accessRoute",
+    "actor_email": "actorEmail",
+    "actor_user_id": "actorUserId",
+    "audit_id": "auditId",
+    "break_glass_grant_id": "breakGlassGrantId",
+    "class_name": "className",
+    "method_name": "methodName",
+    "recorded_at_utc": "recordedAtUtc",
+    "scope_id": "scopeId"
+  },
+  "core.break_glass_grant": {
+    "expires_at_utc": "expiresAtUtc",
+    "grant_id": "grantId",
+    "grantee_email": "granteeEmail",
+    "grantee_user_id": "granteeUserId",
+    "justification": "justification",
+    "reviewed_at_utc": "reviewedAtUtc",
+    "starts_at_utc": "startsAtUtc",
+    "status": "status"
+  },
   "core.organization": {
     "active": "active",
     "name": "name",
     "organization_id": "organizationId"
+  },
+  "core.role": {
+    "bypass_scope": "bypassScope",
+    "name": "name",
+    "role_id": "roleId"
+  },
+  "core.scope": {
+    "active": "active",
+    "name": "name",
+    "organization_id": "organizationId",
+    "scope_id": "scopeId",
+    "scope_type": "scopeType"
+  },
+  "core.user": {
+    "active": "active",
+    "email": "email",
+    "full_name": "fullName",
+    "user_id": "userId"
+  },
+  "engine.worker": {
+    "cluster_key": "clusterKey",
+    "created_at_utc": "createdAtUtc",
+    "desired_state": "desiredState",
+    "display_name": "displayName",
+    "external_worker_key": "externalWorkerKey",
+    "hostname": "hostname",
+    "last_seen_at_utc": "lastSeenAtUtc",
+    "status": "status",
+    "worker_id": "workerId"
+  },
+  "engine.workflow_run": {
+    "completed_at_utc": "completedAtUtc",
+    "instance_id": "instanceId",
+    "started_at_utc": "startedAtUtc",
+    "status": "status",
+    "study_name": "studyName",
+    "workflow_def_name": "workflowDefName"
+  },
+  "engine.workflow_run_state_count": {
+    "run_count": "runCount",
+    "status": "status"
   },
   "inv.item": {
     "active": "active",
@@ -246,8 +308,16 @@ const ENTITY_FIELD_MAP: Record<string, Record<string, string>> = {
 
 const REQUEST_ENTITY_MAP: Record<string, string> = {
   "core.filter_organizations": "core.organization",
+  "core.list_access_audit": "core.access_audit",
+  "core.list_break_glass_grants": "core.break_glass_grant",
   "core.list_organizations": "core.organization",
+  "core.list_roles": "core.role",
+  "core.list_scopes": "core.scope",
+  "core.list_users": "core.user",
   "core.restricted_probe": "core.organization",
+  "engine.list_workers": "engine.worker",
+  "engine.list_workflow_runs": "engine.workflow_run",
+  "engine.workflow_runs_by_state": "engine.workflow_run_state_count",
   "inv.item.list": "inv.item",
   "inv.purchase_order.list": "inv.purchase_order",
   "inv.stock_lot.by_item": "inv.stock_lot",
@@ -995,6 +1065,32 @@ export async function coreFilterOrganizations(
   return rows.map((row) => projectEntityRow("core.organization", row));
 }
 
+export async function coreListAccessAudit(
+  params: Record<string, unknown> | null,
+  auth: PortalAuthContext,
+): Promise<Array<Record<string, unknown>>> {
+  const rows = await executeSemanticRequestRaw(
+    "core.list_access_audit",
+    params,
+    "1",
+    auth,
+  );
+  return rows.map((row) => projectEntityRow("core.access_audit", row));
+}
+
+export async function coreListBreakGlassGrants(
+  params: Record<string, unknown> | null,
+  auth: PortalAuthContext,
+): Promise<Array<Record<string, unknown>>> {
+  const rows = await executeSemanticRequestRaw(
+    "core.list_break_glass_grants",
+    params,
+    "1",
+    auth,
+  );
+  return rows.map((row) => projectEntityRow("core.break_glass_grant", row));
+}
+
 export async function coreListOrganizations(
   params: Record<string, unknown> | null,
   auth: PortalAuthContext,
@@ -1008,6 +1104,45 @@ export async function coreListOrganizations(
   return rows.map((row) => projectEntityRow("core.organization", row));
 }
 
+export async function coreListRoles(
+  params: Record<string, unknown> | null,
+  auth: PortalAuthContext,
+): Promise<Array<Record<string, unknown>>> {
+  const rows = await executeSemanticRequestRaw(
+    "core.list_roles",
+    params,
+    "1",
+    auth,
+  );
+  return rows.map((row) => projectEntityRow("core.role", row));
+}
+
+export async function coreListScopes(
+  params: Record<string, unknown> | null,
+  auth: PortalAuthContext,
+): Promise<Array<Record<string, unknown>>> {
+  const rows = await executeSemanticRequestRaw(
+    "core.list_scopes",
+    params,
+    "1",
+    auth,
+  );
+  return rows.map((row) => projectEntityRow("core.scope", row));
+}
+
+export async function coreListUsers(
+  params: Record<string, unknown> | null,
+  auth: PortalAuthContext,
+): Promise<Array<Record<string, unknown>>> {
+  const rows = await executeSemanticRequestRaw(
+    "core.list_users",
+    params,
+    "1",
+    auth,
+  );
+  return rows.map((row) => projectEntityRow("core.user", row));
+}
+
 export async function coreRestrictedProbe(
   params: Record<string, unknown> | null,
   auth: PortalAuthContext,
@@ -1019,6 +1154,45 @@ export async function coreRestrictedProbe(
     auth,
   );
   return rows.map((row) => projectEntityRow("core.organization", row));
+}
+
+export async function engineListWorkers(
+  params: Record<string, unknown> | null,
+  auth: PortalAuthContext,
+): Promise<Array<Record<string, unknown>>> {
+  const rows = await executeSemanticRequestRaw(
+    "engine.list_workers",
+    params,
+    "1",
+    auth,
+  );
+  return rows.map((row) => projectEntityRow("engine.worker", row));
+}
+
+export async function engineListWorkflowRuns(
+  params: Record<string, unknown> | null,
+  auth: PortalAuthContext,
+): Promise<Array<Record<string, unknown>>> {
+  const rows = await executeSemanticRequestRaw(
+    "engine.list_workflow_runs",
+    params,
+    "1",
+    auth,
+  );
+  return rows.map((row) => projectEntityRow("engine.workflow_run", row));
+}
+
+export async function engineWorkflowRunsByState(
+  params: Record<string, unknown> | null,
+  auth: PortalAuthContext,
+): Promise<Array<Record<string, unknown>>> {
+  const rows = await executeSemanticRequestRaw(
+    "engine.workflow_runs_by_state",
+    params,
+    "1",
+    auth,
+  );
+  return rows.map((row) => projectEntityRow("engine.workflow_run_state_count", row));
 }
 
 export async function invItemList(

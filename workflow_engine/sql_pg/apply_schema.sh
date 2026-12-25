@@ -62,6 +62,7 @@ SCRIPTS=(
   omics_storage_endpoint_hardening.sql
   omics_stored_object_reencryption.sql
   omics_nav_rbac_and_delete_locks.sql
+  omics_row_level_security.sql
 )
 
 exec bash "$REPO_ROOT/scripts/apply_domain_schema.sh"

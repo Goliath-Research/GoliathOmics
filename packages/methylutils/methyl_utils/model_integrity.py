@@ -340,7 +340,7 @@ def _read_npy_safe(stream: io.IOBase, *, allow_pickle: bool) -> np.ndarray:
     elif version == (2, 0):
         shape, fortran_order, dtype = npy_fmt.read_array_header_2_0(stream)
     else:
-        shape, fortran_order, dtype = npy_fmt._read_array_header(stream, version)
+        raise ValueError(f"Unsupported .npy format version: {version!r}")
 
     if dtype.hasobject:
         if not allow_pickle:
@@ -349,7 +349,7 @@ def _read_npy_safe(stream: io.IOBase, *, allow_pickle: bool) -> np.ndarray:
         return np.asarray(obj, dtype=dtype).reshape(shape, order="F" if fortran_order else "C")
 
     stream.seek(0)
-    return npy_fmt.read_array(stream, allow_pickle=False)
+    return np.asarray(npy_fmt.read_array(stream, allow_pickle=False))
 
 
 class _SafeNpzArchive:

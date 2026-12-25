@@ -10,7 +10,7 @@ import numpy as np
 def _finite_vec(x: Sequence[float]) -> np.ndarray:
     v = np.asarray(x, dtype=np.float64)
     mask = np.isfinite(v)
-    return v[mask]
+    return np.asarray(v[mask], dtype=np.float64)
 
 
 def rmse_per_type(true: np.ndarray, est: np.ndarray) -> float:
