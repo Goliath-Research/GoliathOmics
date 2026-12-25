@@ -631,7 +631,6 @@ phi_bucket="$(jq_get '.phi_storage.bucket // empty')"
 phi_endpoint="$(jq_get '.phi_storage.endpoint // empty')"
 phi_location_ref="$(jq_get '.phi_storage.storage_location_ref // empty')"
 phi_endpoint_name="$(jq_get '.phi_storage.storage_endpoint_name // empty')"
-phi_credential_ref="$(jq_get '.phi_storage.credential_ref // empty')"
 phi_key_provider_ref="$(jq_get '.phi_storage.key_provider_ref // empty')"
 
 gateway_url="$(jq_get '.gateway.public_base_url // empty')"
@@ -1102,10 +1101,7 @@ run_gateway() {
     if [[ "$real_data" == "true" ]]; then
       gw_pairs+=(GOLIATH_REAL_DATA_TARGET 1)
     fi
-    if [[ "$real_data" == "true" ]]; then
-    pairs+=(GOLIATH_REAL_DATA_TARGET 1)
-  fi
-  if [[ "$DUAL_ACTIVATION" == "true" ]]; then
+    if [[ "$DUAL_ACTIVATION" == "true" ]]; then
       gw_pairs+=(
         WF_WAKE_POSTGRES 1
         GOLIATH_DUAL_ACTIVATION 1
@@ -1189,6 +1185,16 @@ worker_env_file() {
     GOLIATH_LONGTERM_HOST "$long_host"
     GOLIATH_LONGTERM_SHARE "$long_share"
   )
+  if [[ -n "$phi_location_ref" || -n "$phi_bucket" ]]; then
+    pairs+=(
+      GOLIATH_PHI_STORAGE_LOCATION_REF "$phi_location_ref"
+      GOLIATH_PHI_STORAGE_ENDPOINT_NAME "$phi_endpoint_name"
+      GOLIATH_PHI_BUCKET "$phi_bucket"
+      LONGTERM_PHI_BUCKET "$phi_bucket"
+      GOLIATH_PHI_ENDPOINT "$phi_endpoint"
+      GOLIATH_PHI_KEY_PROVIDER_REF "$phi_key_provider_ref"
+    )
+  fi
   if [[ "$real_data" == "true" ]]; then
     pairs+=(GOLIATH_REAL_DATA_TARGET 1)
   fi
