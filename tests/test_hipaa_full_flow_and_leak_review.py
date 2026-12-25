@@ -464,6 +464,7 @@ def pg_full_flow_env() -> Iterator[dict[str, str]]:
     omics_apply = REPO_ROOT / "workflow_engine" / "sql_pg" / "apply_schema.sh"
     if app_sql is None or not omics_apply.is_file():
         pytest.skip("GoliathApp sql_pg checkout not available")
+    assert app_sql is not None
 
     db_name = f"goliath_fullflow_{uuid.uuid4().hex[:8]}"
     env = os.environ.copy()

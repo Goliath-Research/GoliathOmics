@@ -6,7 +6,7 @@ import copy
 import json
 import warnings
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, cast
 
 import numpy as np
 import pandas as pd
@@ -44,7 +44,7 @@ def _extract_probability_matrix_from_df(
     m_np = np.nan_to_num(np.asarray(m, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
     row_sums = m_np.sum(axis=1, keepdims=True)
     row_sums = np.where(row_sums <= 0.0, 1.0, row_sums)
-    return m_np / row_sums
+    return cast(np.ndarray, m_np / row_sums)
 
 
 def _compute_probabilistic_diagnostics(

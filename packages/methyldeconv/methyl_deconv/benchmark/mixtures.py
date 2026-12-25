@@ -29,7 +29,7 @@ def blood_like_weights(cell_types: List[str], rng: np.random.Generator) -> np.nd
         noise = noise * mask
         if float(noise.sum()) > 0:
             noise = noise / noise.sum()
-    return 0.85 * w + 0.15 * noise
+    return np.asarray(0.85 * w + 0.15 * noise, dtype=np.float64)
 
 
 def cfdna_like_weights(cell_types: List[str], rng: np.random.Generator) -> np.ndarray:
@@ -55,7 +55,8 @@ def tissue_like_weights(cell_types: List[str], rng: np.random.Generator) -> np.n
     if float(w.sum()) <= 0:
         return rng.dirichlet(np.ones(len(cell_types)))
     w = w / w.sum()
-    return rng.dirichlet(np.full(len(cell_types), 2.0)) * 0.4 + w * 0.6
+    blended = rng.dirichlet(np.full(len(cell_types), 2.0)) * 0.4 + w * 0.6
+    return np.asarray(blended, dtype=np.float64)
 
 
 SCENARIOS = {
