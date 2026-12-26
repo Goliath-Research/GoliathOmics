@@ -545,6 +545,38 @@ def _apply_screening_and_audit(
     payload["sample_prep_log_path"] = log_path
 
 
+def _mojo_linear_missing_dedup_defaults(
+    quality_yield: Dict[str, Any],
+) -> tuple[Dict[str, Any], Dict[str, Any]]:
+    """Picard dedup tables may be absent on MojoFq2bamMeth runs; export schema still needs stubs."""
+    total_reads = int(quality_yield.get("total_reads") or 0)
+    read_pairs = max(total_reads // 2, 0)
+    metrics = {
+        "duplication_metrics": [
+            {
+                "LIBRARY": "mojo_linear_unavailable",
+                "UNPAIRED_READS_EXAMINED": 0,
+                "READ_PAIRS_EXAMINED": read_pairs,
+                "SECONDARY_OR_SUPPLEMENTARY_RDS": 0,
+                "UNMAPPED_READS": 0,
+                "UNPAIRED_READ_DUPLICATES": 0,
+                "READ_PAIR_DUPLICATES": 0,
+                "READ_PAIR_OPTICAL_DUPLICATES": 0,
+                "PERCENT_DUPLICATION": 0.0,
+                "ESTIMATED_LIBRARY_SIZE": read_pairs or max(total_reads, 1),
+            }
+        ],
+    }
+    summary = {
+        "total_reads": total_reads,
+        "duplication_rate": 0.0,
+        "estimated_library_size": read_pairs or max(total_reads, 1),
+        "duplicate_reads": 0,
+        "optical_duplicates": 0,
+    }
+    return metrics, summary
+
+
 def build_sample_qc_v2_dict(
     sample_dir: Path,
     *,
@@ -583,20 +615,6 @@ def build_sample_qc_v2_dict(
 
     sample_dir = Path(sample_dir)
     sample_name = core_parser.resolve_sample_artifact_id(sample_dir, sample_id)
-    if dedup_metrics is None:
-        parsed = core_parser.parse_metrics_from_sample_paths(
-            [sample_dir], sample_id_by_path={str(sample_dir): sample_name}
-        )
-        if sample_name not in parsed:
-            raise RuntimeError(
-                f"No Picard deduplicate metrics in {sample_dir}; "
-                f"expected {sample_dir / f'{sample_name}.deduplicate_metrics.txt'}"
-            )
-        metrics = parsed[sample_name]
-        if summary_stats is None:
-            summary_stats = core_parser.calculate_summary_stats(parsed).get(sample_name)
-    else:
-        metrics = dedup_metrics
 
     parabricks_loaded = _try_load_parabricks_metrics_payload(sample_dir, sample_name)
     family, _prov_path, provenance = detect_metrics_family(
@@ -605,6 +623,24 @@ def build_sample_qc_v2_dict(
         alignment_mode=alignment_mode,
         parabricks_available=parabricks_loaded is not None,
     )
+
+    if dedup_metrics is None:
+        parsed = core_parser.parse_metrics_from_sample_paths(
+            [sample_dir], sample_id_by_path={str(sample_dir): sample_name}
+        )
+        if sample_name in parsed:
+            metrics = parsed[sample_name]
+            if summary_stats is None:
+                summary_stats = core_parser.calculate_summary_stats(parsed).get(sample_name)
+        elif family == MetricsFamily.MOJO_LINEAR:
+            metrics = {}
+        else:
+            raise RuntimeError(
+                f"No Picard deduplicate metrics in {sample_dir}; "
+                f"expected {sample_dir / f'{sample_name}.deduplicate_metrics.txt'}"
+            )
+    else:
+        metrics = dedup_metrics
 
     if family == MetricsFamily.PARABRICKS:
         if parabricks_loaded is None:
@@ -653,6 +689,15 @@ def build_sample_qc_v2_dict(
     for key, value in metrics.items():
         if key not in payload:
             payload[key] = value
+
+    if family == MetricsFamily.MOJO_LINEAR and not payload.get("duplication_metrics"):
+        qy_raw = payload.get("quality_yield") or {}
+        qy_dict = qy_raw if isinstance(qy_raw, dict) else {}
+        mojo_dedup, mojo_summary = _mojo_linear_missing_dedup_defaults(qy_dict)
+        for key, value in mojo_dedup.items():
+            payload.setdefault(key, value)
+        if summary_stats is None:
+            summary_stats = mojo_summary
 
     if "duplication_histogram" in payload:
         payload["duplication_histogram"] = _normalize_duplication_histogram(payload["duplication_histogram"])
@@ -896,19 +941,12 @@ def process_samples_to_qc_jsons(
         str(p): core_parser.resolve_sample_artifact_id(p, id_map.get(str(p))) for p in paths
     }
     parsed = core_parser.parse_metrics_from_sample_paths(paths, sample_id_by_path=resolved_ids)
-    if not parsed:
-        return
-
-    sample_paths_by_id = {resolved_ids[str(p)]: p for p in paths}
     summary_by_name = core_parser.calculate_summary_stats(parsed)
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    for sample_name, dedup_metrics in parsed.items():
-        sample_dir = sample_paths_by_id.get(sample_name)
-        if sample_dir is None:
-            raise RuntimeError(f"Sample directory not found for parsed sample: {sample_name}")
-
+    for sample_dir in paths:
+        sample_name = resolved_ids[str(sample_dir)]
         output_file = out / f"{sample_name}.json"
         v2_dict = build_sample_qc_v2_dict(
             sample_dir,
@@ -922,7 +960,7 @@ def process_samples_to_qc_jsons(
             core_guardrails=core_guardrails,
             write_context=write_context,
             output_path_for_history=output_file,
-            dedup_metrics=dedup_metrics,
+            dedup_metrics=parsed.get(sample_name),
             summary_stats=summary_by_name.get(sample_name),
             alignment_mode=alignment_mode,
         )

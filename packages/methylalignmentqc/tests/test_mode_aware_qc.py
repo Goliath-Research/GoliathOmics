@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from methyl_alignment_qc.core.metrics_family import MetricsFamily, detect_metrics_family
-from methyl_alignment_qc.core.writer import build_sample_qc_v2_dict
+from methyl_alignment_qc.core.writer import build_sample_qc_v2_dict, process_samples_to_qc_jsons
 from methyl_alignment_qc.models.config import (
     AlignmentGuardrailsConfig,
     CycleScreeningConfig,
@@ -262,6 +262,47 @@ def test_detect_ambiguous_artifacts_require_alignment_mode(tmp_path: Path):
         detect_metrics_family(d, "s1", alignment_mode=None, parabricks_available=True)
 
 
+def _mojo_linear_metrics_json(sample: str) -> dict:
+    return {
+        "sample_id": sample,
+        "engine": "mojo_fq2bam_meth",
+        "metrics_source": "samtools+placeholders",
+        "placeholder_fields": ["gc_bias_summary"],
+        "quality_yield": {
+            "total_reads": 1000,
+            "pf_reads": 950,
+            "pf_bases": 100000,
+            "pf_q30_bases": 90000,
+        },
+        "alignment_summary": {"total_reads": 1000, "mapped_reads": 900, "mapped_rate": 0.9},
+        "mean_quality_by_cycle": {"mean_quality": [36.0] * 50},
+        "gc_bias_summary": {"at_dropout": 99.0, "gc_dropout": 99.0},
+        "insert_size_metrics": {"median_insert_size": 10.0},
+        "pre_adapter_summaries": {
+            "ARTIFACT_NAME": ["Deamination", "OxoG"],
+            "TOTAL_QSCORE": [99, 1],
+        },
+    }
+
+
+def _setup_mojo_linear_sample(
+    tmp: Path,
+    sample: str,
+    *,
+    include_dedup: bool = True,
+) -> Path:
+    d = tmp / sample
+    d.mkdir()
+    if include_dedup:
+        _write_text(d / f"{sample}.deduplicate_metrics.txt", _dedup_metrics())
+    # Plain {sample}.bam (no local_bam_path); flagstat is off in these tests.
+    (d / f"{sample}.bam").write_bytes(b"BAM\x01fake")
+    (d / f"{sample}.json").write_text(
+        json.dumps(_mojo_linear_metrics_json(sample)), encoding="utf-8"
+    )
+    return d
+
+
 def test_detect_mojo_linear_family(tmp_path: Path):
     sample = "mojo1"
     d = tmp_path / sample
@@ -293,6 +334,56 @@ def test_detect_mojo_linear_family(tmp_path: Path):
         d, sample, alignment_mode="linear", parabricks_available=False
     )
     assert family == MetricsFamily.MOJO_LINEAR
+
+
+def test_build_qc_mojo_linear_without_dedup_metrics(tmp_path: Path):
+    sample = "mojo_no_dedup"
+    d = _setup_mojo_linear_sample(tmp_path, sample, include_dedup=False)
+    payload = build_sample_qc_v2_dict(
+        d,
+        sample_id=sample,
+        validate_schema=True,
+        alignment_mode="linear",
+        alignment_guardrails=AlignmentGuardrailsConfig(enabled=True, flagstat_enabled=False),
+    )
+    assert payload["sample_id"] == sample
+    assert payload["guardrails"]["metrics_family"] == "mojo_linear"
+    assert payload["guardrails"]["overall_pass"] is True
+
+
+def test_process_samples_mojo_linear_without_dedup_metrics(tmp_path: Path):
+    sample = "mojo_batch_no_dedup"
+    d = _setup_mojo_linear_sample(tmp_path, sample, include_dedup=False)
+    out = tmp_path / "qc_out"
+    process_samples_to_qc_jsons(
+        [str(d)],
+        str(out),
+        validate_schema=True,
+        alignment_mode="linear",
+        alignment_guardrails=AlignmentGuardrailsConfig(enabled=True, flagstat_enabled=False),
+    )
+    out_file = out / f"{sample}.json"
+    assert out_file.is_file()
+    payload = json.loads(out_file.read_text(encoding="utf-8"))
+    assert payload["guardrails"]["metrics_family"] == "mojo_linear"
+
+
+def test_process_samples_mojo_linear_with_dedup_metrics(tmp_path: Path):
+    sample = "mojo_batch_with_dedup"
+    d = _setup_mojo_linear_sample(tmp_path, sample, include_dedup=True)
+    out = tmp_path / "qc_out_dedup"
+    process_samples_to_qc_jsons(
+        [str(d)],
+        str(out),
+        validate_schema=True,
+        alignment_mode="linear",
+        alignment_guardrails=AlignmentGuardrailsConfig(enabled=True, flagstat_enabled=False),
+    )
+    out_file = out / f"{sample}.json"
+    assert out_file.is_file()
+    payload = json.loads(out_file.read_text(encoding="utf-8"))
+    assert payload["guardrails"]["metrics_family"] == "mojo_linear"
+    assert "summary_stats" in payload
 
 
 def test_build_qc_mojo_linear_skips_placeholder_hard_fails(tmp_path: Path):
