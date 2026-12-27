@@ -2,6 +2,15 @@
 
 A GoliathOmics release is two GitHub Releases. The first is the MethylPipeline archive for one `v*` tag. The second is the assembled bundle `goliathomics-<releaseVersion>`, which adds GoliathExtractor and the GoliathAlign jammy host runtime. Deploy then promotes that bundle with a target profile or on the runner.
 
+Worker containers are published separately from those tarball releases, and they are two different images:
+
+| Image | Role | Accelerator |
+| --- | --- | --- |
+| `ghcr.io/goliath-research/goliath-worker-universal:2026.12.27` | Platform-agnostic Mojo worker. GoliathAlign is already built; the host does not install pixi or the Mojo compiler. | CPU, NVIDIA CUDA, AMD ROCm |
+| `ghcr.io/goliath-research/goliath-worker:4.7.0-4` | Clara Parabricks worker. Private GHCR only (Parabricks EULA). | **NVIDIA-only** |
+
+`.github/workflows/goliath-worker-universal-image.yml` builds the Mojo image on pull requests and publishes it after merge to `main`. `.github/workflows/goliath-worker-image.yml` builds the Clara image and keeps that GHCR package private. Pull and run commands are in [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md).
+
 Release **2026.11.5** is this process: tag, assemble, deploy. The component versions (MethylPipeline tag, GoliathExtractor release, GoliathAlign jammy release) are the inputs of the assemble workflow. This repository does not pin those three versions in git.
 
 ## 1. Tag the MethylPipeline archive

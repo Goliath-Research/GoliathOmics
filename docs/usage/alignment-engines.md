@@ -4,6 +4,8 @@ SamplePrep has four `alignmentMode` values and five align executors. Linear Clar
 
 Start and pin rules: [Start a SamplePrep instance](../operators/start-sample-prep.md).
 
+Container images are separate. GoliathAlign Mojo runs from `ghcr.io/goliath-research/goliath-worker-universal`, which already contains the built Mojo programs and is not NVIDIA-only. Clara Parabricks runs from `ghcr.io/goliath-research/goliath-worker`, which is NVIDIA-only and stays private. See [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md).
+
 ## Mode matrix
 
 | `alignmentMode` | Primary action | Engine the runner uses | Notes |

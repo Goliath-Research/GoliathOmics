@@ -1,12 +1,20 @@
 # syntax=docker/dockerfile:1.7
-# goliath-worker-universal: multi-arch (linux/amd64, linux/arm64) Ubuntu 26.04
-# worker image bundling:
+# goliath-worker-universal: platform-agnostic multi-arch (linux/amd64, linux/arm64)
+# Ubuntu 26.04 worker image. This is the Mojo container. It is not Clara and it
+# is not NVIDIA-only.
+#
+# Bundles:
 #   - GoliathExtractor (goliath-extractor + auto-detected libH5Zzstd.so)
-#   - GoliathAlign (pixi-locked Mojo 1.4 / MAX 27.1 / Python 3.14 / zstd / h5py / hdf5plugin)
-#   - Python 3.14 + system_tools.list + isolated awscli + gcc (AOT Mojo builds)
+#   - GoliathAlign Mojo 1.4 / MAX 27.1 / Python 3.14, AOT-compiled at image build
+#   - Python 3.14 + system_tools.list + isolated awscli
+#
+# The runtime image does not ship pixi, the Mojo compiler, or gcc. Target Linux
+# runs the prebuilt binaries and does not compile Mojo.
+#
+# The NVIDIA-only Clara Parabricks image is a separate container:
+#   deploy/workers/image/Dockerfile  ->  ghcr.io/goliath-research/goliath-worker
 #
 # No NGC dependency, no nested Docker, no sshd by default (HIPAA O6 / O16).
-# For the legacy private NVIDIA Clara Parabricks flavor, see Dockerfile.
 #
 # Build (native or buildx multi-arch):
 #   docker buildx build \
@@ -27,7 +35,7 @@ FROM ${UBUNTU_IMAGE} AS extractor-builder
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG GOLIATH_EXTRACTOR_REPO=https://github.com/Goliath-Research/GoliathExtractor.git
-ARG GOLIATH_EXTRACTOR_REF=main
+ARG GOLIATH_EXTRACTOR_REF=d7ae83b985ee66dd7a5d60b2fcdd7b49c1ef1ccb
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -57,8 +65,10 @@ RUN --mount=type=secret,id=gh_token,required=false \
       auth_b64="$(printf 'x-access-token:%s' "$tok" | base64 -w0)"; \
       git_args=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth_b64}"); \
     fi; \
-    git "${git_args[@]}" clone --depth 1 --branch "${GOLIATH_EXTRACTOR_REF}" \
-      "${GOLIATH_EXTRACTOR_REPO}" /src/GoliathExtractor
+    git init /src/GoliathExtractor; \
+    git -C /src/GoliathExtractor remote add origin "${GOLIATH_EXTRACTOR_REPO}"; \
+    git "${git_args[@]}" -C /src/GoliathExtractor fetch --depth 1 origin "${GOLIATH_EXTRACTOR_REF}"; \
+    git -C /src/GoliathExtractor checkout --detach FETCH_HEAD
 
 WORKDIR /src/GoliathExtractor
 
@@ -74,13 +84,13 @@ RUN make dynamic plugin \
       /out/opt/goliath-extractor/lib/hdf5_zstd_plugin/libH5Zzstd.so
 
 # ---------------------------------------------------------------------------
-# Stage 2: Materialize GoliathAlign pixi environment (Mojo 1.4 / MAX 27.1)
+# Stage 2: Materialize GoliathAlign and AOT-compile every Mojo entry point
 # ---------------------------------------------------------------------------
 FROM ${UBUNTU_IMAGE} AS align-builder
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG GOLIATH_ALIGN_REPO=https://github.com/Goliath-Research/GoliathAlign.git
-ARG GOLIATH_ALIGN_REF=main
+ARG GOLIATH_ALIGN_REF=249c2ff5dbc539b4fdcefbd212d3b29091b71189
 ARG TARGETARCH
 ARG PIXI_VERSION=0.87.0
 ARG PIXI_SHA256_AMD64=8b101f60fcd7a3792e5788f92477f9e5d77ab7aa57f30ab25e244fbf7bac6aa7
@@ -95,6 +105,7 @@ RUN apt-get update \
       git \
       bzip2 \
       tar \
+      build-essential \
  && rm -rf /var/lib/apt/lists/*
 
 # Download pinned pixi release tarball and verify SHA-256 checksum (no curl|sh).
@@ -118,16 +129,22 @@ RUN --mount=type=secret,id=gh_token,required=false \
       auth_b64="$(printf 'x-access-token:%s' "$tok" | base64 -w0)"; \
       git_args=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth_b64}"); \
     fi; \
-    git "${git_args[@]}" clone --depth 1 --branch "${GOLIATH_ALIGN_REF}" \
-      "${GOLIATH_ALIGN_REPO}" /opt/goliath-align
+    git init /opt/goliath-align; \
+    git -C /opt/goliath-align remote add origin "${GOLIATH_ALIGN_REPO}"; \
+    git "${git_args[@]}" -C /opt/goliath-align fetch --depth 1 origin "${GOLIATH_ALIGN_REF}"; \
+    git -C /opt/goliath-align checkout --detach FETCH_HEAD
 
 WORKDIR /opt/goliath-align
 
-RUN /usr/local/bin/pixi install --frozen \
+COPY prebuilt/build_mojo_aot.sh prebuilt/stage_runtime.sh /tmp/prebuilt/
+RUN chmod 0755 /tmp/prebuilt/build_mojo_aot.sh /tmp/prebuilt/stage_runtime.sh \
+ && /usr/local/bin/pixi install --frozen \
+ && /tmp/prebuilt/build_mojo_aot.sh /opt/goliath-align /opt/goliath-align/libexec/aot \
+ && /tmp/prebuilt/stage_runtime.sh /opt/goliath-align /out/opt/goliath-align \
  && rm -rf /root/.cache/rattler /root/.cache/pixi /opt/goliath-align/.git
 
 # ---------------------------------------------------------------------------
-# Stage 3: Minimal Ubuntu 26.04 runtime image
+# Stage 3: Minimal Ubuntu 26.04 runtime image (no compiler, no pixi)
 # ---------------------------------------------------------------------------
 FROM ${UBUNTU_IMAGE} AS runtime
 
@@ -135,7 +152,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG TARGETARCH
 
 LABEL org.opencontainers.image.title="goliath-worker-universal" \
-      org.opencontainers.image.description="Multi-arch Ubuntu 26.04 GoliathOmics worker (GoliathAlign Mojo 1.4 + GoliathExtractor + Python 3.14)" \
+      org.opencontainers.image.description="Platform-agnostic GoliathOmics worker with prebuilt GoliathAlign Mojo binaries (not Clara, not NVIDIA-only)" \
       org.opencontainers.image.source="https://github.com/Goliath-Research/GoliathOmics" \
       org.opencontainers.image.licenses="MIT"
 
@@ -143,16 +160,13 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # Ubuntu 26.04 (resolute) ships python3.14, libhts3t64, libhdf5-310, libhdf5-hl-310,
 # libzstd1, samtools, bedtools, fastp, pigz, and acl natively.
-# gcc + libc6-dev are included so bin/goliath-align links AOT Mojo binaries against
-# system GLIBC_2.34+ (NVIDIA CUDA via libmojo-compiler-nvptx-plugin, AMD ROCm, or CPU).
+# gcc / pixi / the Mojo compiler stay in the builder. Runtime executes AOT binaries.
 # openssh-server is only started when GOLIATH_WORKER_KEEPALIVE=1 (RunPod compatibility).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates \
       curl \
       tini \
-      gcc \
-      libc6-dev \
       openssh-server \
       samtools \
       bedtools \
@@ -192,23 +206,41 @@ RUN ln -sf /opt/goliath-extractor/bin/goliath-extractor /usr/local/bin/goliath-e
  && install -d /usr/local/hdf5/lib/plugin \
  && cp /opt/goliath-extractor/lib/hdf5_zstd_plugin/libH5Zzstd.so /usr/local/hdf5/lib/plugin/libH5Zzstd.so
 
-# GoliathAlign + pixi environment (Mojo 1.4 / MAX 27.1 / zstd / h5py / hdf5plugin).
-COPY --from=align-builder /usr/local/bin/pixi /usr/local/bin/pixi
-COPY --from=align-builder /opt/goliath-align /opt/goliath-align
-RUN chmod 0755 /opt/goliath-align/bin/goliath-align \
+# Prebuilt GoliathAlign tree + Mojo runtime libraries. No pixi, no compiler.
+COPY --from=align-builder /out/opt/goliath-align /opt/goliath-align
+COPY prebuilt/goliath-align /opt/goliath-align/bin/goliath-align
+COPY prebuilt/mojo /usr/local/bin/mojo
+COPY prebuilt/select_aot_target.sh /opt/goliath-align/libexec/select_aot_target.sh
+RUN printf '%s\n' '#!/usr/bin/env bash' \
+      'set -euo pipefail' \
+      'SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"' \
+      'exec "$SCRIPT_DIR/goliath-align" "$@"' \
+      >/opt/goliath-align/bin/methylGrapher \
+ && chmod 0755 /opt/goliath-align/bin/goliath-align \
+      /opt/goliath-align/bin/methylGrapher \
+      /usr/local/bin/mojo \
+      /opt/goliath-align/libexec/select_aot_target.sh \
  && ln -sf /opt/goliath-align/bin/goliath-align /usr/local/bin/goliath-align \
- && ln -sf /opt/goliath-align/bin/goliath-align /usr/local/bin/methylGrapher
+ && ln -sf /opt/goliath-align/bin/goliath-align /usr/local/bin/methylGrapher \
+ && test -x /opt/goliath-align/libexec/aot/cpu/cli \
+ && test -x /opt/goliath-align/libexec/aot/cpu/linear_mapper \
+ && test -x /opt/goliath-align/libexec/aot/nvidia-sm_80/cli \
+ && test -x /opt/goliath-align/libexec/aot/nvidia-sm_90/cli \
+ && test -x /opt/goliath-align/libexec/aot/amdgpu-gfx942/cli \
+ && test -x /opt/goliath-align/libexec/aot/amdgpu-gfx1150/cli \
+ && ! command -v pixi \
+ && ! command -v gcc
 
 COPY start-universal.sh /start.sh
 RUN groupadd --gid 10001 goliath \
  && useradd --uid 10001 --gid 10001 --create-home --shell /bin/bash goliath \
  && chmod 0755 /start.sh \
  && mkdir -p /tmp/methyl-pb /work \
-      /opt/goliath-align/.pixi/envs/default/share/max/cache \
-      /opt/goliath-align/.pixi/envs/default/share/max/crashdb \
+      /opt/goliath-align/mojo-runtime/share/max/cache \
+      /opt/goliath-align/mojo-runtime/share/max/crashdb \
  && chown -R goliath:goliath /tmp/methyl-pb /work \
-      /opt/goliath-align/.pixi/envs/default/share/max/cache \
-      /opt/goliath-align/.pixi/envs/default/share/max/crashdb
+      /opt/goliath-align/mojo-runtime/share/max/cache \
+      /opt/goliath-align/mojo-runtime/share/max/crashdb
 
 ENV GOLIATH_START_KEEPALIVE=/start.sh \
     GOLIATH_WORKER_KEEPALIVE=0 \
@@ -216,8 +248,11 @@ ENV GOLIATH_START_KEEPALIVE=/start.sh \
     GOLIATH_ALIGN_BIN=/usr/local/bin/goliath-align \
     GOLIATH_EXTRACTOR_BIN=/usr/local/bin/goliath-extractor \
     METHYL_METHYLGRAPHER_MODE=host \
+    METHYLGRAPHER_ENGINE=mojo \
     METHYL_LOCAL_TMP=/tmp/methyl-pb \
     PYTHONUNBUFFERED=1 \
+    LD_LIBRARY_PATH=/opt/goliath-align/mojo-runtime/lib \
+    MODULAR_HOME=/opt/goliath-align/mojo-runtime/share/max \
     PATH="/opt/goliath-extractor/bin:/opt/goliath-align/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 USER goliath

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Runtime launcher for the prebuilt GoliathAlign CLI. Does not compile Mojo
+# and does not call pixi.
+set -euo pipefail
+
+ROOT="${GOLIATH_ALIGN_HOME:-/opt/goliath-align}"
+SELECT="${ROOT}/libexec/select_aot_target.sh"
+AOT="${ROOT}/libexec/aot"
+
+export PATH="${ROOT}/bin:${ROOT}/mojo-runtime/bin:/usr/local/bin:${PATH}"
+export PYTHONPATH="${ROOT}/methylgrapher:${ROOT}/giraffe/scripts:${ROOT}/giraffe/python:${ROOT}/fq2bam-meth/python:${ROOT}/longread/python:${ROOT}/gpu-common/python:${ROOT}/numeric/python${PYTHONPATH:+:$PYTHONPATH}"
+export METHYLGRAPHER_ENGINE="${METHYLGRAPHER_ENGINE:-mojo}"
+
+if [[ -d "${ROOT}/mojo-runtime/lib" ]]; then
+  export LD_LIBRARY_PATH="${ROOT}/mojo-runtime/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+if [[ -d "${ROOT}/mojo-runtime" ]]; then
+  export PYTHONHOME="${PYTHONHOME:-${ROOT}/mojo-runtime}"
+fi
+if [[ -d "${ROOT}/mojo-runtime/share/max" ]]; then
+  export MODULAR_HOME="${MODULAR_HOME:-${ROOT}/mojo-runtime/share/max}"
+fi
+export MODULAR_CACHE_DIR="${MODULAR_CACHE_DIR:-/tmp/modular_cache}"
+mkdir -p "${MODULAR_CACHE_DIR}" 2>/dev/null || true
+for libpy in "${ROOT}/mojo-runtime/lib"/libpython3.*.so.1.0; do
+  if [[ -e "$libpy" ]]; then
+    export LD_PRELOAD="${libpy}${LD_PRELOAD:+:$LD_PRELOAD}"
+    break
+  fi
+done
+
+cd "$ROOT"
+
+if [[ "${METHYLGRAPHER_MCALL_ENGINE:-}" == "python" ]]; then
+  py="${ROOT}/mojo-runtime/bin/python3"
+  [[ -x "$py" ]] || py="$(command -v python3)"
+  exec "$py" -m engine.cli "$@"
+fi
+
+target="$("$SELECT" "$@")"
+bin="${AOT}/${target}/cli"
+if [[ ! -x "$bin" ]]; then
+  bin="${AOT}/cpu/cli"
+fi
+[[ -x "$bin" ]] || { echo "prebuilt GoliathAlign CLI missing" >&2; exit 1; }
+exec "$bin" "$@"
