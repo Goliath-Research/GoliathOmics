@@ -195,7 +195,7 @@ Workers do not use the database. The gateway holds the database password, and wa
 
 `SamplePrepNanoporePipeline` and `BacterialMethylomeStudyLifecycle` use a commercially clean MIT stack without ONT Public License dependencies:
 
-- **Alignment & motif discovery (`GoliathAlign`)**: `MojoLongReadAlign` (`goliath_align.longread`) and `MojoMotifProfile` (`goliath_align.motif_profile`) execute via Mojo `DeviceContext` (`nvidia`, `amd`, or `cpu`). Configure `GOLIATH_ALIGN_IMAGE` or `GOLIATH_ALIGN_BIN` (`methylGrapher`).
+- **Alignment & motif discovery (`GoliathAlign`)**: `MojoLongReadAlign` (`goliath_align.longread`) and `MojoMotifProfile` (`goliath_align.motif_profile`) execute via Mojo `DeviceContext` (`nvidia`, `amd`, or `cpu`). Configure `GOLIATH_ALIGN_IMAGE` or `GOLIATH_ALIGN_BIN` (`goliath-align`; `methylGrapher` remains a compatibility shim).
 - **Base-modification extraction (`GoliathExtractor`)**: `sample.goliath_mod_extract` (`goliath_extractor.modbam`) requires a `goliath-extractor` binary compiled with `htslib` `--mod-bam` support (`GOLIATH_EXTRACTOR_BIN`), alongside host `samtools` for `nanopore.validate_mod_bam` and `nanopore-qc`.
 - **Optional basecaller hook**: The default workflow starts from `MM`/`ML`-tagged `uBAM` or aligned `modBAM` (`skipBasecall: true`). `nanopore.basecall_plugin` (`sample.nanopore_basecall`) is advertised only when the operator supplies `METHYL_NANOPORE_BASECALL_IMAGE` or `METHYL_NANOPORE_BASECALL_BIN` for `POD5` inputs (`skipBasecall: false`).
 
