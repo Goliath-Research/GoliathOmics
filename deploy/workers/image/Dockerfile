@@ -182,6 +182,7 @@ RUN apt-get update \
 WORKDIR /src/GoliathOmics
 COPY requirements-pipeline.txt ./
 COPY scripts/packages.list scripts/build_gateway_wheel.sh scripts/fix_wheel_path_deps.py scripts/detect_platform.sh scripts/check_gateway_wheel.sh scripts/
+COPY src/ src/
 COPY packages/ packages/
 COPY domain/ domain/
 COPY workflow_engine/ workflow_engine/
@@ -198,10 +199,11 @@ RUN --mount=type=secret,id=gh_token,required=false \
     fi; \
     python3.14 -m venv /opt/goliath-worker-venv; \
     /opt/goliath-worker-venv/bin/pip install --no-cache-dir -U pip build wheel setuptools poetry-core; \
+    sed -i 's/\r$//' /src/GoliathOmics/scripts/*.sh /src/GoliathOmics/scripts/packages.list; \
     mkdir -p /tmp/wheels; \
     while IFS= read -r line || [[ -n "$line" ]]; do \
       line="${line%%#*}"; \
-      line="$(echo "$line" | xargs)"; \
+      line="$(printf '%s' "$line" | tr -d '\r' | xargs)"; \
       [[ -z "$line" ]] && continue; \
       if [[ "$line" == "workflow_engine" ]]; then \
         echo "[omics-builder] wheel: workflow_engine (goliath-gateway)"; \
