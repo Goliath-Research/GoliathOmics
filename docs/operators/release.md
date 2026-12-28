@@ -2,14 +2,13 @@
 
 A GoliathOmics release is two GitHub Releases. The first is the MethylPipeline archive for one `v*` tag. The second is the assembled bundle `goliathomics-<releaseVersion>`, which adds GoliathExtractor and the GoliathAlign jammy host runtime. Deploy then promotes that bundle with a target profile or on the runner.
 
-Worker containers are published separately from those tarball releases, and they are two different images:
+Worker containers are published separately from those tarball releases. GoliathOmics publishes a single public GHCR container package:
 
 | Image | Role | Accelerator |
 | --- | --- | --- |
-| `ghcr.io/goliath-research/goliath-worker:2026.12.27` | Canonical platform-agnostic Mojo worker with full `GoliathOmics` Python venv. GoliathAlign Mojo binaries are already built; the host does not install pixi or the Mojo compiler. Private GHCR; only authorized personnel may push or pull it. | CPU, NVIDIA CUDA, AMD ROCm |
-| `ghcr.io/goliath-research/goliath-worker-clara:4.7.0-1` | Optional Clara Parabricks worker. Private GHCR only (Parabricks EULA). | **NVIDIA-only** |
+| `ghcr.io/goliath-research/goliath-worker:2026.12.27` | Canonical platform-agnostic Mojo worker with full `GoliathOmics` Python venv. GoliathAlign Mojo binaries are already built; the host does not install pixi or the Mojo compiler. Public GHCR; anonymous `docker pull` is allowed; only authorized personnel can push. | CPU, NVIDIA CUDA, AMD ROCm |
 
-`.github/workflows/goliath-worker-image.yml` builds the Mojo image on pull requests and publishes it after merge to `main`. The Mojo package stays private; only authorized personnel may push or pull it. `.github/workflows/goliath-worker-clara-image.yml` is manual-only for the optional Clara image and keeps that GHCR package private. Pull and run commands are in [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md).
+`.github/workflows/goliath-worker-image.yml` builds the Mojo image on pull requests and publishes it after merge to `main`. That package is public. Anonymous `docker pull` is allowed. Only authorized personnel can push. Public visibility is set in GitHub Packages settings. Clara Parabricks stays on NVIDIA's `nvcr.io/nvidia/clara/clara-parabricks:4.7.0-1` image, or on a local `deploy/workers/image/Dockerfile.clara` build that is not published to GHCR. Pull and run commands are in [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md).
 
 Release **2026.11.5** is this process: tag, assemble, deploy. The component versions (MethylPipeline tag, GoliathExtractor release, GoliathAlign jammy release) are the inputs of the assemble workflow. This repository does not pin those three versions in git.
 

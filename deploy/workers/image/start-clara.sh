@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Entrypoint for optional NVIDIA-only goliath-worker-clara (Clara Parabricks, private GHCR only).
+# Entrypoint for optional NVIDIA-only local Clara Parabricks builds (not published to GHCR).
 set -euo pipefail
 
 if [[ "${1:-}" == "--version-check" ]]; then

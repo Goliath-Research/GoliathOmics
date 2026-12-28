@@ -177,7 +177,7 @@ provider_price() {
 
 provider_build_request() {
   # OPT_IMAGE → v2 "image" (overrides template). OPT_REGISTRY_AUTH / env
-  # RUNPOD_REGISTRY_AUTH_ID → v2 "registry" (private GHCR credential id).
+  # RUNPOD_REGISTRY_AUTH_ID → v2 "registry" (optional GHCR credential id).
   local registry="${OPT_REGISTRY_AUTH:-${RUNPOD_REGISTRY_AUTH_ID:-${PROVIDER_DEFAULT_REGISTRY_AUTH:-}}}"
   # v2 field "disk" is the container disk in GB. v1 calls it containerDiskInGb.
   # It overrides the template disk. /work is the global volume, not this disk.

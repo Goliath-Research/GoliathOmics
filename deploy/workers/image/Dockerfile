@@ -15,8 +15,8 @@
 # The runtime image does not ship pixi, the Mojo compiler, or gcc. Target Linux
 # runs the prebuilt binaries and does not compile Mojo.
 #
-# The optional NVIDIA-only Clara Parabricks image is a separate container:
-#   deploy/workers/image/Dockerfile.clara  ->  ghcr.io/goliath-research/goliath-worker-clara
+# The optional NVIDIA-only Clara Parabricks image is a separate local container:
+#   deploy/workers/image/Dockerfile.clara  (local NVIDIA builds only; not published to GHCR)
 #
 # No NGC dependency, no nested Docker, no sshd by default (HIPAA O6 / O16).
 #

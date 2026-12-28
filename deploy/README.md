@@ -1,6 +1,6 @@
 # Shared worker
 
-> **Containerized deployment (recommended):** For single-box or multi-host Docker Compose deployments combining the control plane, optional pinned PostgreSQL 19, and the canonical platform-agnostic prebuilt-Mojo worker image (`ghcr.io/goliath-research/goliath-worker`, prebuilt `GoliathAlign` Mojo 1.4 + `GoliathExtractor` + full `GoliathOmics` Python venv), see [`deploy/compose/README.md`](compose/README.md) and [`deploy/workers/image/Dockerfile`](workers/image/Dockerfile). Clara Parabricks remains the separate optional NVIDIA-only image `ghcr.io/goliath-research/goliath-worker-clara`.
+> **Containerized deployment (recommended):** For single-box or multi-host Docker Compose deployments combining the control plane, optional pinned PostgreSQL 19, and the canonical platform-agnostic prebuilt-Mojo worker image (`ghcr.io/goliath-research/goliath-worker`, the single public GHCR container package for GoliathOmics; prebuilt `GoliathAlign` Mojo 1.4 + `GoliathExtractor` + full `GoliathOmics` Python venv), see [`deploy/compose/README.md`](compose/README.md) and [`deploy/workers/image/Dockerfile`](workers/image/Dockerfile). Clara Parabricks remains NVIDIA-only via NGC or a local `Dockerfile.clara` build and is not published to GHCR.
 
 Each cluster has two storage systems:
 
