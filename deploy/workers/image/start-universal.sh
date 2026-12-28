@@ -3,7 +3,9 @@
 #
 # Modes:
 #   --version-check              Verify GoliathExtractor (with unset HDF5_PLUGIN_PATH),
-#                                GoliathAlign / Mojo 1.4, Python 3.14, and system_tools.list.
+#                                prebuilt GoliathAlign Mojo binaries, Python 3.14,
+#                                and system_tools.list. pixi, the Mojo compiler,
+#                                and gcc must be absent.
 #   GOLIATH_WORKER_KEEPALIVE=0   (Default, Compose/on-prem/HIPAA O16) NEVER starts sshd.
 #   GOLIATH_WORKER_KEEPALIVE=1   (RunPod compatibility) installs PUBLIC_KEY, starts sshd,
 #                                and execs sleep infinity.
@@ -15,14 +17,32 @@ if [[ "${1:-}" == "--version-check" ]]; then
   test -f /opt/goliath-extractor/lib/hdf5_zstd_plugin/libH5Zzstd.so
   echo "  goliath-extractor ok (libH5Zzstd.so staged for auto-detection)"
 
-  echo "[version-check] GoliathAlign & Mojo:"
+  echo "[version-check] GoliathAlign prebuilt Mojo:"
   test -x /usr/local/bin/goliath-align
-  pixi --version
-  pixi run --manifest-path "${GOLIATH_ALIGN_HOME:-/opt/goliath-align}/pixi.toml" mojo --version
+  test -x /usr/local/bin/mojo
+  home="${GOLIATH_ALIGN_HOME:-/opt/goliath-align}"
+  test -x "${home}/libexec/aot/cpu/cli"
+  test -x "${home}/libexec/aot/cpu/linear_mapper"
+  test -x "${home}/libexec/aot/cpu/longread_mapper"
+  test -x "${home}/libexec/aot/cpu/motif_engine"
+  mojo --version
+  goliath-align help >/dev/null
+  if command -v pixi >/dev/null 2>&1; then
+    echo "[version-check] ERROR: pixi must not be installed in the runtime image" >&2
+    exit 1
+  fi
+  if command -v gcc >/dev/null 2>&1 || command -v cc >/dev/null 2>&1; then
+    echo "[version-check] ERROR: a C compiler must not be installed in the runtime image" >&2
+    exit 1
+  fi
+  if [[ -x "${home}/mojo-runtime/bin/mojo" ]]; then
+    echo "[version-check] ERROR: Mojo compiler leaked into the runtime tree" >&2
+    exit 1
+  fi
 
   echo "[version-check] Python & system_tools.list:"
   python3.14 --version
-  for t in samtools bedtools fastp pigz gzip setfacl curl tar python3 python3.14 sha256sum aws gcc; do
+  for t in samtools bedtools fastp pigz gzip setfacl curl tar python3 python3.14 sha256sum aws; do
     command -v "$t" >/dev/null || { echo "[version-check] ERROR: missing tool '$t'" >&2; exit 1; }
   done
   echo "[version-check] ok"

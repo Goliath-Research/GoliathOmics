@@ -1,6 +1,6 @@
 # Shared worker
 
-> **Containerized deployment (recommended):** For single-box or multi-host Docker Compose deployments combining the control plane, optional pinned PostgreSQL 19, and the unified multi-arch worker image (`GoliathAlign` Mojo 1.4 + `GoliathExtractor`), see [`deploy/compose/README.md`](compose/README.md) and [`deploy/workers/image/Dockerfile.universal`](workers/image/Dockerfile.universal).
+> **Containerized deployment (recommended):** For single-box or multi-host Docker Compose deployments combining the control plane, optional pinned PostgreSQL 19, and the platform-agnostic Mojo worker image (`ghcr.io/goliath-research/goliath-worker-universal`, prebuilt `GoliathAlign` Mojo 1.4 + `GoliathExtractor`), see [`deploy/compose/README.md`](compose/README.md) and [`deploy/workers/image/Dockerfile.universal`](workers/image/Dockerfile.universal). Clara Parabricks remains the separate NVIDIA-only image `ghcr.io/goliath-research/goliath-worker`.
 
 Each cluster has two storage systems:
 

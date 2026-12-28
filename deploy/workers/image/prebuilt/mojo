@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# Runtime stand-in for the Mojo compiler. GoliathAlign Python still looks up
+# `mojo` on PATH; this shim executes the AOT binary built into the image and
+# refuses to compile.
+set -euo pipefail
+
+ROOT="${GOLIATH_ALIGN_HOME:-/opt/goliath-align}"
+AOT="${ROOT}/libexec/aot"
+SELECT="${ROOT}/libexec/select_aot_target.sh"
+
+die() { echo "goliath-mojo-shim: $*" >&2; exit 1; }
+
+setup_runtime() {
+  local lib="${ROOT}/mojo-runtime/lib"
+  if [[ -d "$lib" ]]; then
+    export LD_LIBRARY_PATH="${lib}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  fi
+  if [[ -d "${ROOT}/mojo-runtime" ]]; then
+    export PYTHONHOME="${PYTHONHOME:-${ROOT}/mojo-runtime}"
+    export PATH="${ROOT}/mojo-runtime/bin:${PATH}"
+  fi
+  if [[ -d "${ROOT}/mojo-runtime/share/max" ]]; then
+    export MODULAR_HOME="${MODULAR_HOME:-${ROOT}/mojo-runtime/share/max}"
+  fi
+  export MODULAR_CACHE_DIR="${MODULAR_CACHE_DIR:-/tmp/modular_cache}"
+  mkdir -p "${MODULAR_CACHE_DIR}" 2>/dev/null || true
+  local libpy
+  for libpy in "${ROOT}/mojo-runtime/lib"/libpython3.*.so.1.0; do
+    if [[ -e "$libpy" ]]; then
+      export LD_PRELOAD="${libpy}${LD_PRELOAD:+:$LD_PRELOAD}"
+      break
+    fi
+  done
+}
+
+program_for_source() {
+  local src="$1"
+  local base
+  base="$(basename "$src")"
+  case "$base" in
+    main.mojo) printf '%s\n' cli ;;
+    linear_mapper.mojo) printf '%s\n' linear_mapper ;;
+    longread_mapper.mojo) printf '%s\n' longread_mapper ;;
+    motif_engine.mojo) printf '%s\n' motif_engine ;;
+    *) return 1 ;;
+  esac
+}
+
+resolve_bin() {
+  local program="$1"
+  shift
+  local target
+  target="$("$SELECT" "$@")"
+  local bin="${AOT}/${target}/${program}"
+  if [[ ! -x "$bin" ]]; then
+    bin="${AOT}/cpu/${program}"
+  fi
+  [[ -x "$bin" ]] || die "missing prebuilt ${program} for target ${target}"
+  printf '%s\n' "$bin"
+}
+
+write_wrapper() {
+  local dest="$1"
+  local real="$2"
+  mkdir -p "$(dirname "$dest")"
+  cat >"$dest" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="\${GOLIATH_ALIGN_HOME:-${ROOT}}"
+if [[ -d "\${ROOT}/mojo-runtime/lib" ]]; then
+  export LD_LIBRARY_PATH="\${ROOT}/mojo-runtime/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+fi
+if [[ -d "\${ROOT}/mojo-runtime" ]]; then
+  export PYTHONHOME="\${PYTHONHOME:-\${ROOT}/mojo-runtime}"
+fi
+if [[ -d "\${ROOT}/mojo-runtime/share/max" ]]; then
+  export MODULAR_HOME="\${MODULAR_HOME:-\${ROOT}/mojo-runtime/share/max}"
+fi
+export MODULAR_CACHE_DIR="\${MODULAR_CACHE_DIR:-/tmp/modular_cache}"
+mkdir -p "\${MODULAR_CACHE_DIR}" 2>/dev/null || true
+for libpy in "\${ROOT}/mojo-runtime/lib"/libpython3.*.so.1.0; do
+  if [[ -e "\$libpy" ]]; then
+    export LD_PRELOAD="\${libpy}\${LD_PRELOAD:+:\$LD_PRELOAD}"
+    break
+  fi
+done
+exec "${real}" "\$@"
+EOF
+  chmod 0755 "$dest"
+}
+
+if [[ "${1:-}" == "--version" || "${1:-}" == "-version" ]]; then
+  if [[ -f "${AOT}/MOJO_VERSION.txt" ]]; then
+    cat "${AOT}/MOJO_VERSION.txt"
+  else
+    echo "Mojo prebuilt runtime (compiler not installed)"
+  fi
+  exit 0
+fi
+
+cmd="${1:-}"
+shift || true
+
+case "$cmd" in
+  build|run)
+    ;;
+  "")
+    die "compiler is not installed in this image; run a prebuilt GoliathAlign command"
+    ;;
+  *)
+    die "unsupported mojo command '${cmd}'; this image only executes prebuilt binaries"
+    ;;
+esac
+
+out=""
+src=""
+passthru=()
+args=("$@")
+i=0
+while (( i < ${#args[@]} )); do
+  tok="${args[$i]}"
+  case "$tok" in
+    -o)
+      i=$((i + 1))
+      out="${args[$i]:-}"
+      ;;
+    -I)
+      i=$((i + 1))
+      ;;
+    --target-accelerator|--target_accelerator|-target-accelerator)
+      passthru+=("$tok")
+      i=$((i + 1))
+      passthru+=("${args[$i]:-}")
+      ;;
+    --target-accelerator=*|--target_accelerator=*|-target-accelerator=*)
+      passthru+=("$tok")
+      ;;
+    *.mojo)
+      src="$tok"
+      ;;
+    *)
+      if [[ "$cmd" == "run" ]]; then
+        passthru+=("$tok")
+      fi
+      ;;
+  esac
+  i=$((i + 1))
+done
+
+[[ -n "$src" ]] || die "no .mojo source in arguments"
+program="$(program_for_source "$src")" || die "no prebuilt binary for ${src}"
+bin="$(resolve_bin "$program" "${passthru[@]}")"
+
+if [[ "$cmd" == "build" ]]; then
+  [[ -n "$out" ]] || die "mojo build requires -o"
+  write_wrapper "$out" "$bin"
+  exit 0
+fi
+
+setup_runtime
+# Drop accelerator flags; the selected AOT binary already contains that target.
+filtered=()
+skip_next=0
+for tok in "${passthru[@]}"; do
+  if (( skip_next )); then
+    skip_next=0
+    continue
+  fi
+  case "$tok" in
+    --target-accelerator|--target_accelerator|-target-accelerator)
+      skip_next=1
+      ;;
+    --target-accelerator=*|--target_accelerator=*|-target-accelerator=*)
+      ;;
+    *)
+      filtered+=("$tok")
+      ;;
+  esac
+done
+exec "$bin" "${filtered[@]}"
