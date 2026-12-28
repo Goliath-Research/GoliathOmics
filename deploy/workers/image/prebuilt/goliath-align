@@ -4,30 +4,20 @@
 set -euo pipefail
 
 ROOT="${GOLIATH_ALIGN_HOME:-/opt/goliath-align}"
-SELECT="${ROOT}/libexec/select_aot_target.sh"
-AOT="${ROOT}/libexec/aot"
+LIBEXEC="${ROOT}/libexec"
+# shellcheck source=configure_runtime_env.sh
+source "${LIBEXEC}/configure_runtime_env.sh"
 
-export PATH="${ROOT}/bin:${ROOT}/mojo-runtime/bin:/usr/local/bin:${PATH}"
+configure_utf8_locale_if_needed
+setup_mojo_runtime_libs "$ROOT"
+setup_modular_nvptx_compiler "$ROOT"
+
+SELECT="${LIBEXEC}/select_aot_target.sh"
+AOT="${LIBEXEC}/aot"
+
+export PATH="${ROOT}/bin:${PATH}"
 export PYTHONPATH="${ROOT}/methylgrapher:${ROOT}/giraffe/scripts:${ROOT}/giraffe/python:${ROOT}/fq2bam-meth/python:${ROOT}/longread/python:${ROOT}/gpu-common/python:${ROOT}/numeric/python${PYTHONPATH:+:$PYTHONPATH}"
 export METHYLGRAPHER_ENGINE="${METHYLGRAPHER_ENGINE:-mojo}"
-
-if [[ -d "${ROOT}/mojo-runtime/lib" ]]; then
-  export LD_LIBRARY_PATH="${ROOT}/mojo-runtime/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-fi
-if [[ -d "${ROOT}/mojo-runtime" ]]; then
-  export PYTHONHOME="${PYTHONHOME:-${ROOT}/mojo-runtime}"
-fi
-if [[ -d "${ROOT}/mojo-runtime/share/max" ]]; then
-  export MODULAR_HOME="${MODULAR_HOME:-${ROOT}/mojo-runtime/share/max}"
-fi
-export MODULAR_CACHE_DIR="${MODULAR_CACHE_DIR:-/tmp/modular_cache}"
-mkdir -p "${MODULAR_CACHE_DIR}" 2>/dev/null || true
-for libpy in "${ROOT}/mojo-runtime/lib"/libpython3.*.so.1.0; do
-  if [[ -e "$libpy" ]]; then
-    export LD_PRELOAD="${libpy}${LD_PRELOAD:+:$LD_PRELOAD}"
-    break
-  fi
-done
 
 cd "$ROOT"
 
