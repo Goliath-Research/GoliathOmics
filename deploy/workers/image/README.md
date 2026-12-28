@@ -6,7 +6,7 @@ Two separate images live in this directory. Clara Parabricks is NVIDIA-only, so 
 
 | Dockerfile | Package | Base | License / Visibility | When to use |
 | --- | --- | --- | --- | --- |
-| **`Dockerfile`** *(canonical Mojo worker)* | `ghcr.io/goliath-research/goliath-worker` | `ubuntu:26.04` (`resolute`), multi-arch (`linux/amd64` + `linux/arm64`) | MIT (public GHCR allowed) | Default platform-agnostic worker: CPU, NVIDIA CUDA, and AMD ROCm/HIP. Bundles prebuilt AOT GoliathAlign Mojo + GoliathExtractor + full GoliathOmics Python venv. Pairs with `deploy/compose/` |
+| **`Dockerfile`** *(canonical Mojo worker)* | `ghcr.io/goliath-research/goliath-worker` | `ubuntu:26.04` (`resolute`), multi-arch (`linux/amd64` + `linux/arm64`) | MIT (**private GHCR**; authorized personnel only) | Default platform-agnostic worker: CPU, NVIDIA CUDA, and AMD ROCm/HIP. Bundles prebuilt AOT GoliathAlign Mojo + GoliathExtractor + full GoliathOmics Python venv. Pairs with `deploy/compose/` |
 | `Dockerfile.clara` *(optional Clara worker)* | `ghcr.io/goliath-research/goliath-worker-clara` | `nvcr.io/nvidia/clara/clara-parabricks:4.7.0-1` (`ubuntu:22.04` / `jammy`) | Parabricks EULA (**private GHCR only**) | **NVIDIA-only.** Use only when Clara `pbrun` is required (or run NVIDIA's NGC image directly) |
 
 The Clara image does not contain the Mojo worker, and the Mojo image does not contain Clara.
@@ -22,11 +22,15 @@ Four-stage `ubuntu:26.04` build supporting `linux/amd64` and `linux/arm64`:
 3. **`omics-builder`** — Builds every first-party wheel from `scripts/packages.list` (including `goliath-gateway` from `GoliathApp`, `goliath-omics`, and `methyl-worker` providing both `goliath-worker` and `methyl-worker`) plus `requirements-pipeline.txt` and `skops` into `/opt/goliath-worker-venv`.
 4. **`runtime`** — Minimal `ubuntu:26.04` runtime (`UID 10001` non-root `goliath`) with prebuilt Mojo binaries, Mojo runtime libraries, full `GoliathOmics` Python worker venv, native `python3.14`, all tools from `scripts/system_tools.list`, isolated `/opt/awscli`, and `/start.sh`. `pixi`, the Mojo compiler, `gcc`, and `pbrun` are all absent. `sshd` is **disabled by default** (`GOLIATH_WORKER_KEEPALIVE=0`).
 
-CI workflow: `.github/workflows/goliath-worker-image.yml`. Pull requests build and smoke without pushing. Pushes to `main` publish multi-arch `ghcr.io/goliath-research/goliath-worker` (`2026.12.27`, `sha-<short>`, and `latest`) with CycloneDX SBOM artifacts.
+CI workflow: `.github/workflows/goliath-worker-image.yml`. Pull requests build and smoke without pushing. Pushes to `main` publish multi-arch `ghcr.io/goliath-research/goliath-worker` (`2026.12.27`, `sha-<short>`, and `latest`) with CycloneDX SBOM artifacts. The GHCR package stays private. Only authorized personnel may push or pull it. The workflow does not change package visibility.
 
 ### Pull and run
 
+`ghcr.io/goliath-research/goliath-worker` is a private package. Authenticate to GHCR as authorized personnel before pulling.
+
 ```bash
+echo "$GHCR_TOKEN" | docker login ghcr.io -u USERNAME --password-stdin
+
 docker pull ghcr.io/goliath-research/goliath-worker:latest
 
 docker run --rm --entrypoint /start.sh \
