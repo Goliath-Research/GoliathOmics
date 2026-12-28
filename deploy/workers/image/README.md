@@ -23,7 +23,7 @@ Multi-stage `ubuntu:26.04` build supporting `linux/amd64` and `linux/arm64`:
 
 Target Linux pulls this image and runs it. The host does not install the Mojo compiler, pixi, or supporting compile packages, and the container does not compile Mojo at start or at first alignment.
 
-Default release tag after merge to `main`: `2026.12.27` (also `latest`). CI workflow: `.github/workflows/goliath-worker-universal-image.yml`. Pull requests build and smoke the image and do not push it.
+Default release tag after merge to `main`: `2026.12.27` (also `latest`). CI workflow: `.github/workflows/goliath-worker-universal-image.yml`. Pull requests build and smoke the image and do not push it. After a successful `main` publish, the workflow sets the GHCR package public.
 
 ### Pull and run
 

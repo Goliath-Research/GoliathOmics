@@ -39,6 +39,41 @@ jobs:
       - name: Test prebuilt Mojo overlay
         run: bash deploy/workers/image/prebuilt/test_shim.sh
 
+  # Create the GHCR package before the arch jobs push. The first push that
+  # creates a new package can return "denied"; later pushes then succeed.
+  ensure-package:
+    needs: shim-tests
+    if: ${{ github.event_name == 'push' || inputs.pushToRegistry }}
+    runs-on: ubuntu-26.04
+    env:
+      IMAGE_REPO: ghcr.io/goliath-research/goliath-worker-universal
+    steps:
+      - name: Login to GHCR
+        run: |
+          set -euo pipefail
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Create package if needed
+        run: |
+          set -euo pipefail
+          if docker pull "${IMAGE_REPO}:2026.12.27-amd64" >/dev/null 2>&1 \
+            || docker pull "${IMAGE_REPO}:latest" >/dev/null 2>&1; then
+            echo "package already present"
+            exit 0
+          fi
+          printf 'FROM scratch\nLABEL org.opencontainers.image.source="https://github.com/Goliath-Research/GoliathOmics"\n' \
+            | docker build --provenance=false --sbom=false -t "${IMAGE_REPO}:bootstrap" -
+          for attempt in 1 2 3 4 5; do
+            if docker push "${IMAGE_REPO}:bootstrap"; then
+              echo "created ${IMAGE_REPO}"
+              exit 0
+            fi
+            echo "bootstrap push attempt ${attempt} failed; retrying"
+            sleep $((attempt * 5))
+          done
+          echo "could not create GHCR package ${IMAGE_REPO}" >&2
+          exit 1
+
   build:
     needs: shim-tests
     strategy:
@@ -70,6 +105,8 @@ jobs:
           set -euo pipefail
           docker build \
             --platform "${{ matrix.platform }}" \
+            --provenance=false \
+            --sbom=false \
             -t "${IMAGE_REPO}:${IMAGE_TAG}-${{ matrix.suffix }}" \
             -f deploy/workers/image/Dockerfile.universal \
             deploy/workers/image
@@ -101,10 +138,19 @@ jobs:
         if: ${{ github.event_name == 'push' || inputs.pushToRegistry }}
         run: |
           set -euo pipefail
-          docker push "${IMAGE_REPO}:${IMAGE_TAG}-${{ matrix.suffix }}"
+          img="${IMAGE_REPO}:${IMAGE_TAG}-${{ matrix.suffix }}"
+          for attempt in 1 2 3 4 5; do
+            if docker push "$img"; then
+              exit 0
+            fi
+            echo "push ${img} attempt ${attempt} failed; retrying"
+            sleep $((attempt * 8))
+          done
+          echo "failed to push ${img}" >&2
+          exit 1
 
   publish:
-    needs: build
+    needs: [build, ensure-package]
     if: ${{ github.event_name == 'push' || inputs.pushToRegistry }}
     runs-on: ubuntu-26.04
     env:
@@ -128,4 +174,21 @@ jobs:
               -t "${IMAGE_REPO}:latest" \
               "${IMAGE_REPO}:${IMAGE_TAG}-amd64" \
               "${IMAGE_REPO}:${IMAGE_TAG}-arm64"
+          fi
+
+      - name: Make GHCR package public
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          owner="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          pkg="goliath-worker-universal"
+          if gh api "orgs/${owner}/packages/container/${pkg}" >/dev/null 2>&1; then
+            gh api --method PATCH "orgs/${owner}/packages/container/${pkg}" -f visibility=public \
+              || echo "::warning::could not set package visibility public (check org package permissions)"
+          elif gh api "users/${owner}/packages/container/${pkg}" >/dev/null 2>&1; then
+            gh api --method PATCH "users/${owner}/packages/container/${pkg}" -f visibility=public \
+              || echo "::warning::could not set package visibility public"
+          else
+            echo "::warning::GHCR package ${pkg} not visible yet; set visibility=public in GitHub Packages UI"
           fi
