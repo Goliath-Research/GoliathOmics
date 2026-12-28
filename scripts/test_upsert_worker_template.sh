@@ -51,7 +51,7 @@ assert body["startJupyter"] is False
 assert body["startSsh"] is False
 assert body["env"]["WORKER_API_BASE"] == "https://gateway.goliathresearch.com/v1"
 assert "GOLIATH_GATEWAY_CA_PEM" not in body["env"]
-assert body["env"]["NGC_API_KEY"] == "{{ RUNPOD_SECRET_NGC_API_KEY }}"
+assert "NGC_API_KEY" not in body["env"]
 assert body["env"]["GOLIATH_LONGTERM_STORAGE_LOCATION_REF"] == "goliath-qnap-longterm"
 assert body["env"]["GOLIATH_PHI_STORAGE_LOCATION_REF"] == "goliath-qnap-phi"
 assert body["env"]["LONGTERM_BUCKET"] == "goliath-omics"

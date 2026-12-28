@@ -183,7 +183,8 @@ Set plain values in the template. Reference RunPod secrets as `{{ RUNPOD_SECRET_
 | `LONGTERM_ENDPOINT` | `https://s3.us-east-1.myqnapcloud.io` |
 | `LONGTERM_HOST` | `s3.us-east-1.myqnapcloud.io` |
 | `LONGTERM_SHARE` | `goliath-omics` |
-| `NGC_API_KEY` | `{{ RUNPOD_SECRET_NGC_API_KEY }}` (deployment secret; Parabricks image pull / IP protection) |
+
+`NGC_API_KEY` is omitted from the canonical Mojo `goliath-worker` template and is only needed if building or running the optional NVIDIA-only Clara image (`goliath-worker-clara`).
 
 `/work` (the RunPod global volume) is the shared non-PHI mount used for parallel worker processing (extraction, QC, and intermediate non-PHI artifacts). Backblaze B2 is not used. Long-lived storage keys (`B2_ACCESS_KEY_ID`, `B2_SECRET_ACCESS_KEY`, `LONGTERM_ACCESS_KEY_ID`, `LONGTERM_SECRET_ACCESS_KEY`), `GH_TOKEN`, and `CURSOR_API_KEY` are **not** placed in the worker template, `worker.env`, or `secrets.env` (HIPAA S3). `LONGTERM_*` non-secret bucket/endpoint settings and `GOLIATH_*_STORAGE_LOCATION_REF` land in the per-node `worker.env`. Workers request short-lived, task-scoped credentials per transfer through the GoliathApp gateway (`POST /v1/workers/storage/credentials`, G2/S3) and hold them in memory only for the duration of the transfer. The start script never persists storage access keys into `secrets.env`, `worker.env`, `AWS_*`, or `GOLIATH_LONGTERM_*`.
 
