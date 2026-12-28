@@ -1,12 +1,13 @@
 name: goliath-worker image
 
 # Canonical platform-agnostic prebuilt-Mojo GoliathOmics worker.
-# Separate from the optional NVIDIA-only Clara image built manually by
-# goliath-worker-clara-image.yml (ghcr.io/goliath-research/goliath-worker-clara).
-# Pull requests build and smoke only. Pushes to main publish
-# ghcr.io/goliath-research/goliath-worker.
-# The GHCR package stays private. Only authorized personnel may push or pull it.
-# This workflow does not change package visibility.
+# This is the only worker image GoliathOmics publishes to GHCR:
+# ghcr.io/goliath-research/goliath-worker (single public container package).
+# Pull requests build and smoke only. Pushes to main publish that package.
+# Anonymous docker pull is allowed; only authorized personnel can push.
+# Public visibility is set in GitHub Packages settings. GitHub's REST API
+# returns 404 for container visibility changes, so this workflow does not
+# PATCH package visibility.
 
 on:
   pull_request:

@@ -8,11 +8,12 @@
 # Build from repository root (requires NGC_API_KEY / docker login nvcr.io):
 #   docker build \
 #     -f deploy/workers/image/Dockerfile.clara \
-#     -t ghcr.io/goliath-research/goliath-worker-clara:4.7.0-1 \
+#     -t goliath-worker-clara:local \
 #     .
 #
-# Parabricks EULA forbids public redistribution of Clara — publish this image
-# to a *private* GHCR package only (or run NVIDIA's official NGC image directly).
+# Parabricks EULA forbids public redistribution of Clara. This Dockerfile is
+# for local NVIDIA builds only and is not published to GHCR. Prefer NVIDIA's
+# official NGC image when a local Clara worker image is not required.
 
 ARG CLARA_IMAGE=nvcr.io/nvidia/clara/clara-parabricks:4.7.0-1
 FROM ${CLARA_IMAGE}
