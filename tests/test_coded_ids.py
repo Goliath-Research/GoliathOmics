@@ -37,12 +37,16 @@ from pydantic import ValidationError
 
 
 def test_generate_coded_id_produces_valid_random_base32_codes() -> None:
-    c1 = generate_coded_id("PAT", length=8)
-    c2 = generate_coded_id("PAT", length=8)
-    assert c1.startswith("PAT-")
-    assert len(c1) == len("PAT-") + 8
-    assert c1 != c2
-    assert validate_patient_code(c1, pattern_kind="prefix_base32", strict=True) == c1
+    codes = [generate_coded_id("PAT", length=8) for _ in range(256)]
+    assert len(set(codes)) > 1
+    for code in codes:
+        assert code.startswith("PAT-")
+        assert len(code) == len("PAT-") + 8
+        assert validate_patient_code(code, pattern_kind="prefix_base32", strict=True) == code
+        assert validate_sample_code(code) == code
+    sample_codes = [generate_coded_id("SMP", length=8) for _ in range(256)]
+    for code in sample_codes:
+        assert validate_sample_code(code) == code
 
 
 @pytest.mark.parametrize(

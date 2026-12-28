@@ -122,14 +122,24 @@ def _strict_coded_ids_enabled() -> bool:
 
 
 def generate_coded_id(prefix: str, length: int = 8) -> str:
-    """Generate a cryptographically random ``PREFIX-<CROCKFORD_BASE32>`` code."""
+    """Generate a cryptographically random ``PREFIX-<CROCKFORD_BASE32>`` code.
+
+    Crockford Base32 includes decimal digits, so a draw can contain a six-digit
+    run that ``check_identifier_code`` rejects as an MRN-like identifier. Retry
+    until the generated code passes the same checks used for sample and patient
+    codes.
+    """
     clean_prefix = prefix.strip().upper()
     if not re.match(r"^[A-Z]{2,6}$", clean_prefix):
         raise ValueError("prefix must be 2-6 uppercase ASCII letters")
     if length < 4 or length > 32:
         raise ValueError("length must be between 4 and 32")
-    body = "".join(secrets.choice(CROCKFORD_BASE32_ALPHABET) for _ in range(length))
-    return f"{clean_prefix}-{body}"
+    for _ in range(64):
+        body = "".join(secrets.choice(CROCKFORD_BASE32_ALPHABET) for _ in range(length))
+        code = f"{clean_prefix}-{body}"
+        if check_identifier_code(code) is None:
+            return code
+    raise RuntimeError("failed to generate a coded id that passes identifier checks")
 
 
 def check_identifier_code(
