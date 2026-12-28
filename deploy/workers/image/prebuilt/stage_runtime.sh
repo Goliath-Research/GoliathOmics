@@ -82,4 +82,5 @@ fi
 
 test -x "${DEST}/libexec/aot/cpu/cli"
 test -x "${DEST}/libexec/aot/cpu/linear_mapper"
+test -x "${DEST}/libexec/aot/nvidia-sm_89/cli"
 echo "[stage] runtime tree ready at $DEST"

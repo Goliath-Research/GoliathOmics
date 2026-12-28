@@ -6,7 +6,7 @@ Worker containers are published separately from those tarball releases. GoliathO
 
 | Image | Role | Accelerator |
 | --- | --- | --- |
-| `ghcr.io/goliath-research/goliath-worker:2026.12.27` | Canonical platform-agnostic Mojo worker with full `GoliathOmics` Python venv. GoliathAlign Mojo binaries are already built; the host does not install pixi or the Mojo compiler. Public GHCR; anonymous `docker pull` is allowed; only authorized personnel can push. | CPU, NVIDIA CUDA, AMD ROCm |
+| `ghcr.io/goliath-research/goliath-worker:2026.12.27` | Canonical platform-agnostic Mojo worker with full `GoliathOmics` Python venv. GoliathAlign Mojo binaries are already built for portable host CPUs (`x86-64-v3` on amd64, `generic` on arm64) and AOT GPU targets `sm_80`, `sm_89`, `sm_90`, `gfx942`, and `gfx1150`; the host does not install pixi or the Mojo compiler. Public GHCR; anonymous `docker pull` is allowed; only authorized personnel can push. | CPU, NVIDIA CUDA (`sm_80` / `sm_89` / `sm_90`), AMD ROCm (`gfx942` / `gfx1150`) |
 
 `.github/workflows/goliath-worker-image.yml` builds the Mojo image on pull requests and publishes it after merge to `main`. That package is public. Anonymous `docker pull` is allowed. Only authorized personnel can push. Public visibility is set in GitHub Packages settings. Clara Parabricks stays on NVIDIA's `nvcr.io/nvidia/clara/clara-parabricks:4.7.0-1` image, or on a local `deploy/workers/image/Dockerfile.clara` build that is not published to GHCR. Pull and run commands are in [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md).
 

@@ -4,7 +4,7 @@ SamplePrep has four `alignmentMode` values and five align executors. Linear Clar
 
 Start and pin rules: [Start a SamplePrep instance](../operators/start-sample-prep.md).
 
-Container images are separate. GoliathAlign Mojo and the full GoliathOmics worker run from public `ghcr.io/goliath-research/goliath-worker`, which already contains the built Mojo programs and is not NVIDIA-only. That is the single public GHCR container package for GoliathOmics: anonymous `docker pull` is allowed, and only authorized personnel can push. Clara Parabricks runs from NVIDIA's `nvcr.io/nvidia/clara/clara-parabricks:4.7.0-1` container (or a local NVIDIA build of `deploy/workers/image/Dockerfile.clara`, which is not published to GHCR), which is NVIDIA-only. See [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md).
+Container images are separate. GoliathAlign Mojo and the full GoliathOmics worker run from public `ghcr.io/goliath-research/goliath-worker`, which already contains the built Mojo programs and is not NVIDIA-only. Prebuilt AOT GPU targets in that image are NVIDIA `sm_80`, `sm_89`, and `sm_90`, plus AMD `gfx942` and `gfx1150`. Host AOT binaries use a portable CPU baseline (`x86-64-v3` on amd64, `generic` on arm64). That is the single public GHCR container package for GoliathOmics: anonymous `docker pull` is allowed, and only authorized personnel can push. Clara Parabricks runs from NVIDIA's `nvcr.io/nvidia/clara/clara-parabricks:4.7.0-1` container (or a local NVIDIA build of `deploy/workers/image/Dockerfile.clara`, which is not published to GHCR), which is NVIDIA-only. See [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md).
 
 ## Mode matrix
 

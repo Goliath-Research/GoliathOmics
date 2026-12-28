@@ -33,7 +33,8 @@ normalize() {
   v="${v#amdgpu:}"
   case "$v" in
     ""|cpu|host) printf '%s\n' cpu ;;
-    sm_80|sm_86|sm_87|sm_89|80|86|87|89|nvidia:sm_80) printf '%s\n' nvidia-sm_80 ;;
+    sm_80|sm_86|sm_87|80|86|87|nvidia:sm_80) printf '%s\n' nvidia-sm_80 ;;
+    sm_89|89|nvidia:sm_89) printf '%s\n' nvidia-sm_89 ;;
     sm_90|sm_100|sm_101|sm_120|90|100|101|120|nvidia:sm_90) printf '%s\n' nvidia-sm_90 ;;
     gfx942|gfx90a) printf '%s\n' amdgpu-gfx942 ;;
     gfx1150|gfx1100|gfx1101|gfx1102) printf '%s\n' amdgpu-gfx1150 ;;
@@ -42,6 +43,8 @@ normalize() {
         local n="${v#sm_}"
         if [[ "$n" =~ ^[0-9]+$ ]] && (( n >= 90 )); then
           printf '%s\n' nvidia-sm_90
+        elif [[ "$n" =~ ^[0-9]+$ ]] && (( n == 89 )); then
+          printf '%s\n' nvidia-sm_89
         else
           printf '%s\n' nvidia-sm_80
         fi

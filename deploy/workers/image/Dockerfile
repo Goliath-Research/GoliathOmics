@@ -6,7 +6,9 @@
 # Bundles:
 #   - GoliathExtractor (goliath-extractor + auto-detected libH5Zzstd.so)
 #   - GoliathAlign Mojo 1.4 / MAX 27.1 / Python 3.14, AOT-compiled at image build
-#     for cpu, nvidia-sm_80, nvidia-sm_90, amdgpu-gfx942, and amdgpu-gfx1150
+#     for cpu, nvidia-sm_80, nvidia-sm_89, nvidia-sm_90, amdgpu-gfx942, and
+#     amdgpu-gfx1150. Host code is pinned to a portable CPU (x86-64-v3 on
+#     amd64, generic on arm64) so AOT binaries run on non-AVX-512 x86-64.
 #   - GoliathOmics + GoliathApp Python worker venv (/opt/goliath-worker-venv:
 #     goliath-worker, methyl-worker, methyl-extract, goliath-gateway,
 #     goliath-workflow-run, goliath-cfg, all 26 packages/*, skops)
@@ -109,6 +111,7 @@ RUN apt-get update \
       git \
       bzip2 \
       tar \
+      binutils \
       build-essential \
  && rm -rf /var/lib/apt/lists/*
 
@@ -319,6 +322,7 @@ RUN printf '%s\n' '#!/usr/bin/env bash' \
  && test -x /opt/goliath-align/libexec/aot/cpu/cli \
  && test -x /opt/goliath-align/libexec/aot/cpu/linear_mapper \
  && test -x /opt/goliath-align/libexec/aot/nvidia-sm_80/cli \
+ && test -x /opt/goliath-align/libexec/aot/nvidia-sm_89/cli \
  && test -x /opt/goliath-align/libexec/aot/nvidia-sm_90/cli \
  && test -x /opt/goliath-align/libexec/aot/amdgpu-gfx942/cli \
  && test -x /opt/goliath-align/libexec/aot/amdgpu-gfx1150/cli \
