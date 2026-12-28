@@ -1,6 +1,6 @@
 # Composable Docker Compose Deployment Stack
 
-This stack deploys the **GoliathApp / GoliathOmics** control plane, an optional self-hosted **PostgreSQL 19** database, and the platform-agnostic multi-arch **`goliath-worker-universal`** container (prebuilt `GoliathAlign` Mojo 1.4 + `GoliathExtractor` + Python 3.14) across NVIDIA CUDA, AMD ROCm/HIP, and CPU/ARM64 hosts. Clara Parabricks stays in the separate NVIDIA-only `goliath-worker` image.
+This stack deploys the **GoliathApp / GoliathOmics** control plane, an optional self-hosted **PostgreSQL 19** database, and the canonical platform-agnostic multi-arch **`goliath-worker`** container (prebuilt `GoliathAlign` Mojo 1.4 + `GoliathExtractor` + full `GoliathOmics` Python 3.14 worker venv) across NVIDIA CUDA, AMD ROCm/HIP, and CPU/ARM64 hosts. Clara Parabricks stays in the separate optional NVIDIA-only `goliath-worker-clara` image.
 
 ## Files
 
@@ -86,4 +86,4 @@ docker compose -f docker-compose.yml --env-file .env.example \
 
 ## Worker Image
 
-The `worker` profile runs `deploy/workers/image/Dockerfile.universal` (`ubuntu:26.04`, multi-arch `linux/amd64` + `linux/arm64`, image `ghcr.io/goliath-research/goliath-worker-universal`). Mojo is already built in that image. The NVIDIA-only Clara image is `ghcr.io/goliath-research/goliath-worker` and is not this Compose default. See `../workers/image/README.md` for pull, build, and `--version-check` instructions.
+The `worker` profile runs `deploy/workers/image/Dockerfile` (`ubuntu:26.04`, multi-arch `linux/amd64` + `linux/arm64`, image `ghcr.io/goliath-research/goliath-worker`). Mojo is already built in that image alongside the full `GoliathOmics` Python worker venv. The optional NVIDIA-only Clara image is `ghcr.io/goliath-research/goliath-worker-clara` and is not this Compose default. See `../workers/image/README.md` for pull, build, and `--version-check` instructions.

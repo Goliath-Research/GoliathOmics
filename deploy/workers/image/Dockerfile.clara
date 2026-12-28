@@ -1,0 +1,61 @@
+# syntax=docker/dockerfile:1.7
+# goliath-worker-clara: optional NVIDIA-only GPU worker with Clara Parabricks on PATH
+# (no nested docker). Base is NGC Clara 4.7.0-1 (Ubuntu 22.04 / jammy).
+#
+# Use this flavor ONLY when running NVIDIA Clara Parabricks (`pbrun`). For the
+# canonical MIT-clean multi-platform Mojo GoliathOmics worker, see Dockerfile.
+#
+# Build from repository root (requires NGC_API_KEY / docker login nvcr.io):
+#   docker build \
+#     -f deploy/workers/image/Dockerfile.clara \
+#     -t ghcr.io/goliath-research/goliath-worker-clara:4.7.0-1 \
+#     .
+#
+# Parabricks EULA forbids public redistribution of Clara — publish this image
+# to a *private* GHCR package only (or run NVIDIA's official NGC image directly).
+
+ARG CLARA_IMAGE=nvcr.io/nvidia/clara/clara-parabricks:4.7.0-1
+FROM ${CLARA_IMAGE}
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+USER root
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates curl gnupg software-properties-common \
+ && add-apt-repository -y ppa:deadsnakes/ppa \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends \
+      python3.14 python3.14-venv python3.14-dev \
+      python3-pip \
+      openssh-server \
+      samtools bedtools fastp pigz gzip acl tar coreutils \
+      tini \
+ && ln -sf /usr/bin/python3.14 /usr/local/bin/python3 \
+ && ln -sf /usr/bin/python3.14 /usr/local/bin/python \
+ && mkdir -p /var/run/sshd /run/sshd \
+ && ssh-keygen -A \
+ && rm -rf /var/lib/apt/lists/*
+
+# aws CLI for cfg provision-assets / sync_genomes_to_s3.sh (S3-compatible QNAP/B2).
+# Own venv so it never touches the worker venv's botocore pins.
+RUN python3.14 -m venv /opt/awscli \
+ && /opt/awscli/bin/pip install --no-cache-dir "awscli>=1.36,<2" \
+ && ln -sf /opt/awscli/bin/aws /usr/local/bin/aws \
+ && aws --version
+
+RUN command -v pbrun >/dev/null \
+ && pbrun version >/tmp/pbrun-version.txt \
+ && cat /tmp/pbrun-version.txt
+
+COPY deploy/workers/image/start-clara.sh /start.sh
+RUN chmod 0755 /start.sh
+
+ENV GOLIATH_START_KEEPALIVE=/start.sh \
+    METHYL_PARABRICKS_MODE=host \
+    PYTHONUNBUFFERED=1
+
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["/start.sh"]

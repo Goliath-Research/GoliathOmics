@@ -5,9 +5,9 @@ Prints space-separated targets like ``ubuntu-22.04-amd64`` (stdout).
 Only the latest target configs matter (no backward-compat for retired images).
 
 Mapping (worker.os overrides when set):
-  * goliath-worker / clara-parabricks / *ubuntu2204* / jammy → ubuntu-22.04
+  * goliath-worker-clara / clara-parabricks / goliath-worker:4.7.* / *ubuntu2204* / jammy → ubuntu-22.04
   * *ubuntu2404* / noble / ubuntu:24.04 → ubuntu-24.04
-  * *ubuntu2604* / resolute / ubuntu:26.04 → ubuntu-26.04
+  * goliath-worker / *ubuntu2604* / resolute / ubuntu:26.04 → ubuntu-26.04
   * SSH workers without image/os contribute nothing
 """
 from __future__ import annotations
@@ -28,7 +28,8 @@ def os_from_image(image: str) -> str | None:
     if any(
         x in img
         for x in (
-            "goliath-worker",
+            "goliath-worker-clara",
+            "goliath-worker:4.7.",
             "clara-parabricks",
             "ubuntu2204",
             "ubuntu-22.04",
@@ -51,6 +52,7 @@ def os_from_image(image: str) -> str | None:
     if any(
         x in img
         for x in (
+            "goliath-worker",
             "ubuntu2604",
             "ubuntu-26.04",
             "ubuntu:26.04",

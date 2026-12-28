@@ -31,7 +31,7 @@ from typing import Any
 
 NAME = "goliath-worker"
 DEFAULT_API_BASE = "https://api.runpod.io"
-DEFAULT_IMAGE = "ghcr.io/goliath-research/goliath-worker:4.7.0-4"
+DEFAULT_IMAGE = "ghcr.io/goliath-research/goliath-worker:latest"
 # Credential id already on the live goliath-worker template. Not a secret.
 DEFAULT_REGISTRY = "cmvfgr6i1003bl3r5rmi350hr"
 DEFAULT_DISK_GB = 30
@@ -76,7 +76,6 @@ ENV = {
     "LONGTERM_ENDPOINT": "https://s3.us-east-1.myqnapcloud.io",
     "LONGTERM_HOST": "s3.us-east-1.myqnapcloud.io",
     "LONGTERM_SHARE": "goliath-omics",
-    "NGC_API_KEY": "{{ RUNPOD_SECRET_NGC_API_KEY }}",
 }
 
 

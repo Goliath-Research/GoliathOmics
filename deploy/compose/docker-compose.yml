@@ -206,7 +206,7 @@ services:
   # Profile: worker (unified multi-arch GoliathAlign + GoliathExtractor worker)
   # ---------------------------------------------------------------------------
   goliath-worker:
-    image: ${GOLIATH_WORKER_IMAGE:-ghcr.io/goliath-research/goliath-worker-universal:latest}
+    image: ${GOLIATH_WORKER_IMAGE:-ghcr.io/goliath-research/goliath-worker:latest}
     profiles: ["worker"]
     restart: unless-stopped
     security_opt:
@@ -225,7 +225,8 @@ services:
       GOLIATH_WORK_MOUNT: /work
       METHYL_LOCAL_TMP: /tmp/methyl-pb
       GOLIATH_WORKER_KEEPALIVE: "0"
-      # Host binaries baked into Dockerfile.universal (no nested Docker).
+      # Prebuilt Mojo binaries and GoliathOmics Python worker venv baked into deploy/workers/image/Dockerfile.
+      GOLIATH_WORKER_VENV: /opt/goliath-worker-venv
       GOLIATH_ALIGN_HOME: /opt/goliath-align
       GOLIATH_ALIGN_BIN: /usr/local/bin/goliath-align
       GOLIATH_EXTRACTOR_BIN: /usr/local/bin/goliath-extractor
