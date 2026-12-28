@@ -5,6 +5,8 @@ name: goliath-worker image
 # goliath-worker-clara-image.yml (ghcr.io/goliath-research/goliath-worker-clara).
 # Pull requests build and smoke only. Pushes to main publish
 # ghcr.io/goliath-research/goliath-worker.
+# The GHCR package stays private. Only authorized personnel may push or pull it.
+# This workflow does not change package visibility.
 
 on:
   pull_request:
@@ -207,20 +209,3 @@ jobs:
               "${IMAGE_REPO}:${IMAGE_TAG}-arm64"
           fi
           docker buildx imagetools inspect "${IMAGE_REPO}:${IMAGE_TAG}"
-
-      - name: Make GHCR package public
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          owner="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
-          pkg="goliath-worker"
-          if gh api "orgs/${owner}/packages/container/${pkg}" >/dev/null 2>&1; then
-            gh api --method PATCH "orgs/${owner}/packages/container/${pkg}" -f visibility=public \
-              || echo "::warning::could not set package visibility public (check org package permissions)"
-          elif gh api "users/${owner}/packages/container/${pkg}" >/dev/null 2>&1; then
-            gh api --method PATCH "users/${owner}/packages/container/${pkg}" -f visibility=public \
-              || echo "::warning::could not set package visibility public"
-          else
-            echo "::warning::GHCR package ${pkg} not visible yet; set visibility=public in GitHub Packages UI"
-          fi

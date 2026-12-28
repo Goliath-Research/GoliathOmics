@@ -4,7 +4,7 @@ SamplePrep has four `alignmentMode` values and five align executors. Linear Clar
 
 Start and pin rules: [Start a SamplePrep instance](../operators/start-sample-prep.md).
 
-Container images are separate. GoliathAlign Mojo and the full GoliathOmics worker run from `ghcr.io/goliath-research/goliath-worker`, which already contains the built Mojo programs and is not NVIDIA-only. Clara Parabricks runs from NVIDIA's `nvcr.io/nvidia/clara/clara-parabricks:4.7.0-1` container (or optional private `ghcr.io/goliath-research/goliath-worker-clara`), which is NVIDIA-only. See [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md).
+Container images are separate. GoliathAlign Mojo and the full GoliathOmics worker run from private `ghcr.io/goliath-research/goliath-worker`, which already contains the built Mojo programs and is not NVIDIA-only. Only authorized personnel may push or pull that package. Clara Parabricks runs from NVIDIA's `nvcr.io/nvidia/clara/clara-parabricks:4.7.0-1` container (or optional private `ghcr.io/goliath-research/goliath-worker-clara`), which is NVIDIA-only. See [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md).
 
 ## Mode matrix
 
