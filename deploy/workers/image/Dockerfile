@@ -143,7 +143,8 @@ RUN --mount=type=secret,id=gh_token,required=false \
 
 WORKDIR /opt/goliath-align
 
-COPY deploy/workers/image/prebuilt/build_mojo_aot.sh deploy/workers/image/prebuilt/stage_runtime.sh /tmp/prebuilt/
+COPY deploy/workers/image/prebuilt/build_mojo_aot.sh deploy/workers/image/prebuilt/stage_runtime.sh \
+  deploy/workers/image/prebuilt/configure_runtime_env.sh /tmp/prebuilt/
 RUN chmod 0755 /tmp/prebuilt/build_mojo_aot.sh /tmp/prebuilt/stage_runtime.sh \
  && /usr/local/bin/pixi install --frozen \
  && /tmp/prebuilt/build_mojo_aot.sh /opt/goliath-align /opt/goliath-align/libexec/aot \
@@ -308,6 +309,7 @@ COPY --from=align-builder /out/opt/goliath-align /opt/goliath-align
 COPY deploy/workers/image/prebuilt/goliath-align /opt/goliath-align/bin/goliath-align
 COPY deploy/workers/image/prebuilt/mojo /usr/local/bin/mojo
 COPY deploy/workers/image/prebuilt/select_aot_target.sh /opt/goliath-align/libexec/select_aot_target.sh
+COPY deploy/workers/image/prebuilt/configure_runtime_env.sh /opt/goliath-align/libexec/configure_runtime_env.sh
 RUN printf '%s\n' '#!/usr/bin/env bash' \
       'set -euo pipefail' \
       'SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"' \
@@ -317,6 +319,7 @@ RUN printf '%s\n' '#!/usr/bin/env bash' \
       /opt/goliath-align/bin/methylGrapher \
       /usr/local/bin/mojo \
       /opt/goliath-align/libexec/select_aot_target.sh \
+      /opt/goliath-align/libexec/configure_runtime_env.sh \
  && ln -sf /opt/goliath-align/bin/goliath-align /usr/local/bin/goliath-align \
  && ln -sf /opt/goliath-align/bin/goliath-align /usr/local/bin/methylGrapher \
  && test -x /opt/goliath-align/libexec/aot/cpu/cli \

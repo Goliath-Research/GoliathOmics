@@ -23,7 +23,12 @@ for item in cli gpu-common fq2bam-meth giraffe longread methylgrapher numeric po
     cp -a "${SRC}/${item}" "${DEST}/"
   fi
 done
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cp -a "${SRC}/libexec/." "${DEST}/libexec/"
+if [[ -f "${SCRIPT_DIR}/configure_runtime_env.sh" ]]; then
+  cp -a "${SCRIPT_DIR}/configure_runtime_env.sh" "${DEST}/libexec/configure_runtime_env.sh"
+  chmod 0755 "${DEST}/libexec/configure_runtime_env.sh"
+fi
 
 PY_VER=""
 if [[ -x "${PIXI_ENV}/bin/python3" ]]; then

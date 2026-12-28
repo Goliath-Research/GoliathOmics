@@ -5,33 +5,16 @@
 set -euo pipefail
 
 ROOT="${GOLIATH_ALIGN_HOME:-/opt/goliath-align}"
-AOT="${ROOT}/libexec/aot"
-SELECT="${ROOT}/libexec/select_aot_target.sh"
+LIBEXEC="${ROOT}/libexec"
+# shellcheck source=configure_runtime_env.sh
+source "${LIBEXEC}/configure_runtime_env.sh"
+
+configure_utf8_locale_if_needed
+
+AOT="${LIBEXEC}/aot"
+SELECT="${LIBEXEC}/select_aot_target.sh"
 
 die() { echo "goliath-mojo-shim: $*" >&2; exit 1; }
-
-setup_runtime() {
-  local lib="${ROOT}/mojo-runtime/lib"
-  if [[ -d "$lib" ]]; then
-    export LD_LIBRARY_PATH="${lib}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  fi
-  if [[ -d "${ROOT}/mojo-runtime" ]]; then
-    export PYTHONHOME="${PYTHONHOME:-${ROOT}/mojo-runtime}"
-    export PATH="${ROOT}/mojo-runtime/bin:${PATH}"
-  fi
-  if [[ -d "${ROOT}/mojo-runtime/share/max" ]]; then
-    export MODULAR_HOME="${MODULAR_HOME:-${ROOT}/mojo-runtime/share/max}"
-  fi
-  export MODULAR_CACHE_DIR="${MODULAR_CACHE_DIR:-/tmp/modular_cache}"
-  mkdir -p "${MODULAR_CACHE_DIR}" 2>/dev/null || true
-  local libpy
-  for libpy in "${ROOT}/mojo-runtime/lib"/libpython3.*.so.1.0; do
-    if [[ -e "$libpy" ]]; then
-      export LD_PRELOAD="${libpy}${LD_PRELOAD:+:$LD_PRELOAD}"
-      break
-    fi
-  done
-}
 
 program_for_source() {
   local src="$1"
@@ -67,23 +50,12 @@ write_wrapper() {
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="\${GOLIATH_ALIGN_HOME:-${ROOT}}"
-if [[ -d "\${ROOT}/mojo-runtime/lib" ]]; then
-  export LD_LIBRARY_PATH="\${ROOT}/mojo-runtime/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
-fi
-if [[ -d "\${ROOT}/mojo-runtime" ]]; then
-  export PYTHONHOME="\${PYTHONHOME:-\${ROOT}/mojo-runtime}"
-fi
-if [[ -d "\${ROOT}/mojo-runtime/share/max" ]]; then
-  export MODULAR_HOME="\${MODULAR_HOME:-\${ROOT}/mojo-runtime/share/max}"
-fi
-export MODULAR_CACHE_DIR="\${MODULAR_CACHE_DIR:-/tmp/modular_cache}"
-mkdir -p "\${MODULAR_CACHE_DIR}" 2>/dev/null || true
-for libpy in "\${ROOT}/mojo-runtime/lib"/libpython3.*.so.1.0; do
-  if [[ -e "\$libpy" ]]; then
-    export LD_PRELOAD="\${libpy}\${LD_PRELOAD:+:\$LD_PRELOAD}"
-    break
-  fi
-done
+LIBEXEC="\${ROOT}/libexec"
+# shellcheck source=configure_runtime_env.sh
+source "\${LIBEXEC}/configure_runtime_env.sh"
+configure_utf8_locale_if_needed
+setup_mojo_runtime_libs "\${ROOT}"
+setup_modular_nvptx_compiler "\${ROOT}"
 exec "${real}" "\$@"
 EOF
   chmod 0755 "$dest"
@@ -157,7 +129,8 @@ if [[ "$cmd" == "build" ]]; then
   exit 0
 fi
 
-setup_runtime
+setup_mojo_runtime_libs "$ROOT"
+setup_modular_nvptx_compiler "$ROOT"
 # Drop accelerator flags; the selected AOT binary already contains that target.
 filtered=()
 skip_next=0
