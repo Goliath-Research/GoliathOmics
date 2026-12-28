@@ -138,6 +138,7 @@ jobs:
             command -v gcc && { echo "gcc present"; exit 1; } || true
             command -v pbrun && { echo "pbrun present"; exit 1; } || true
             test -x /opt/goliath-align/libexec/aot/cpu/cli
+            test -x /opt/goliath-align/libexec/aot/nvidia-sm_89/cli
             test -x /opt/goliath-align/libexec/aot/nvidia-sm_90/linear_mapper
             test -x /opt/goliath-align/libexec/aot/amdgpu-gfx942/longread_mapper
             test -x /usr/local/bin/goliath-worker
@@ -146,6 +147,32 @@ jobs:
             methylGrapher help >/dev/null
             echo "smoke ok"
           '
+
+      - name: Verify amd64 AOT binaries have no AVX-512 (${{ matrix.suffix }})
+        if: matrix.suffix == 'amd64'
+        run: |
+          set -euo pipefail
+          img="${IMAGE_REPO}:${IMAGE_TAG}-${{ matrix.suffix }}"
+          cid="$(docker create --platform linux/amd64 "$img")"
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          rm -rf /tmp/goliath-aot
+          mkdir -p /tmp/goliath-aot
+          docker cp "${cid}:/opt/goliath-align/libexec/aot/." /tmp/goliath-aot/
+          found=0
+          while IFS= read -r -d '' bin; do
+            found=1
+            hits="$(objdump -d "$bin" | grep -E 'zmm[0-9]+' || true)"
+            if [[ -n "$hits" ]]; then
+              echo "AVX-512 leaked into ${bin}" >&2
+              printf '%s\n' "$hits" | head -n 8 >&2
+              exit 1
+            fi
+          done < <(find /tmp/goliath-aot -type f -executable -print0)
+          if [[ "$found" -eq 0 ]]; then
+            echo "no AOT executables found in image" >&2
+            exit 1
+          fi
+          echo "amd64 AOT ISA check ok (no zmm / AVX-512)"
 
       - name: Generate CycloneDX SBOM (${{ matrix.suffix }})
         uses: anchore/sbom-action@v0
