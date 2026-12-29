@@ -317,9 +317,9 @@ env -u NEON_TEST_PASSWORD -u B2_ACCESS_KEY_ID -u B2_SECRET_ACCESS_KEY \
   bash "$ROOT/scripts/deploy_target.sh" --target goliath-test --dry-run >"$out" 2>"$err"
 grep -q 'secret:GOLIATH_DEPLOY_SSH_KEY' "$out" || fail "dry-run should list the ssh key secret name"
 grep -q 'secret:NEON_TEST_PASSWORD' "$out" || fail "dry-run should list the neon secret"
-grep -q 'linuxuser@45.63.16.235' "$out" || fail "dry-run should show the gateway host"
+grep -q 'linuxuser@45.76.21.8' "$out" || fail "dry-run should show the gateway host"
 grep -q 'public_base_url=https://gateway.goliathresearch.com/v1' "$out" || fail "dry-run should show the gateway URL"
-grep -q 'tls=external' "$out" || fail "dry-run should show external TLS (Caddy on the platform host)"
+grep -q 'tls=letsencrypt' "$out" || fail "dry-run should show letsencrypt TLS (dedicated goliath-gateway VM)"
 grep -q 'db_login=openbao_issued' "$out" || fail "dry-run should show the openbao_issued gateway login"
 grep -q 'ep-wandering-pine-a5l8s690-pooler.us-east-2.aws.neon.tech' "$out" || fail "dry-run should show the pooled host"
 grep -q 'schema_host=ep-wandering-pine-a5l8s690.us-east-2.aws.neon.tech' "$out" || fail "dry-run should show schema_host"
@@ -609,11 +609,8 @@ env NEON_TEST_PASSWORD='neon-secret-value' \
   GOLIATH_DEPLOY_SSH_KEY="$fake_key" \
   GOLIATH_RELEASE_SRC="$release_src" PATH="$ssh_dir:$PATH" \
   bash "$ROOT/scripts/deploy_target.sh" --target goliath-test --component gateway >"$out" 2>"$err"
-grep -q "setup_gateway_nginx.sh --public-host 'gateway.goliathresearch.com' --tls 'external' --bind '127.0.0.1' --port '8080'" "$ssh_log" \
-  || fail "goliath-test gateway deploy should probe the loopback API without installing nginx"
-if grep -qE "setup_gateway_nginx\.sh.*--tls '(self-signed|letsencrypt)'" "$ssh_log"; then
-  fail "goliath-test gateway uses tls.mode external (Caddy); deploy must not install nginx TLS"
-fi
+grep -q "setup_gateway_nginx.sh --public-host 'gateway.goliathresearch.com' --tls 'letsencrypt' --bind '127.0.0.1' --port '8080' --domain 'gateway.goliathresearch.com' --email 'davidizadar@goliathresearch.com'" "$ssh_log" \
+  || fail "goliath-test gateway deploy should configure nginx with Let's Encrypt for gateway.goliathresearch.com"
 grep -q "install_gateway_systemd.sh --root '/opt/goliath-gateway'" "$ssh_log" \
   || fail "goliath-test gateway deploy should still install the gateway service"
 grep -q 'gateway db_login=openbao_issued' "$out" \
