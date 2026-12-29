@@ -1061,6 +1061,7 @@ run_gateway() {
     )
     if [[ "$gw_login_mode" == "openbao_issued" ]]; then
       local bao_addr bao_cacert bao_auth bao_transit_mount bao_transit_key bao_kv_mount bao_gw_role
+      local bao_role_id_file bao_secret_id_file bao_token_file bao_client_cert bao_client_key
       bao_addr="$(jq_get '.openbao.addr')"
       bao_cacert="$(jq_get '.openbao.cacert // empty')"
       bao_auth="$(jq_get '.openbao.auth_method // "approle"')"
@@ -1068,6 +1069,11 @@ run_gateway() {
       bao_transit_key="$(jq_get '.openbao.transit_key // "goliath-kek"')"
       bao_kv_mount="$(jq_get '.openbao.kv_mount // "goliath-kv"')"
       bao_gw_role="$(jq_get '.openbao.gateway_db_role // "goliath-gateway"')"
+      bao_role_id_file="$(jq_get '.openbao.gateway_role_id_file // "/etc/goliath/openbao_gateway_role_id"')"
+      bao_secret_id_file="$(jq_get '.openbao.gateway_secret_id_file // "/etc/goliath/openbao_gateway_secret_id"')"
+      bao_token_file="$(jq_get '.openbao.gateway_token_file // "/etc/goliath/openbao_gateway_token"')"
+      bao_client_cert="$(jq_get '.openbao.client_cert // empty')"
+      bao_client_key="$(jq_get '.openbao.client_key // empty')"
       gw_pairs+=(
         GOLIATH_KEY_PROVIDER openbao
         GOLIATH_OPENBAO_ADDR "$bao_addr"
@@ -1078,6 +1084,20 @@ run_gateway() {
         GOLIATH_REQUIRE_ISSUED_DB_LOGIN 1
         GOLIATH_DB_CREDENTIAL_ROLE "$bao_gw_role"
       )
+      if [[ "$bao_auth" == "approle" ]]; then
+        gw_pairs+=(
+          GOLIATH_OPENBAO_ROLE_ID_FILE "$bao_role_id_file"
+          GOLIATH_OPENBAO_SECRET_ID_FILE "$bao_secret_id_file"
+        )
+      elif [[ "$bao_auth" == "token" ]]; then
+        gw_pairs+=(GOLIATH_OPENBAO_TOKEN_FILE "$bao_token_file")
+      fi
+      if [[ -n "$bao_client_cert" && -n "$bao_client_key" ]]; then
+        gw_pairs+=(
+          GOLIATH_OPENBAO_CLIENT_CERT "$bao_client_cert"
+          GOLIATH_OPENBAO_CLIENT_KEY "$bao_client_key"
+        )
+      fi
       if [[ -n "$bao_cacert" ]]; then
         gw_pairs+=(GOLIATH_OPENBAO_CACERT "$bao_cacert")
       fi

@@ -619,6 +619,26 @@
           "type": "string",
           "minLength": 1
         },
+        "gateway_role_id_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gateway_secret_id_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gateway_token_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "client_cert": {
+          "type": "string",
+          "minLength": 1
+        },
+        "client_key": {
+          "type": "string",
+          "minLength": 1
+        },
         "bound_cidrs": {
           "type": "array",
           "items": {
