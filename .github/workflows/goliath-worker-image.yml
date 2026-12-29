@@ -182,7 +182,7 @@ jobs:
           output-file: ${{ runner.temp }}/goliath-worker-${{ env.IMAGE_TAG }}-${{ matrix.suffix }}.cdx.json
 
       - name: Upload worker image SBOM artifact (${{ matrix.suffix }})
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: goliath-worker-sbom-${{ env.IMAGE_TAG }}-${{ matrix.suffix }}
           path: ${{ runner.temp }}/goliath-worker-${{ env.IMAGE_TAG }}-${{ matrix.suffix }}.cdx.json
