@@ -17,7 +17,9 @@ def test_checked_in_target_profiles_use_gateway_role_and_verified_tls() -> None:
     for path in profiles:
         doc = json.loads(path.read_text(encoding="utf-8"))
         gw = doc.get("gateway") or {}
-        assert gw.get("db_login") == "gateway_role", f"{path.name} must set gateway.db_login=gateway_role"
+        assert gw.get("db_login") in ("gateway_role", "openbao_issued"), (
+            f"{path.name} must set gateway.db_login=gateway_role or openbao_issued"
+        )
         db = doc.get("database") or {}
         assert db.get("sslmode") in ("verify-full", "verify-ca"), (
             f"{path.name} must set verified database.sslmode"
@@ -73,7 +75,7 @@ def test_deploy_target_refuses_owner_login_on_real_data_target() -> None:
     assert "Refusing gateway.db_login=owner on real_data target" in proc.stderr
 
 
-def test_goliath_test_dry_run_shows_gateway_role() -> None:
+def test_goliath_test_dry_run_shows_openbao_issued() -> None:
     proc = subprocess.run(
         [
             "bash",
@@ -87,4 +89,4 @@ def test_goliath_test_dry_run_shows_gateway_role() -> None:
         check=False,
     )
     assert proc.returncode == 0, proc.stderr
-    assert "db_login=gateway_role" in proc.stdout
+    assert "db_login=openbao_issued" in proc.stdout

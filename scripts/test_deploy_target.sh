@@ -281,11 +281,12 @@ jq -e '
   (
     [
       .database.password,
-      .database.gateway_role.password,
-      .database.portal_role.password,
       .gateway.hosts[0].identity_file
     ] | all(test("^secret:[A-Za-z_][A-Za-z0-9_]*$"))
   )
+  and (.database.gateway_role | has("password") | not)
+  and (.database.portal_role | has("password") | not)
+  and (.openbao.addr | startswith("https://"))
   and (.shared_storage.storage_location_ref == "goliath-b2-new-data")
   and (.shared_storage.auth_mode == "credential_ref")
   and ((.shared_storage | has("access_key_id")) | not)
@@ -319,7 +320,7 @@ grep -q 'secret:NEON_TEST_PASSWORD' "$out" || fail "dry-run should list the neon
 grep -q 'linuxuser@45.63.16.235' "$out" || fail "dry-run should show the gateway host"
 grep -q 'public_base_url=https://gateway.goliathresearch.com/v1' "$out" || fail "dry-run should show the gateway URL"
 grep -q 'tls=external' "$out" || fail "dry-run should show external TLS (Caddy on the platform host)"
-grep -q 'db_login=gateway_role' "$out" || fail "dry-run should show the gateway_role gateway login"
+grep -q 'db_login=openbao_issued' "$out" || fail "dry-run should show the openbao_issued gateway login"
 grep -q 'ep-wandering-pine-a5l8s690-pooler.us-east-2.aws.neon.tech' "$out" || fail "dry-run should show the pooled host"
 grep -q 'schema_host=ep-wandering-pine-a5l8s690.us-east-2.aws.neon.tech' "$out" || fail "dry-run should show schema_host"
 grep -q 'channel_binding=require' "$out" || fail "dry-run should show channel_binding"
@@ -605,8 +606,6 @@ grep -q "setup_gateway_nginx.sh --public-host '127.0.0.1' --tls 'self-signed' --
 
 : >"$ssh_log"
 env NEON_TEST_PASSWORD='neon-secret-value' \
-  GOLIATH_GATEWAY_DB_PASSWORD='gateway-role-secret' \
-  GOLIATH_PORTAL_DB_PASSWORD='portal-role-secret' \
   GOLIATH_DEPLOY_SSH_KEY="$fake_key" \
   GOLIATH_RELEASE_SRC="$release_src" PATH="$ssh_dir:$PATH" \
   bash "$ROOT/scripts/deploy_target.sh" --target goliath-test --component gateway >"$out" 2>"$err"
@@ -617,8 +616,8 @@ if grep -qE "setup_gateway_nginx\.sh.*--tls '(self-signed|letsencrypt)'" "$ssh_l
 fi
 grep -q "install_gateway_systemd.sh --root '/opt/goliath-gateway'" "$ssh_log" \
   || fail "goliath-test gateway deploy should still install the gateway service"
-grep -q 'gateway db_login=gateway_role user=goliath_gateway' "$out" \
-  || fail "goliath-test gateway should log in as goliath_gateway when gateway_role password is set"
+grep -q 'gateway db_login=openbao_issued' "$out" \
+  || fail "goliath-test gateway should use openbao_issued DB login"
 if grep -qE 'neon-secret-value|gateway-role-secret|portal-role-secret' "$out" "$err" "$ssh_log"; then
   fail "goliath-test gateway deploy printed a database password"
 fi

@@ -19,7 +19,19 @@
         "identity_file": "secret:GOLIATH_DEPLOY_SSH_KEY"
       }
     ],
-    "db_login": "gateway_role"
+    "db_login": "openbao_issued"
+  },
+  "openbao": {
+    "vm_name": "goliath-openbao-1",
+    "addr": "https://goliath-openbao-1.goliathresearch.internal:8200",
+    "cacert": "/etc/goliath/openbao-ca.pem",
+    "auth_method": "approle",
+    "transit_mount": "transit",
+    "transit_key": "goliath-kek",
+    "kv_mount": "goliath-kv",
+    "require_issued_db_login": true,
+    "gateway_db_role": "goliath-gateway",
+    "portal_db_role": "goliath-portal"
   },
   "workers": [
     {
@@ -57,12 +69,10 @@
     "sslmode": "verify-full",
     "channel_binding": "require",
     "gateway_role": {
-      "user": "goliath_gateway",
-      "password": "secret:GOLIATH_GATEWAY_DB_PASSWORD"
+      "user": "goliath_gateway"
     },
     "portal_role": {
-      "user": "goliath_portal",
-      "password": "secret:GOLIATH_PORTAL_DB_PASSWORD"
+      "user": "goliath_portal"
     }
   },
   "shared_storage": {
