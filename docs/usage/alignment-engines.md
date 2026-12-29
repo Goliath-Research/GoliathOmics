@@ -33,6 +33,28 @@ Linear `engine=mojo` can write Bismark-style `XM:Z` / `XG:Z` when `actionConfig.
 - Clara runs when `alignmentMode` is `linear` or `pangenome` and `actionConfig.parabricks.engine` is `parabricks`.
 - Unset `methylgrapher_wgbs.align_engine` is `cpu_vg`. Procedures that want GPU Giraffe set `gpu_giraffe` or `mojo_giraffe`.
 
+## SamplePrep parity evaluation: `GoliathAlign` (`engine=mojo`) vs. Clara Parabricks (`engine=parabricks`)
+
+Measured on `NVIDIA A100-SXM4-80GB` (`GoliathAlign dd9e7aa` in `ghcr.io/goliath-research/goliath-worker@sha256:9e0d9d61…`, `nvidia-sm_80`, `bgzf=libdeflate`, `2026-12-29`) and validated on AMD Radeon 890M (`gfx1150`). Full tables live in `GoliathAlign` at [`fq2bam-meth/docs/PARITY_REPORT_NVIDIA_A100_2026_12.md`](https://github.com/Goliath-Research/GoliathAlign/blob/main/fq2bam-meth/docs/PARITY_REPORT_NVIDIA_A100_2026_12.md).
+
+**Selection guidance:** Keep `engine=mojo` as the default linear aligner across all clouds and accelerators. Retain `engine=parabricks` strictly as an opt-in NVIDIA-only mode for customers requiring NVIDIA Clara provenance or ultra-high-volume NVIDIA-only WGS batches.
+
+### Advantages of `GoliathAlign` (`engine=mojo`)
+- **Hardware & cloud portability:** One public MIT-clean `ubuntu:26.04` image (`amd64`/`arm64`) with prebuilt AOT targets for NVIDIA (`sm_80`/`89`/`90`), AMD ROCm (`gfx942`/`1150`), and CPU; Clara is NVIDIA-only NGC (`ubuntu:22.04`).
+- **Methylation accuracy parity:** `sim-wgbs` (`goliath-extractor`, `n=9,118` CpGs) CpG β RMSE **`0.0782`** (`r=0.9763`, `ρ=0.9775`, bias `+0.00034`) vs. Clara **`0.0773`** (`r=0.9768`) — `0.0009` difference.
+- **Stronger WGBS alignment quality:** `≤5 bp` recall/prec **`93.14% / 98.00%`** vs. `92.00% / 96.80%`, adapter clipping **`91.17%`** vs. `75.39%`, `MAPQ 60` empirical error rate **`0.267%`** vs. `1.629%` (`6.1×` cleaner), Dup F1 **`0.7021`** vs. `0.6967`.
+- **100% SAM/BAM & GATK STRICT compliance:** Unconverted-reference `NM` exact match **`100.00%`**, `0` CIGAR errors (`GATK ValidateSamFile STRICT`: 0 errors); Clara fails `GATK STRICT` on every dataset (`INVALID_TAG_NM` on `99.996%` of reads + `INVALID_PLATFORM_VALUE`).
+- **10× faster on small/medium runs:** `sim-wgbs` (`100k` pairs) **`15.5 s`** vs. Clara **`158.8 s`**; canary `SRR28293403` (`4M` reads) **`93.4 s`** (down from `150.7 s`).
+- **Non-root HIPAA container ops:** Runs as `USER goliath` (`UID 10001`), no `sshd`, no nested Docker (Clara cannot run nested inside RunPod pods).
+- **Unified multi-assay roadmap:** WGBS-gated rescue (`-library_protocol wgbs`), `libdeflate` BGZF, GIL-free k-way merge, pangenome (`MojoGiraffe`), and Nanopore long-read `mod-bam` (`4mC`/`5mC`/`6mA`).
+
+### Remaining gaps vs. Clara (`engine=parabricks`)
+- **Large-sample raw throughput:** Full `53.3M`-read `parabricks_sample` runs **`346.0 s` map** (**`516.6 s`** wrapper incl. `~170.6 s` post-BAM `samtools stats`, `sort_markdup_s=9.94 s`, `gather_bgzf_s=20.69 s`) vs. Clara **`152.2–255.1 s`**. Moving QC aggregation into Mojo's sort/BGZF pass eliminates the `~170.6 s` overhead.
+- **Cross-chromosome / wrong-chrom mates:** Full `parabricks_sample` **`78,698 / 55,364`** vs. Clara **`27,338 / 19,404`** (already down `-39.7%` from `130,410` on `f9c7c46`); `sim-wgbs` wrong-chrom `0.46%` vs `0.23%`; `SRR28293403` cross-chr `90,760 / 41,016` (`2.27%` vs `0.26%`).
+- **Noisy real-WGBS pairing rate:** `SRR28293403` (`4M` reads) **`98.20%` mapped / `95.30%` properly paired** vs. Clara **`99.96% / 99.27%`**; full `parabricks_sample` `99.51% / 98.88%` vs `99.68% / 99.36%`.
+- **Narrow indel CIGAR gap:** `sim-wgbs` **`92.65%`** vs. Clara **`93.47%`** (`-0.82 pts`, down from `-4.49 pts` on `249c2ff`).
+- **Singleton duplicates (`mates_flagged_1`):** Full `parabricks_sample` `167,287` vs. `113,451` (total dups `11.33M` vs `11.25M`, `mate_key_mismatch=0`; `0` on `sim-wgbs`).
+
 ## Mode-aware QC
 
 Alignment QC shares guardrails across modes and adds tool-family checks:
