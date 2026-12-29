@@ -24,7 +24,7 @@
   },
   "openbao": {
     "vm_name": "goliath-openbao-1",
-    "addr": "https://goliath-openbao-1.goliathresearch.internal:8200",
+    "addr": "https://45.77.197.187:8200",
     "cacert": "/etc/goliath/openbao-ca.pem",
     "auth_method": "approle",
     "transit_mount": "transit",
