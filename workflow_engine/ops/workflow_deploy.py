@@ -59,15 +59,22 @@ def deploy_workflow_definition(
     return create_workflow_definition(db, spec)
 
 
-# Versions of the definition that no workflow_instance references. With
-# delete_instances=false only these are removed; referenced versions (and the
-# nodes/edges their instances' node_execution rows point at) stay.
+# Versions of the definition that no workflow_instance, domain_program, or
+# program_publish row references. With delete_instances=false only these are
+# removed; referenced versions (and the nodes/edges their instances'
+# node_execution rows point at) stay.
 _UNREFERENCED_VERSIONS_SQL = """
 SELECT v.id
 FROM wf.workflow_version v
 WHERE v.workflow_def_id = %s
   AND NOT EXISTS (
     SELECT 1 FROM wf.workflow_instance wi WHERE wi.workflow_version_id = v.id
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM cfg.domain_program dp WHERE dp.compiled_workflow_version_id = v.id
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM cfg.program_publish pp WHERE pp.workflow_version_id = v.id
   )
 """
 
@@ -100,8 +107,12 @@ ORDER BY (
     EXISTS (
         SELECT 1
         FROM wf.workflow_version v
-        INNER JOIN wf.workflow_instance wi ON wi.workflow_version_id = v.id
         WHERE v.workflow_def_id = d.id
+          AND (
+            EXISTS (SELECT 1 FROM wf.workflow_instance wi WHERE wi.workflow_version_id = v.id)
+            OR EXISTS (SELECT 1 FROM cfg.domain_program dp WHERE dp.compiled_workflow_version_id = v.id)
+            OR EXISTS (SELECT 1 FROM cfg.program_publish pp WHERE pp.workflow_version_id = v.id)
+          )
     )
 ) DESC, d.id
 LIMIT 1

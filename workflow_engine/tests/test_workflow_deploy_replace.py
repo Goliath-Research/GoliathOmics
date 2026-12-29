@@ -278,3 +278,13 @@ def test_replace_missing_definition_with_connection_is_noop() -> None:
     )
     assert result["workflow_version_id"] == 3
     assert not any("workflow_edge" in s for s in db.log)
+
+
+def test_unreferenced_versions_sql_guards_all_non_cascading_fks() -> None:
+    from ops.workflow_deploy import _DEF_BY_NAME_SQL, _UNREFERENCED_VERSIONS_SQL
+
+    for table in ("wf.workflow_instance", "cfg.domain_program", "cfg.program_publish"):
+        assert table in _UNREFERENCED_VERSIONS_SQL
+        assert table in _DEF_BY_NAME_SQL
+    assert "compiled_workflow_version_id" in _UNREFERENCED_VERSIONS_SQL
+    assert "compiled_workflow_version_id" in _DEF_BY_NAME_SQL
