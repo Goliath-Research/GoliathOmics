@@ -50,7 +50,7 @@ jobs:
   shim-tests:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Test prebuilt Mojo overlay
         run: bash deploy/workers/image/prebuilt/test_shim.sh
 
@@ -108,7 +108,7 @@ jobs:
       IMAGE_REPO: ghcr.io/goliath-research/goliath-worker
       IMAGE_TAG: ${{ inputs.imageTag || '2026.12.27' }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Free disk
         run: |
