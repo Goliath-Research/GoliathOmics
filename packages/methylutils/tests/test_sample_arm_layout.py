@@ -49,7 +49,7 @@ def test_align_arm_for_mode_and_config() -> None:
         )
         == "align.pangenome_wgbs.mojo"
     )
-    assert align_arm_for_mode_and_config(None, {}) == "align.linear.parabricks"
+    assert align_arm_for_mode_and_config(None, {}) == "align.linear.mojo"
 
 
 def test_sample_root_from_arm_leaf(tmp_path: Path) -> None:

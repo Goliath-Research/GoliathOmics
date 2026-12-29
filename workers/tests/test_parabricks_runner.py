@@ -690,8 +690,41 @@ def test_resolve_mojo_engine_defaults_image(tmp_path: Path) -> None:
     )
     assert cfg.engine == "mojo"
     assert cfg.align_device == "auto"
-    assert "methylgrapher" in cfg.image
+    assert cfg.image == "ghcr.io/goliath-research/goliath-worker:latest"
     assert cfg.bwa_threads == 4
+
+
+def test_resolve_parabricks_defaults_to_mojo_and_forwards_library_protocol(tmp_path: Path) -> None:
+    with patch.dict("os.environ", {"METHYL_PARABRICKS_ENGINE": ""}, clear=False):
+        import os
+
+        os.environ.pop("METHYL_PARABRICKS_ENGINE", None)
+        cfg = runner.resolve_parabricks_config(
+            input_json={
+                "actionConfig": {
+                    "sample_prep": {"library_protocol": "wgbs_linear"},
+                }
+            }
+        )
+    assert cfg.engine == "mojo"
+    assert cfg.image == "ghcr.io/goliath-research/goliath-worker:latest"
+    assert cfg.library_protocol == "wgbs_linear"
+
+    sample_dir = tmp_path / "S9"
+    sample_dir.mkdir()
+    ref = tmp_path / "genomes" / "genome.fa"
+    ref.parent.mkdir(parents=True)
+    ref.write_text(">ref\n")
+    fq1 = sample_dir / "S9_1.fastq.gz"
+    fq2 = sample_dir / "S9_2.fastq.gz"
+    fq1.write_bytes(b"1")
+    fq2.write_bytes(b"2")
+    paths = runner._resolve_paths(sample_dir, "S9", ref)
+    with patch.object(runner, "_docker_bin", return_value="/usr/bin/docker"):
+        cmd = runner._build_docker_command(cfg, paths, [fq1, fq2])
+    assert "-library_protocol" in cmd
+    assert cmd[cmd.index("-library_protocol") + 1] == "wgbs_linear"
+    assert "METHYLGRAPHER_LIBRARY_PROTOCOL=wgbs_linear" in cmd
 
 
 def test_collectmultiplemetrics_ignores_mojo_methylgrapher_resolved_config() -> None:
@@ -1116,6 +1149,7 @@ def test_run_fq2bam_meth_timeout_raises(tmp_path: Path, monkeypatch: pytest.Monk
                         sample_id="S9",
                         sample_dir=sample_dir,
                         reference_fasta=ref,
+                        input_json={"resolvedConfig": {"engine": "parabricks"}},
                     )
     log_text = (sample_dir / "S9.fq2bam_meth.log").read_text(encoding="utf-8")
     assert "pbutils.deleteTmpDir" in log_text
@@ -1439,6 +1473,7 @@ def test_run_fq2bam_meth_communicate_error_kills_and_cleans(
                         sample_id="S11",
                         sample_dir=sample_dir,
                         reference_fasta=ref,
+                        input_json={"resolvedConfig": {"engine": "parabricks"}},
                     )
     assert killed["pid"] == 616161
     assert killed["sig"] == signal.SIGKILL

@@ -208,9 +208,9 @@ def align_arm_for_mode_and_config(
         return "align.pangenome.parabricks"
     pb = dict(ac.get("parabricks") or {})
     engine = str(pb.get("engine") or "").strip().lower()
-    if engine == "mojo":
-        return "align.linear.mojo"
-    return "align.linear.parabricks"
+    if engine == "parabricks":
+        return "align.linear.parabricks"
+    return "align.linear.mojo"
 
 
 def align_arm_for_context(context: Mapping[str, Any]) -> str:

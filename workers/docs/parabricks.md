@@ -8,8 +8,8 @@
 
 This path is selected by **explicit** `alignmentMode: linear` (or stock `pangenome` for Giraffe) — never as an automatic fallback when `pangenome_wgbs` native-Mojo fails. Sample prep alignment (`sample.parabricks_fq2bam`) runs **either**:
 
-1. **NVIDIA Clara Parabricks `fq2bam_meth`** (`actionConfig.parabricks.engine=parabricks`) — NGC Docker, CUDA only  
-2. **MojoFq2bamMeth** (`engine=mojo`) — `goliath/methylgrapher:1.70-mojo{,-cuda,-rocm}`, portable `align_device=auto|nvidia|amd` (`cpu` only for unknown GPU vendors)
+1. **GoliathAlign `MojoFq2bamMeth`** (`actionConfig.parabricks.engine=mojo`, **default**) — portable NVIDIA/AMD/CPU inside public `ghcr.io/goliath-research/goliath-worker:latest` (host or Docker).
+2. **NVIDIA Clara Parabricks `fq2bam_meth`** (`actionConfig.parabricks.engine=parabricks`, **optional NVIDIA fallback**) — NGC image or host `pbrun`.
 
 Implementation: [`methyl_worker/parabricks_runner.py`](../methyl_worker/parabricks_runner.py). Dual-Align strategy: [`docs/architecture/mojo-multi-gpu-dual-align.md`](../../docs/architecture/mojo-multi-gpu-dual-align.md). For WGBS pangenome see [`workers/docker/methylgrapher/README.md`](../docker/methylgrapher/README.md).
 
@@ -30,7 +30,7 @@ Implementation: [`methyl_worker/parabricks_runner.py`](../methyl_worker/parabric
 
 ## Configuration (site / profile → resolvedConfig)
 
-Prefer the site pin `actionConfig.parabricks.image` (goliath-test: `nvcr.io/nvidia/clara/clara-parabricks:4.7.0-1` in `scripts/default_methyl_site.json`). `METHYL_PARABRICKS_IMAGE` overrides that pin for a single process. The linear reference pin is `reference_genome.fasta` = `linear/GRCh38/ensembl-116`.
+Prefer the site pin `actionConfig.parabricks.image` (goliath-test: `ghcr.io/goliath-research/goliath-worker:latest` with `engine: "mojo"` in `scripts/default_methyl_site.json`). `GOLIATH_ALIGN_IMAGE` overrides the Mojo image; `METHYL_PARABRICKS_IMAGE` overrides the optional Clara image. The linear reference pin is `reference_genome.fasta` = `linear/GRCh38/ensembl-116`.
 
 Before `pbrun fq2bam_meth`, the runner requires all six bwa-meth C2T siblings of that FASTA: `${FASTA}.bwameth.c2t`, `.c2t.amb`, `.c2t.ann`, `.c2t.bwt`, `.c2t.pac`, `.c2t.sa`. A missing file fails with its path. A plain BWA index of the FASTA is not used.
 

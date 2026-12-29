@@ -107,8 +107,8 @@ After `sample.download_fastq`, the program picks one align node. The same choice
 
 | Path | When | Action | Engine knob |
 |------|------|--------|-------------|
-| Linear Clara Parabricks | `usePangenome` and `useWgbsPangenome` are false, and `actionConfig.parabricks.engine` is `parabricks` (the runner default) | `sample.parabricks_fq2bam` | `METHYL_PARABRICKS_ENGINE`, `METHYL_PARABRICKS_IMAGE` |
-| Linear GoliathAlign | Same program node, `actionConfig.parabricks.engine` is `mojo` | `sample.parabricks_fq2bam` | Procedure `buffy_wgbs_linear_mojo_gene_fc` sets this. `align_device` may be `cpu`. |
+| Linear GoliathAlign | `usePangenome` and `useWgbsPangenome` are false, and `actionConfig.parabricks.engine` is `mojo` (the runner default) | `sample.parabricks_fq2bam` | `METHYL_PARABRICKS_ENGINE`, `GOLIATH_ALIGN_IMAGE`. `align_device` may be `cpu`. |
+| Linear Clara Parabricks | Same program node, `actionConfig.parabricks.engine` is `parabricks` | `sample.parabricks_fq2bam` | Optional NVIDIA-only fallback (`METHYL_PARABRICKS_IMAGE`). |
 | Stock Giraffe | `usePangenome` true, `useWgbsPangenome` false | `sample.parabricks_giraffe` | Site `pangenome_genome` |
 | methylGrapher | `useWgbsPangenome` true | `sample.methylgrapher_wgbs_align` | `actionConfig.methylgrapher_wgbs.align_engine`: `cpu_vg` (runner default when unset), `gpu_giraffe`, or `mojo_giraffe` |
 
@@ -118,8 +118,8 @@ Arm leaves from `align_arm_for_mode_and_config`:
 
 | Arm | Selected by |
 |-----|-------------|
-| `align.linear.parabricks` | Linear, engine other than `mojo` |
-| `align.linear.mojo` | Linear, `parabricks.engine=mojo` |
+| `align.linear.mojo` | Linear, engine unset or `mojo` (default) |
+| `align.linear.parabricks` | Linear, `parabricks.engine=parabricks` (optional Clara fallback) |
 | `align.pangenome.parabricks` | Stock pangenome |
 | `align.pangenome_wgbs.mojo` | WGBS with `align_engine` `gpu_giraffe` or `mojo_giraffe`, or `engine=mojo` |
 | `align.pangenome_wgbs.vg` | WGBS with `align_engine` `cpu_vg`, or with the align engine unset |

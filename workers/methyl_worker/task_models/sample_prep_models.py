@@ -42,8 +42,9 @@ class DownloadFastqTaskInput(BaseModel):
 class ParabricksStepConfig(BaseModel):
     """Operator-tunable linear Align knobs (actionConfig.parabricks).
 
-    ``engine=parabricks`` keeps NVIDIA Clara fq2bam_meth. ``engine=mojo`` uses
-    MojoFq2bamMeth in the mojo-align image (NVIDIA/AMD/CPU via align_device).
+    ``engine=mojo`` (default) uses GoliathAlign ``MojoFq2bamMeth`` in the
+    public ``goliath-worker`` image (NVIDIA/AMD/CPU via ``align_device``).
+    ``engine=parabricks`` keeps optional NVIDIA Clara ``fq2bam_meth``.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -51,8 +52,9 @@ class ParabricksStepConfig(BaseModel):
     engine: Optional[Literal["parabricks", "mojo"]] = Field(
         default=None,
         description=(
-            "Linear Align implementation: 'parabricks' (Clara fq2bam_meth, NVIDIA) or "
-            "'mojo' (MojoFq2bamMeth, portable). Operator-set per site/profile."
+            "Linear Align implementation: 'mojo' (GoliathAlign MojoFq2bamMeth, portable "
+            "default) or 'parabricks' (optional NVIDIA Clara fq2bam_meth fallback). "
+            "Operator-set per site/profile."
         ),
     )
     align_device: Optional[Literal["auto", "cpu", "nvidia", "amd"]] = Field(
@@ -65,8 +67,8 @@ class ParabricksStepConfig(BaseModel):
     image: Optional[str] = Field(
         default=None,
         description=(
-            "Docker image for Align. Clara NGC tag when engine=parabricks; "
-            "goliath/methylgrapher:1.70-mojo-cuda|rocm when engine=mojo."
+            "Docker image for Align. Public ghcr.io/goliath-research/goliath-worker:latest "
+            "when engine=mojo; Clara NGC tag when engine=parabricks."
         ),
     )
     bwa_threads: Optional[int] = Field(
@@ -90,7 +92,7 @@ class ParabricksStepConfig(BaseModel):
         default=None,
         description=(
             "Optional override image when engine=mojo "
-            "(else image or goliath/methylgrapher:1.70-mojo)."
+            "(else image or ghcr.io/goliath-research/goliath-worker:latest)."
         ),
     )
     write_methylation_tags: Optional[bool] = Field(
@@ -99,6 +101,13 @@ class ParabricksStepConfig(BaseModel):
             "When true, MojoFq2bamMeth writes XM:Z/XG:Z methylation tags "
             "(METHYLGRAPHER_WRITE_METH_TAGS). Operator-set per procedure/profile. "
             "Clara fq2bam_meth uses sequence+XG fallback when tags are absent."
+        ),
+    )
+    library_protocol: Optional[str] = Field(
+        default=None,
+        description=(
+            "Optional library protocol hint (e.g. 'wgbs', 'wgbs_linear', 'emseq') "
+            "forwarded to GoliathAlign MojoFq2bamMeth."
         ),
     )
 

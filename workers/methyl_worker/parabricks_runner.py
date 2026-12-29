@@ -42,7 +42,7 @@ except ImportError:  # stale sister: work_share loaded before append_work_text e
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MOJO_IMAGE = "goliath/methylgrapher:1.70-mojo"
+DEFAULT_MOJO_IMAGE = "ghcr.io/goliath-research/goliath-worker:latest"
 # goliath-worker installs Clara here, outside the default PATH.
 _DEFAULT_PBRUN = Path("/usr/local/parabricks/pbrun")
 # pbrun deleteTmpDir waits forever on geesefs. Keep scratch on local disk.
@@ -62,9 +62,10 @@ class ParabricksConfig:
     bwa_threads: int
     extra_docker_args: tuple[str, ...]
     cleanup_tmp: bool
-    engine: str = "parabricks"  # parabricks | mojo
+    engine: str = "mojo"  # mojo | parabricks
     align_device: str = "auto"
     write_methylation_tags: bool = False
+    library_protocol: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -223,8 +224,8 @@ def resolve_parabricks_config(
 
     engine_raw = _pick(payload, step_cfg, "engine", "engine")
     if engine_raw is None:
-        engine_raw = os.environ.get("METHYL_PARABRICKS_ENGINE", "parabricks")
-    engine = str(engine_raw).strip().lower() or "parabricks"
+        engine_raw = os.environ.get("METHYL_PARABRICKS_ENGINE", "mojo")
+    engine = str(engine_raw).strip().lower() or "mojo"
     if engine not in {"parabricks", "mojo"}:
         raise RuntimeError(
             f"actionConfig.parabricks.engine must be 'parabricks' or 'mojo' (got {engine_raw!r})"
@@ -294,6 +295,16 @@ def resolve_parabricks_config(
     write_methylation_tags = _pick_bool(
         payload, step_cfg, "writeMethylationTags", "write_methylation_tags", False
     )
+    library_protocol_raw = _pick(payload, step_cfg, "libraryProtocol", "library_protocol")
+    if library_protocol_raw is None:
+        ac = payload.get("actionConfig")
+        if isinstance(ac, Mapping) and isinstance(ac.get("sample_prep"), Mapping):
+            library_protocol_raw = ac["sample_prep"].get("library_protocol")
+    library_protocol = (
+        str(library_protocol_raw).strip().lower() or None
+        if library_protocol_raw is not None
+        else None
+    )
 
     return ParabricksConfig(
         image=image,
@@ -304,6 +315,7 @@ def resolve_parabricks_config(
         engine=engine,
         align_device=align_device,
         write_methylation_tags=write_methylation_tags,
+        library_protocol=library_protocol,
     )
 
 
@@ -484,15 +496,25 @@ def use_host_methylgrapher() -> bool:
     installs the jammy release tarball via goliath_align_local.sh).
     """
     mode = os.environ.get("METHYL_METHYLGRAPHER_MODE", "auto").strip().lower()
-    bin_name = os.environ.get("METHYL_METHYLGRAPHER_BIN", "").strip() or "methylGrapher"
-    has = shutil.which(bin_name) is not None
+    explicit_bin = (
+        os.environ.get("GOLIATH_ALIGN_BIN", "").strip()
+        or os.environ.get("METHYL_METHYLGRAPHER_BIN", "").strip()
+    )
+    has = (
+        (shutil.which(explicit_bin) is not None or Path(explicit_bin).is_file())
+        if explicit_bin
+        else (shutil.which("goliath-align") is not None or shutil.which("methylGrapher") is not None)
+    )
     if not has:
         home = os.environ.get("GOLIATH_ALIGN_HOME", "").strip()
         candidates = []
         if home:
+            candidates.append(Path(home) / "bin" / "goliath-align")
             candidates.append(Path(home) / "bin" / "methylGrapher")
         candidates.extend(
             [
+                Path("/usr/local/bin/goliath-align"),
+                Path("/opt/goliath-align/bin/goliath-align"),
                 Path("/usr/local/bin/methylGrapher"),
                 Path("/opt/goliath-align/bin/methylGrapher"),
                 Path("/opt/goliath/goliath-align-amd64/bin/methylGrapher"),
@@ -516,13 +538,19 @@ def use_host_methylgrapher() -> bool:
 
 
 def _methylgrapher_bin() -> str:
-    explicit = os.environ.get("METHYL_METHYLGRAPHER_BIN", "").strip()
+    explicit = (
+        os.environ.get("GOLIATH_ALIGN_BIN", "").strip()
+        or os.environ.get("METHYL_METHYLGRAPHER_BIN", "").strip()
+    )
     if explicit:
         return explicit
-    found = shutil.which("methylGrapher")
-    if found:
-        return found
+    for name in ("goliath-align", "methylGrapher"):
+        found = shutil.which(name)
+        if found:
+            return found
     for cand in (
+        Path("/usr/local/bin/goliath-align"),
+        Path("/opt/goliath-align/bin/goliath-align"),
         Path("/usr/local/bin/methylGrapher"),
         Path("/opt/goliath-align/bin/methylGrapher"),
         Path("/work/goliath/opt/goliath-align/bin/methylGrapher"),
@@ -530,7 +558,7 @@ def _methylgrapher_bin() -> str:
     ):
         if cand.is_file():
             return str(cand)
-    return "methylGrapher"
+    return "goliath-align"
 
 
 
@@ -614,7 +642,7 @@ def _build_host_mojo_fq2bam_meth_command(
             f"found {len(fastqs)} files. Use Clara fq2bam_meth for multi-lane samples."
         )
     mg = _methylgrapher_bin()
-    return [
+    cmd = [
         mg,
         "MojoFq2bamMeth",
         "-fq1",
@@ -636,6 +664,9 @@ def _build_host_mojo_fq2bam_meth_command(
         "-work_dir",
         str(paths.tmp_dir.resolve()),
     ]
+    if cfg.library_protocol:
+        cmd.extend(["-library_protocol", cfg.library_protocol])
+    return cmd
 
 
 def _docker_container_name(paths: ParabricksPaths) -> str:
@@ -686,6 +717,16 @@ def _build_docker_command(
                 "MojoFq2bamMeth accepts one FASTQ pair; "
                 f"found {len(in_fq_args)} files. Use Clara fq2bam_meth for multi-lane samples."
             )
+        proto_args: List[str] = (
+            ["-library_protocol", cfg.library_protocol]
+            if cfg.library_protocol
+            else []
+        )
+        proto_env: List[str] = (
+            ["-e", f"METHYLGRAPHER_LIBRARY_PROTOCOL={cfg.library_protocol}"]
+            if cfg.library_protocol
+            else []
+        )
         cmd: List[str] = [
             _docker_bin(),
             "run",
@@ -701,6 +742,7 @@ def _build_docker_command(
             f"METHYLGRAPHER_GIRAFFE_DEVICE={cfg.align_device}",
             "-e",
             f"METHYLGRAPHER_WRITE_METH_TAGS={'1' if cfg.write_methylation_tags else '0'}",
+            *proto_env,
             "-v",
             f"{paths.sample_dir.resolve()}:/workdir",
             "-v",
@@ -735,6 +777,7 @@ def _build_docker_command(
                 cfg.align_device,
                 "-work_dir",
                 _CONTAINER_PB_TMP,
+                *proto_args,
             ),
         ]
         return cmd

@@ -24,8 +24,8 @@
       "image": "goliath/methylgrapher:1.70-mojo"
     },
     "parabricks": {
-      "engine": "parabricks",
-      "image": "nvcr.io/nvidia/clara/clara-parabricks:4.7.0-1",
+      "engine": "mojo",
+      "image": "ghcr.io/goliath-research/goliath-worker:latest",
       "align_device": "auto",
       "bwa_threads": 16
     },

@@ -96,7 +96,7 @@ FROM ${UBUNTU_IMAGE} AS align-builder
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG GOLIATH_ALIGN_REPO=https://github.com/Goliath-Research/GoliathAlign.git
-ARG GOLIATH_ALIGN_REF=5e56bb07c65ac2b62555ef0c9683ca7f23ca98cd
+ARG GOLIATH_ALIGN_REF=dd9e7aa9dd1495bf4f15f5e2debe19adad8ac141
 ARG TARGETARCH
 ARG PIXI_VERSION=0.87.0
 ARG PIXI_SHA256_AMD64=8b101f60fcd7a3792e5788f92477f9e5d77ab7aa57f30ab25e244fbf7bac6aa7
@@ -283,6 +283,7 @@ RUN apt-get update \
       libzstd1 \
       libcurl3t64-gnutls \
       zlib1g \
+      libdeflate0 \
       libbz2-1.0 \
       liblzma5 \
  && ln -sf /usr/bin/python3.14 /usr/local/bin/python3 \

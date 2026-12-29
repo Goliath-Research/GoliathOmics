@@ -26,7 +26,7 @@
     },
     "parabricks": {
       "alignment_mode": "linear",
-      "engine": "parabricks"
+      "engine": "mojo"
     },
     "methyl_extract": {
       "read_level": {
