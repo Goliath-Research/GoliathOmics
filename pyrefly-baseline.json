@@ -6471,16 +6471,6 @@
       "name": "no-any-return-implicit"
     },
     {
-      "column": 11,
-      "path": "workers/docker/methylgrapher/scripts/giraffe_gpu_minimizer.py",
-      "name": "missing-attribute"
-    },
-    {
-      "column": 17,
-      "path": "workers/docker/methylgrapher/scripts/giraffe_gpu_minimizer.py",
-      "name": "unsupported-operation"
-    },
-    {
       "column": 12,
       "path": "workers/methyl_worker/action_skip.py",
       "name": "no-any-return-implicit"

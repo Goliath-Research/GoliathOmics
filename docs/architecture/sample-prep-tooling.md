@@ -10,6 +10,6 @@ GoliathOmics creates the sample directories and chooses the tool. GoliathAlign a
 
 `sampleDir` is `{sampleRoot}/align.{mode}.{engine}/` on the shared mount. The BAM stays on the align worker until `sample.delete_bam`. The pin and the four align paths are in [Start a SamplePrep instance](../operators/start-sample-prep.md).
 
-Operator matrix: [alignment engines](../usage/alignment-engines.md). Required tool features: [omics-tool-requirements.md](../contracts/omics-tool-requirements.md). Image bake: [workers/docker/methylgrapher/README.md](../../workers/docker/methylgrapher/README.md).
+Operator matrix: [alignment engines](../usage/alignment-engines.md). Required tool features: [omics-tool-requirements.md](../contracts/omics-tool-requirements.md). Worker image: [deploy/workers/image/README.md](../../deploy/workers/image/README.md).
 
 `GOLIATH_ALIGN_ROOT` points at the GoliathAlign checkout. `MOJO_ALIGN_ROOT` and the directory name `mojo-align` remain one-cycle aliases.

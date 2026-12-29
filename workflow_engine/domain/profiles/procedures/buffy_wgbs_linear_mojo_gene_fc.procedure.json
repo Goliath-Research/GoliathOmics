@@ -28,7 +28,7 @@
       "alignment_mode": "linear",
       "engine": "mojo",
       "align_device": "auto",
-      "image": "goliath/methylgrapher:1.70-mojo"
+      "image": "ghcr.io/goliath-research/goliath-worker:latest"
     },
     "methyl_extract": {
       "read_level": {

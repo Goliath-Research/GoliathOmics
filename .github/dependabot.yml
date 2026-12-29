@@ -48,18 +48,6 @@ updates:
       - "dependencies"
       - "security"
 
-  - package-ecosystem: "docker"
-    directory: "/workers/docker/methylgrapher"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "06:00"
-      timezone: "UTC"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "security"
-
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

@@ -8,7 +8,7 @@ Inherited platform pieces use the `goliath` prefix. These tools stay separate re
 
 Toolchain pin: Mojo 1.2 / Modular MAX 26.7. Not Mojo 1.0.0b2.
 
-Image: `goliath/methylgrapher` (tags stay `*-mojo-*`). In-image tree: `/opt/goliath-align`, with `/opt/mojo-align` as a symlink for one cycle.
+Image: `ghcr.io/goliath-research/goliath-worker:latest` (standalone `goliath/methylgrapher` image retired). In-image tree: `/opt/goliath-align`. Primary CLI: `goliath-align` (`methylGrapher` preserved as a compatibility shim).
 
 Checkout: `GOLIATH_ALIGN_ROOT`, or the sibling `../GoliathAlign`. `MOJO_ALIGN_ROOT` and `../mojo-align` remain one-cycle aliases.
 

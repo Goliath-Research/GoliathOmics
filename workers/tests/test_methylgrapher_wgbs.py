@@ -197,6 +197,14 @@ def test_orphan_gpu_matcher_covers_mojo_giraffe() -> None:
     from methyl_worker.methylgrapher_wgbs_runner import _is_orphan_gpu_container
 
     assert _is_orphan_gpu_container(
+        "ghcr.io/goliath-research/goliath-worker:latest",
+        '"goliath-align" "MojoGiraffe" -gbz /x',
+    )
+    assert _is_orphan_gpu_container(
+        "ghcr.io/goliath-research/goliath-worker:latest",
+        '"goliath-align" "Align" -t 64',
+    )
+    assert _is_orphan_gpu_container(
         "goliath/methylgrapher:1.70-mojo",
         '"methylGrapher" "MojoGiraffe" -gbz /x',
     )
@@ -401,7 +409,7 @@ def test_build_align_and_qc_bam_commands(tmp_path: Path) -> None:
         fq2=tmp_path / "a_R2.fastq.gz",
         index_prefix=str(tmp_path / "hprc-d9-bs"),
     )
-    assert cmd[0].endswith("methylGrapher") or cmd[0] == "methylGrapher"
+    assert cmd[0].endswith("goliath-align") or cmd[0] == "goliath-align"
     assert "Align" in cmd
     assert "-directional" in cmd
     assert "-align_engine" in cmd
@@ -733,7 +741,7 @@ def test_mojo_engine_skips_thread_cap_and_defaults_image(tmp_path: Path) -> None
         bundle=bundle, work_dir=tmp_path / "work", index_prefix=str(tmp_path / "hprc-d9-bs")
     )
     assert cmd[cmd.index("-t") + 1] == "64"
-    assert _resolve_image(bundle) == "goliath/methylgrapher:1.70-mojo"
+    assert _resolve_image(bundle) == "ghcr.io/goliath-research/goliath-worker:latest"
 
 
 def test_step_config_accepts_engine_mojo() -> None:

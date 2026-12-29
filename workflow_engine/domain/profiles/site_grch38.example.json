@@ -21,7 +21,7 @@
       "qc_bam_engine": "mojo",
       "qc_bam_fallback": "error",
       "dual_graph_parallel": false,
-      "image": "goliath/methylgrapher:1.70-mojo"
+      "image": "ghcr.io/goliath-research/goliath-worker:latest"
     },
     "parabricks": {
       "engine": "mojo",

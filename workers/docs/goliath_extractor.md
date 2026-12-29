@@ -1,6 +1,6 @@
 # GoliathExtractor on sample-prep workers
 
-Sample prep extraction (`sample.methyl_extract`) runs the **native GoliathExtractor binary** on the **linear / stock pangenome** path. GoliathExtractor is the focused MethylDackel fork in the sibling repository (formerly MethylExtractor). For `pangenome_wgbs`, SamplePrep uses `sample.methylgrapher_wgbs_extract` (GoliathAlign MethylCall/MergeCpG) instead — see [`workers/docker/methylgrapher/README.md`](../docker/methylgrapher/README.md). Implementation: [`methyl_worker/extract_runner.py`](../methyl_worker/extract_runner.py).
+Sample prep extraction (`sample.methyl_extract`) runs the **native GoliathExtractor binary** on the **linear / stock pangenome** path. GoliathExtractor is the focused MethylDackel fork in the sibling repository (formerly MethylExtractor). For `pangenome_wgbs`, SamplePrep uses `sample.methylgrapher_wgbs_extract` (GoliathAlign MethylCall/MergeCpG) instead — bundled in the canonical worker image ([`deploy/workers/image/README.md`](../../deploy/workers/image/README.md)). Implementation: [`methyl_worker/extract_runner.py`](../methyl_worker/extract_runner.py).
 
 ## Provisioning
 

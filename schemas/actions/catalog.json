@@ -46353,7 +46353,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "e5ddab0bae743cd392884f7c7cc57a8db545b47b7445705969cf60380c2883f6",
+          "content_hash": "a34e7c5564d95e06f31d0bd19366e35f481d81910fd656c3a95fd825a88bfaec",
           "schema_id": "goliath.actions/omics/sample.methylgrapher_wgbs_align/input/1",
           "schema_json": {
             "$defs": {
@@ -46638,7 +46638,7 @@
                       }
                     ],
                     "default": null,
-                    "description": "methylGrapher implementation: 'python' (stock 0.2.0 image) or 'mojo' (mojo-align image, tag :1.70-mojo). Operator-set per site/profile. Default when unset: python.",
+                    "description": "methylGrapher/GoliathAlign implementation: 'python' (legacy fallback) or 'mojo' (canonical ghcr.io/goliath-research/goliath-worker:latest). Operator-set per site/profile. Default when unset: python.",
                     "title": "Engine"
                   },
                   "g2a": {
@@ -47904,7 +47904,7 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "7a018c7f120e3c45170810b98e2b25bd61e4ad09eb17385b2055fb2379bf80ba",
+          "content_hash": "25506e6b63312e4f64f820c602d98289963cbc6583da933cdd46b63ecf9320e6",
           "schema_id": "goliath.actions/omics/sample.methylgrapher_wgbs_extract/input/1",
           "schema_json": {
             "$defs": {
@@ -48189,7 +48189,7 @@
                       }
                     ],
                     "default": null,
-                    "description": "methylGrapher implementation: 'python' (stock 0.2.0 image) or 'mojo' (mojo-align image, tag :1.70-mojo). Operator-set per site/profile. Default when unset: python.",
+                    "description": "methylGrapher/GoliathAlign implementation: 'python' (legacy fallback) or 'mojo' (canonical ghcr.io/goliath-research/goliath-worker:latest). Operator-set per site/profile. Default when unset: python.",
                     "title": "Engine"
                   },
                   "g2a": {
@@ -51277,13 +51277,13 @@
       "schema_version": "1",
       "schemas": {
         "input": {
-          "content_hash": "a9a0ba30a8a0fac385c6c551a08217c0f6c9adc625b2158592209aa8a87d8af7",
+          "content_hash": "1dff0a06452440092a5c07fb6296720f3f35d2c72b394fc895ad209655afdf20",
           "schema_id": "goliath.actions/omics/sample.parabricks_fq2bam/input/1",
           "schema_json": {
             "$defs": {
               "ParabricksStepConfig": {
                 "additionalProperties": false,
-                "description": "Operator-tunable linear Align knobs (actionConfig.parabricks).\n\n``engine=parabricks`` keeps NVIDIA Clara fq2bam_meth. ``engine=mojo`` uses\nMojoFq2bamMeth in the mojo-align image (NVIDIA/AMD/CPU via align_device).",
+                "description": "Operator-tunable linear Align knobs (actionConfig.parabricks).\n\n``engine=mojo`` (default) uses GoliathAlign ``MojoFq2bamMeth`` in the\npublic ``goliath-worker`` image (NVIDIA/AMD/CPU via ``align_device``).\n``engine=parabricks`` keeps optional NVIDIA Clara ``fq2bam_meth``.",
                 "properties": {
                   "align_device": {
                     "anyOf": [
@@ -51345,7 +51345,7 @@
                       }
                     ],
                     "default": null,
-                    "description": "Linear Align implementation: 'parabricks' (Clara fq2bam_meth, NVIDIA) or 'mojo' (MojoFq2bamMeth, portable). Operator-set per site/profile.",
+                    "description": "Linear Align implementation: 'mojo' (GoliathAlign MojoFq2bamMeth, portable default) or 'parabricks' (optional NVIDIA Clara fq2bam_meth fallback). Operator-set per site/profile.",
                     "title": "Engine"
                   },
                   "gpu_flags": {
@@ -51371,8 +51371,21 @@
                       }
                     ],
                     "default": null,
-                    "description": "Docker image for Align. Clara NGC tag when engine=parabricks; goliath/methylgrapher:1.70-mojo-cuda|rocm when engine=mojo.",
+                    "description": "Docker image for Align. Public ghcr.io/goliath-research/goliath-worker:latest when engine=mojo; Clara NGC tag when engine=parabricks.",
                     "title": "Image"
+                  },
+                  "library_protocol": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Optional library protocol hint (e.g. 'wgbs', 'wgbs_linear', 'emseq') forwarded to GoliathAlign MojoFq2bamMeth.",
+                    "title": "Library Protocol"
                   },
                   "mojo_image": {
                     "anyOf": [
@@ -51384,7 +51397,7 @@
                       }
                     ],
                     "default": null,
-                    "description": "Optional override image when engine=mojo (else image or goliath/methylgrapher:1.70-mojo).",
+                    "description": "Optional override image when engine=mojo (else image or ghcr.io/goliath-research/goliath-worker:latest).",
                     "title": "Mojo Image"
                   },
                   "reference_fasta": {

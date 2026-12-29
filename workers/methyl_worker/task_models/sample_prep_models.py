@@ -243,8 +243,8 @@ class MethylGrapherWgbsStepConfig(BaseModel):
     engine: Optional[str] = Field(
         default=None,
         description=(
-            "methylGrapher implementation: 'python' (stock 0.2.0 image) or 'mojo' "
-            "(mojo-align image, tag :1.70-mojo). "
+            "methylGrapher/GoliathAlign implementation: 'python' (legacy fallback) or 'mojo' "
+            "(canonical ghcr.io/goliath-research/goliath-worker:latest). "
             "Operator-set per site/profile. Default when unset: python."
         ),
     )

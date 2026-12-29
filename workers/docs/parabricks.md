@@ -11,7 +11,7 @@ This path is selected by **explicit** `alignmentMode: linear` (or stock `pangeno
 1. **GoliathAlign `MojoFq2bamMeth`** (`actionConfig.parabricks.engine=mojo`, **default**) — portable NVIDIA/AMD/CPU inside public `ghcr.io/goliath-research/goliath-worker:latest` (host or Docker).
 2. **NVIDIA Clara Parabricks `fq2bam_meth`** (`actionConfig.parabricks.engine=parabricks`, **optional NVIDIA fallback**) — NGC image or host `pbrun`.
 
-Implementation: [`methyl_worker/parabricks_runner.py`](../methyl_worker/parabricks_runner.py). Dual-Align strategy: [`docs/architecture/mojo-multi-gpu-dual-align.md`](../../docs/architecture/mojo-multi-gpu-dual-align.md). For WGBS pangenome see [`workers/docker/methylgrapher/README.md`](../docker/methylgrapher/README.md).
+Implementation: [`methyl_worker/parabricks_runner.py`](../methyl_worker/parabricks_runner.py). Dual-Align strategy: [`docs/architecture/mojo-multi-gpu-dual-align.md`](../../docs/architecture/mojo-multi-gpu-dual-align.md). Canonical multi-arch worker image: [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md).
 
 ## Prerequisites
 
@@ -25,7 +25,7 @@ Implementation: [`methyl_worker/parabricks_runner.py`](../methyl_worker/parabric
 ### Mojo (`engine=mojo`)
 
 - CUDA **or** ROCm host (or CPU-only with `align_device=cpu`)
-- mojo-align image (`goliath/methylgrapher:1.70-mojo-*`) with `bwa` + `samtools` (see Dockerfile.mojo)
+- Canonical worker image (`ghcr.io/goliath-research/goliath-worker:latest`) with prebuilt `goliath-align` + `samtools` (see [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md))
 - ROCm: see [`docs/deployment/worker-rocm.md`](../../docs/deployment/worker-rocm.md)
 
 ## Configuration (site / profile → resolvedConfig)
@@ -38,7 +38,7 @@ Before `pbrun fq2bam_meth`, the runner requires all six bwa-meth C2T siblings of
 "parabricks": {
   "engine": "mojo",
   "align_device": "auto",
-  "image": "goliath/methylgrapher:1.70-mojo-rocm",
+  "image": "ghcr.io/goliath-research/goliath-worker:latest",
   "bwa_threads": 32,
   "write_methylation_tags": true
 }

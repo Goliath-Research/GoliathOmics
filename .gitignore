@@ -148,13 +148,6 @@ migrate_work_layout.manifest.json
 # Ephemeral review/diagnostic output (pytest logs, schema-drift, guard results) — local only
 .review-scratch/
 
-# Local vg source checkout + build tree (scripts/build_methylgrapher_image.sh, ~5 GB)
-.cache/vg-src/
-workers/docker/methylgrapher/engine/
-workers/docker/methylgrapher/src/
-workers/docker/methylgrapher/mojo-env/
-workers/docker/methylgrapher/*.sif
-workers/docker/methylgrapher/*.sif.partial
 .neon
 _goliathapp/
 _goliathapp_portal/

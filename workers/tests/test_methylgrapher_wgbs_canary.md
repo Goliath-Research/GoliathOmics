@@ -17,8 +17,8 @@ scripts/sync_genomes_to_s3.sh --only pangenome/canary
 # Merge emitted checksums into site testing.sample_prep_canary
 # (fastq_storage.basePath=/work/genomes/pangenome). See registry.example.json
 
-# 1) 64K image smoke
-bash workers/docker/methylgrapher/smoke_64k.sh "$METHYL_METHYLGRAPHER_IMAGE"
+# 1) Canonical worker image smoke
+docker run --rm --entrypoint /start.sh ghcr.io/goliath-research/goliath-worker:latest --version-check
 
 # 2) Routine tier (subset) — all three SamplePrep modes
 unset WORKER_STUB_EXTERNAL

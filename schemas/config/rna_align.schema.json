@@ -27,7 +27,7 @@
     },
     "image": {
       "type": "string",
-      "description": "Docker image for Align. Clara NGC tag when engine=parabricks; goliath/methylgrapher:1.70-mojo-cuda|rocm when engine=mojo.",
+      "description": "Docker image for Align. Clara NGC tag when engine=parabricks; ghcr.io/goliath-research/goliath-worker:latest when engine=mojo.",
       "title": "Image"
     },
     "bwa_threads": {
@@ -52,7 +52,7 @@
     },
     "mojo_image": {
       "type": "string",
-      "description": "Optional override image when engine=mojo (else image or goliath/methylgrapher:1.70-mojo).",
+      "description": "Optional override image when engine=mojo (else image or ghcr.io/goliath-research/goliath-worker:latest).",
       "title": "Mojo Image"
     },
     "write_methylation_tags": {

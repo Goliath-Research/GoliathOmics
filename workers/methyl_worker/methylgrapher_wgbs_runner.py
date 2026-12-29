@@ -292,7 +292,15 @@ def resolve_wgbs_bundle_from_resolved(
 # for HPRC-scale graphs that doubles RAM. Cap MethylCall threads for engine=python.
 # engine=mojo forces gfa_worker_num=1, so this cap is not applied.
 _METHYLCALL_THREAD_CAP = 16
-_DEFAULT_MOJO_IMAGE = "goliath/methylgrapher:1.70-mojo"
+_DEFAULT_MOJO_IMAGE = "ghcr.io/goliath-research/goliath-worker:latest"
+
+
+def _goliath_align_bin() -> str:
+    return (
+        os.environ.get("GOLIATH_ALIGN_BIN", "").strip()
+        or os.environ.get(METHYLGRAPHER_BIN_ENV, "").strip()
+        or "goliath-align"
+    )
 
 
 def resolve_index_prefix(bundle: MethylGrapherWgbsBundle) -> str:
@@ -571,8 +579,9 @@ _GPU_ORPHAN_CMD_MARKERS = (
 
 
 def _is_orphan_gpu_container(image: str, cmd: str) -> bool:
-    """True when a running container is a leftover methylGrapher GPU job."""
-    if "methylgrapher" not in (image or "").lower():
+    """True when a running container is a leftover GoliathAlign/methylGrapher GPU job."""
+    low = (image or "").lower()
+    if not any(tok in low for tok in ("goliath-worker", "goliath-align", "methylgrapher")):
         return False
     return any(marker in (cmd or "") for marker in _GPU_ORPHAN_CMD_MARKERS)
 
@@ -1013,7 +1022,7 @@ def build_align_command(
     """Construct methylGrapher Align argv (host or container-inner)."""
     threads = bundle.threads or max(1, (os.cpu_count() or 4) // 2)
     cmd = [
-        os.environ.get(METHYLGRAPHER_BIN_ENV, "").strip() or "methylGrapher",
+        _goliath_align_bin(),
         "Align",
         "-t",
         str(threads),
@@ -1050,7 +1059,7 @@ def build_methylcall_command(
         )
         threads = _METHYLCALL_THREAD_CAP
     cmd = [
-        os.environ.get(METHYLGRAPHER_BIN_ENV, "").strip() or "methylGrapher",
+        _goliath_align_bin(),
         "MethylCall",
         "-t",
         str(threads),
@@ -1158,7 +1167,7 @@ def build_qc_bam_mojo_sam_command(
     segment_offsets: Path,
 ) -> List[str]:
     """MojoGiraffe QC remap → linear SAM (native emit; no host packer)."""
-    mg = os.environ.get(METHYLGRAPHER_BIN_ENV, "").strip() or "methylGrapher"
+    mg = _goliath_align_bin()
     device = (bundle.giraffe_device or "nvidia").strip() or "nvidia"
     return [
         mg,
@@ -2980,7 +2989,7 @@ def _maybe_run_conversion_rate(
         _append_log(log_path, "ConversionRate skip: no lambda phage segment in report")
         return False
     conv_cmd = [
-        os.environ.get(METHYLGRAPHER_BIN_ENV, "").strip() or "methylGrapher",
+        _goliath_align_bin(),
         "ConversionRate",
         "-work_dir",
         str(work_dir),
@@ -3470,7 +3479,7 @@ def _extract_wgbs(
         share_work_tree(work_dir)
 
         merge_cmd = [
-            os.environ.get(METHYLGRAPHER_BIN_ENV, "").strip() or "methylGrapher",
+            _goliath_align_bin(),
             "MergeCpG",
             "-work_dir",
             str(work_dir),

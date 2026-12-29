@@ -68,7 +68,7 @@
     },
     "engine": {
       "type": "string",
-      "description": "methylGrapher implementation: 'python' (stock 0.2.0 image) or 'mojo' (mojo-align image, tag :1.70-mojo). Operator-set per site/profile. Default when unset: python.",
+      "description": "methylGrapher/GoliathAlign implementation: 'python' (legacy fallback) or 'mojo' (canonical ghcr.io/goliath-research/goliath-worker:latest). Operator-set per site/profile. Default when unset: python.",
       "title": "Engine"
     },
     "align_engine": {

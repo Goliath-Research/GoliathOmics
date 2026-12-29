@@ -21,7 +21,7 @@ Container images are separate. GoliathAlign Mojo and the full GoliathOmics worke
 Workers consume **`resolvedConfig`** only (Universal Action Input Contract). Tunables live under:
 
 - `actionConfig.parabricks` — linear / stock pangenome image, `engine` (`parabricks` or `mojo`), threads, references
-- `actionConfig.methylgrapher_wgbs` — image (`:1.70-mojo-cuda` / `:1.70-mojo-rocm`), `engine`, `align_engine` (`cpu_vg`, `gpu_giraffe`, `mojo_giraffe`), `giraffe_device`, threads, graph assets
+- `actionConfig.methylgrapher_wgbs` — image (canonical `ghcr.io/goliath-research/goliath-worker:latest`), `engine`, `align_engine` (`cpu_vg`, `gpu_giraffe`, `mojo_giraffe`), `giraffe_device`, threads, graph assets
 
 Site materialization (`METHYL_SITE_CONFIG` / `methyl-cfg`) supplies genome and image pins; profiles/procedures select `alignmentMode`. The goliath-test site seed (`scripts/default_methyl_site.json`, installed as `/work/site/methyl_site.json`) pins `reference_genome.fasta` to `linear/GRCh38/ensembl-116`, `actionConfig.parabricks.engine` to `mojo`, and `actionConfig.parabricks.image` to `ghcr.io/goliath-research/goliath-worker:latest`. Both GoliathAlign FM-index and optional Clara `fq2bam_meth` read the bwa-meth C2T index next to that FASTA (`${FASTA}.bwameth.c2t` plus `.amb`, `.ann`, `.bwt`, `.pac`, `.sa`).
 
@@ -54,7 +54,7 @@ See [Sample prep and QC](03-sample-prep-and-qc.md) and [methylalignmentqc USAGE]
 | `fq2bam-meth/docs/BENCHMARK_FQ2BAM_METH.md` | Clara vs Mojo linear bakeoff gates |
 | `giraffe/docs/ROCM_GIRAFFE_GATES.md` | AMD ROCm image and host gates |
 
-Clone path on developer hosts is typically alongside this repo (`../GoliathAlign`). Set `GOLIATH_ALIGN_ROOT` to that checkout (`MOJO_ALIGN_ROOT` and `../mojo-align` still work for one cycle). Docker images are built via `scripts/build_goliath_align_image.sh` and documented under [`workers/docker/methylgrapher/README.md`](../../workers/docker/methylgrapher/README.md). The in-container install prefix is `/opt/goliath-align` (symlink `/opt/mojo-align`). Env knobs use the `GOLIATH_ALIGN_*` family (one-release dual-read of deprecated `MOJO_ALIGN_*`, which itself still reads `METHYLGRAPHER_MOJO_*`).
+Clone path on developer hosts is typically alongside this repo (`../GoliathAlign`). Set `GOLIATH_ALIGN_ROOT` to that checkout (`MOJO_ALIGN_ROOT` and `../mojo-align` still work for one cycle). The canonical multi-arch worker image bundling prebuilt `GoliathAlign` Mojo binaries (`goliath-align`, with `methylGrapher` compatibility shim), `GoliathExtractor`, and the `GoliathOmics` worker venv is built from [`deploy/workers/image/Dockerfile`](../../deploy/workers/image/Dockerfile) and documented under [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md). The in-container install prefix is `/opt/goliath-align`. Env knobs use the `GOLIATH_ALIGN_*` family (one-release dual-read of deprecated `MOJO_ALIGN_*`, which itself still reads `METHYLGRAPHER_MOJO_*`).
 
 ## Related
 
