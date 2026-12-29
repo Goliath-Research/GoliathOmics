@@ -615,6 +615,10 @@ grep -q "install_gateway_systemd.sh --root '/opt/goliath-gateway'" "$ssh_log" \
   || fail "goliath-test gateway deploy should still install the gateway service"
 grep -q 'gateway db_login=openbao_issued' "$out" \
   || fail "goliath-test gateway should use openbao_issued DB login"
+grep -q 'GOLIATH_OPENBAO_ROLE_ID=' "$ssh_log" \
+  || fail "goliath-test gateway deploy should hydrate GOLIATH_OPENBAO_ROLE_ID from role_id_file"
+grep -q '/etc/goliath/openbao_gateway_role_id' "$ssh_log" \
+  || fail "goliath-test gateway deploy should read /etc/goliath/openbao_gateway_role_id"
 if grep -qE 'neon-secret-value|gateway-role-secret|portal-role-secret' "$out" "$err" "$ssh_log"; then
   fail "goliath-test gateway deploy printed a database password"
 fi

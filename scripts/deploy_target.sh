@@ -1059,9 +1059,10 @@ run_gateway() {
       POSTGRES_DB "$db_name"
       POSTGRES_SSLMODE "$db_ssl"
     )
+    local bao_auth="" bao_role_id_file=""
     if [[ "$gw_login_mode" == "openbao_issued" ]]; then
-      local bao_addr bao_cacert bao_auth bao_transit_mount bao_transit_key bao_kv_mount bao_gw_role
-      local bao_role_id_file bao_secret_id_file bao_token_file bao_client_cert bao_client_key
+      local bao_addr bao_cacert bao_transit_mount bao_transit_key bao_kv_mount bao_gw_role
+      local bao_secret_id_file bao_token_file bao_client_cert bao_client_key
       bao_addr="$(jq_get '.openbao.addr')"
       bao_cacert="$(jq_get '.openbao.cacert // empty')"
       bao_auth="$(jq_get '.openbao.auth_method // "approle"')"
@@ -1076,6 +1077,7 @@ run_gateway() {
       bao_client_key="$(jq_get '.openbao.client_key // empty')"
       gw_pairs+=(
         GOLIATH_KEY_PROVIDER openbao
+        GOLIATH_SECRET_PROVIDER openbao
         GOLIATH_OPENBAO_ADDR "$bao_addr"
         GOLIATH_OPENBAO_AUTH "$bao_auth"
         GOLIATH_OPENBAO_TRANSIT_MOUNT "$bao_transit_mount"
@@ -1142,6 +1144,15 @@ run_gateway() {
     local gw_env_cmd="trap 'rm -f /tmp/goliath-gateway.env' EXIT; sudo mkdir -p '$root/env' && sudo install -m 600 -o root /tmp/goliath-gateway.env '$root/env/gateway.env'"
     if [[ -n "$remote_env" && "$remote_env" != "null" && "$remote_env" != "$root/env/gateway.env" ]]; then
       gw_env_cmd+=" && sudo install -m 600 -o root /tmp/goliath-gateway.env '$remote_env'"
+    fi
+    if [[ "$gw_login_mode" == "openbao_issued" && "$bao_auth" == "approle" && -n "$bao_role_id_file" ]]; then
+      assert_remote_literal "openbao gateway_role_id_file" "$bao_role_id_file"
+      # Compatibility with packaged goliath-gateway wheels that read GOLIATH_OPENBAO_ROLE_ID
+      # inline (role_id is non-secret; secret_id stays strictly in its 0600 file).
+      gw_env_cmd+=" && sudo bash -c 'if [ -s \"$bao_role_id_file\" ]; then rid=\$(tr -d \"\\r\\n\" < \"$bao_role_id_file\"); printf \"GOLIATH_OPENBAO_ROLE_ID=\\\"%s\\\"\\n\" \"\$rid\" >> \"$root/env/gateway.env\"; fi'"
+      if [[ -n "$remote_env" && "$remote_env" != "null" && "$remote_env" != "$root/env/gateway.env" ]]; then
+        gw_env_cmd+=" && sudo bash -c 'if [ -s \"$bao_role_id_file\" ]; then rid=\$(tr -d \"\\r\\n\" < \"$bao_role_id_file\"); printf \"GOLIATH_OPENBAO_ROLE_ID=\\\"%s\\\"\\n\" \"\$rid\" >> \"$remote_env\"; fi'"
+      fi
     fi
     # install_gateway_systemd.sh creates venv-<arch> and installs the wheel
     # before systemctl enable/restart. The reclaim timer uses that venv too.
