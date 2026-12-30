@@ -6,11 +6,11 @@ Worker containers are published separately from those tarball releases. GoliathO
 
 | Image | Role | Accelerator |
 | --- | --- | --- |
-| `ghcr.io/goliath-research/goliath-worker:2026.12.27` | Canonical platform-agnostic Mojo worker with full `GoliathOmics` Python venv. GoliathAlign Mojo binaries are already built for portable host CPUs (`x86-64-v3` on amd64, `generic` on arm64) and AOT GPU targets `sm_80`, `sm_89`, `sm_90`, `gfx942`, and `gfx1150`; the host does not install pixi or the Mojo compiler. Public GHCR; anonymous `docker pull` is allowed; only authorized personnel can push. | CPU, NVIDIA CUDA (`sm_80` / `sm_89` / `sm_90`), AMD ROCm (`gfx942` / `gfx1150`) |
+| `ghcr.io/goliath-research/goliath-worker:latest` (plus release tags such as `2026.12.29` / `sha-<short>`) | Canonical platform-agnostic Mojo worker with full `GoliathOmics` Python venv. GoliathAlign Mojo binaries are already built for portable host CPUs (`x86-64-v3` on amd64, `generic` on arm64) and AOT GPU targets `sm_80`, `sm_89`, `sm_90`, `gfx942`, and `gfx1150`; the host does not install pixi or the Mojo compiler. Public GHCR; anonymous `docker pull` is allowed; only authorized personnel can push. | CPU, NVIDIA CUDA (`sm_80` / `sm_89` / `sm_90`), AMD ROCm (`gfx942` / `gfx1150`) |
 
 `.github/workflows/goliath-worker-image.yml` builds the Mojo image on pull requests and publishes it after merge to `main`. That package is public. Anonymous `docker pull` is allowed. Only authorized personnel can push. Public visibility is set in GitHub Packages settings. Clara Parabricks stays on NVIDIA's `nvcr.io/nvidia/clara/clara-parabricks:4.7.0-1` image, or on a local `deploy/workers/image/Dockerfile.clara` build that is not published to GHCR. Pull and run commands are in [`deploy/workers/image/README.md`](../../deploy/workers/image/README.md).
 
-Release **2026.11.5** is this process: tag, assemble, deploy. The component versions (MethylPipeline tag, GoliathExtractor release, GoliathAlign jammy release) are the inputs of the assemble workflow. This repository does not pin those three versions in git.
+Release **2026.12.29** is this process: tag, assemble, deploy. The component versions (MethylPipeline tag, GoliathExtractor release, GoliathAlign jammy release) are the inputs of the assemble workflow. This repository does not pin those three versions in git.
 
 ## 1. Tag the MethylPipeline archive
 
@@ -26,8 +26,8 @@ The archive contains:
 The job checks that the gateway wheel exposes the `goliath-gateway` console script and that `goliathapp-sql/manifest.sha256` matches. It publishes GitHub Release `v<semver>` with asset `methyl-pipeline-release-<semver>.tar.gz`.
 
 ```bash
-git tag v2026.11.5
-git push origin v2026.11.5
+git tag v2026.12.29
+git push origin v2026.12.29
 ```
 
 Use a MethylPipeline version the archive should carry. The assembled product version in the next step can be the same semver. They are separate inputs.
@@ -38,7 +38,7 @@ Run **GoliathOmics release assemble** (`.github/workflows/release-assemble.yml`)
 
 | Input | Role |
 |-------|------|
-| `releaseVersion` | SemVer of the product bundle. For this release, `2026.11.5`. |
+| `releaseVersion` | SemVer of the product bundle. For this release, `2026.12.29`. |
 | `methylPipelineVersion` | Tag of step 1 without the leading `v` |
 | `goliathExtractorVersion` | GoliathExtractor GitHub Release version |
 | `goliathAlignVersion` | GoliathAlign jammy host-runtime GitHub Release version |
@@ -51,8 +51,8 @@ Local equivalent, after the MethylPipeline archive is unpacked into `mp-release/
 
 ```bash
 bash scripts/assemble_release.sh \
-  --release-version 2026.11.5 \
-  --methyl-pipeline-version 2026.11.5 \
+  --release-version 2026.12.29 \
+  --methyl-pipeline-version 2026.12.29 \
   --goliath-extractor-version <goliath-extractor-release> \
   --goliath-align-version <goliath-align-jammy-release> \
   --methyl-pipeline-dir mp-release \
@@ -78,7 +78,7 @@ The job downloads `goliathomics-<releaseVersion>`. It reports Rollouts service `
 
 `scripts/deploy_target.sh --target <name> --component all` runs schema, then gateway, then runtime, then workers. Profiles and the field list are in [Deploy targets](../deploy-targets.md). `deploy/targets/goliath-test.json` is the committed test profile. `goliath-test.example.json` is the shape example. The driver refuses to apply an `*.example.json` profile unless `--dry-run` is set and the real file is absent.
 
-Secrets in the profile are `secret:NAME` references. The workflow maps these GitHub environment secrets: `CURSOR_API_KEY`, `NEON_TEST_PASSWORD`, `GOLIATH_GATEWAY_DB_PASSWORD`, `GOLIATH_PORTAL_DB_PASSWORD`, `GOLIATH_DEPLOY_SSH_KEY`, `GOLIATH_GATEWAY_KNOWN_HOSTS`, `B2_ACCESS_KEY_ID`, `B2_SECRET_ACCESS_KEY`, `LONGTERM_ACCESS_KEY_ID`, `LONGTERM_SECRET_ACCESS_KEY`. When `target` is set, `GOLIATH_GATEWAY_KNOWN_HOSTS` is written to `~/.ssh/known_hosts` before SSH. The job does not run `ssh-keyscan` and does not disable `StrictHostKeyChecking`. An empty known-hosts secret fails the job.
+Secrets in the profile are `secret:NAME` references. Production `goliath-gateway` (`ubuntu:26.04`) uses OpenBao AppRole (`openbao_issued` short-lived PostgreSQL logins via `/etc/goliath/openbao_gateway_role_id`, `/etc/goliath/openbao_gateway_secret_id`, and `/etc/goliath/openbao-ca.pem`). The workflow maps GitHub environment secrets such as `CURSOR_API_KEY`, `NEON_TEST_PASSWORD`, `GOLIATH_DEPLOY_SSH_KEY`, `GOLIATH_GATEWAY_KNOWN_HOSTS`, `B2_ACCESS_KEY_ID`, `B2_SECRET_ACCESS_KEY`, `LONGTERM_ACCESS_KEY_ID`, and `LONGTERM_SECRET_ACCESS_KEY`; static `GOLIATH_GATEWAY_DB_PASSWORD` and `GOLIATH_PORTAL_DB_PASSWORD` apply only to legacy/non-OpenBao targets. When `target` is set, `GOLIATH_GATEWAY_KNOWN_HOSTS` is written to `~/.ssh/known_hosts` before SSH. The job does not run `ssh-keyscan` and does not disable `StrictHostKeyChecking`. An empty known-hosts secret fails the job.
 
 Schema apply runs `scripts/apply_goliathapp_schema.sh` against the release's `goliathapp-sql/` once per release, recorded in `wf.schema_release`, then `scripts/apply_omics_schema.sh` for Omics domain SQL. When the profile sets gateway or portal role passwords, `scripts/apply_gateway_db_roles.sh` runs next. Catalog sync seeds the merged ActionSpec catalog with `workflow_engine/sql_pg/seed_action_catalog.py --use-db` before DomainProgram deploy. Legacy databases upgrading to organization tenancy run `workflow_engine/sql_pg/migrations/20261023_semantic_p1b_organization_cutover.sql` once before the first P1b apply. See [Semantic layer integration](../architecture/semantic-layer.md). `--force-schema` / `forceSchema` applies GoliathApp SQL again. Pods do not run SQL.
 
@@ -97,7 +97,7 @@ When `target` is empty, the job rsyncs the bundle to `<goliathRoot>/releases/<re
 ```bash
 bash scripts/promote_release.sh \
   --root /work/goliath \
-  --release /work/goliath/releases/2026.11.5 \
+  --release /work/goliath/releases/2026.12.29 \
   --arch amd64 \
   --skip-docker-pull
 ```

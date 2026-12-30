@@ -19,6 +19,7 @@ Choose the path that matches your role:
 *Establish whether the workflows produce the outputs and quality guarantees your study needs.*
 
 - **Evaluate the sample-processing workflow and QC outputs:** [Sample prep and QC](docs/usage/03-sample-prep-and-qc.md)
+- **Self-paced genomics course & local lab:** [Genomics with GoliathOmics (Goliath Research Academy)](https://goliath-research.github.io/Genomics-with-GoliathOmics/)
 - **Walk through an end-to-end study (healthy vs. cancer stages):** [Guided tutorial](docs/usage/16-tutorial-healthy-vs-cancer-stages.md) and [SaMD study lifecycle](docs/usage/18-samd-study-lifecycle.md)
 - **Explore process packs and disease/trait applications:** [Process packs](docs/operators/process-packs.md), [Prostate cancer pack](docs/usage/25-prostate-cancer-pack.md), [Alzheimer cfDNA pack](docs/usage/21-alzheimer-cfdna-pack.md), [Plant abiotic stress pack](docs/usage/23-plant-abiotic-stress-pack.md), [RNA-seq](docs/usage/20-rnaseq-process-pack.md), and [Proteomics](docs/usage/22-proteomics-process-pack.md)
 - **Review statistical and biological foundations:** [Theory manual](docs/theory/index.md)
@@ -27,7 +28,7 @@ Choose the path that matches your role:
 *Inspect how workflows are configured, executed, and troubleshot.*
 
 - **Configure and run SamplePrep instances:** [Start a SamplePrep instance](docs/operators/start-sample-prep.md)
-- **Compare alignment paths and scientific trade-offs:** [Alignment engines](docs/usage/alignment-engines.md) (Linear Clara Parabricks, Linear GoliathAlign, Stock Giraffe pangenome, methylGrapher WGBS pangenome, and Nanopore long-read)
+- **Compare alignment paths and scientific trade-offs:** [Alignment engines](docs/usage/alignment-engines.md) (Linear GoliathAlign [default], optional linear Clara Parabricks, Stock Giraffe pangenome, methylGrapher WGBS pangenome, and Nanopore long-read)
 - **Orchestrate staged validation and inspect artifacts:** [Usage manual index](docs/usage/index.md) and [Orchestration: workflow-run](docs/usage/04-orchestration-workflow-run.md)
 
 ### For IT, platform, and operations teams
@@ -35,7 +36,7 @@ Choose the path that matches your role:
 
 - **Open the live operator host:** <https://omics.goliathresearch.com> (live application hosts are listed at <https://www.goliathresearch.com/apps/>)
 - **Use the semantic entity UI, views, and dashboards:** [Operator guide: semantic entity pages, views, and dashboards](docs/operator-guide-semantic-ui.md)
-- **Deploy releases and enroll workers:** [Release, deploy, and worker enrollment](docs/operators/release.md) (current release: **2026.10.27**)
+- **Deploy releases and enroll workers:** [Release, deploy, and worker enrollment](docs/operators/release.md) (current release: **2026.12.29**)
 - **Review deployment profiles and distributed execution:** [Deploy targets](docs/deploy-targets.md) and [Deployment & distributed workflow](docs/usage/14-deployment-and-distributed-workflow.md)
 - **Inspect system architecture and component boundaries:** [Dependency direction](docs/architecture/dependencies.md) and [Full documentation index](docs/README.md)
 - **Review security & HIPAA safeguards:** [Security & HIPAA overview](docs/security/index.md), [HIPAA implementation status](docs/security/hipaa-status.md), and the [Production rollout guide](docs/security/production-rollout-guide.md)
@@ -49,7 +50,7 @@ Choose the path that matches your role:
 | Capability | What it does for your team |
 |------------|----------------------------|
 | **Two-stage QC with per-sample overlays** | Runs use an established study QC baseline baked at run start, with explicit exceptions where an individual sample requires custom guardrails. |
-| **Five alignment paths under one contract** | Select linear GPU (`Clara Parabricks`), linear GPU/CPU (`GoliathAlign`), stock pangenome (`Giraffe`), bisulfite pangenome (`methylGrapher`), or Nanopore long-read (`MojoLongReadAlign` with `GoliathExtractor --mod-bam`) based on assay and hardware requirements without changing downstream QC or study steps. |
+| **Five alignment paths under one contract** | Select linear GPU/CPU (`GoliathAlign` default, `dd9e7aa`, `bgzf=libdeflate`), optional linear GPU (`Clara Parabricks`), stock pangenome (`Giraffe`), bisulfite pangenome (`methylGrapher`, consolidated into `GoliathOmics` and the unified `goliath-worker` image), or Nanopore long-read (`MojoLongReadAlign` with `GoliathExtractor --mod-bam`) based on assay and hardware requirements without changing downstream QC or study steps. |
 | **Worker-pinned local scratch for BAMs** | Intermediate FASTQ copies and BAM files remain on the assigned worker's local disk from alignment through extraction and cleanup, eliminating network I/O bottlenecks and automatic cleanup leaks. |
 | **Database-compiled workflow definitions** | Workflow graphs and resolved parameters are stored in PostgreSQL at instance start, providing a complete, inspectable execution record for every sample and study run. |
 
@@ -68,13 +69,13 @@ GoliathOmics specializes [GoliathApp](https://github.com/Goliath-Research/Goliat
 
 - Science packages (`packages/`), including methylation, RNA-seq, and proteomics
 - DomainPrograms, profiles, analytes, and cohort checks (`workflow_engine/domain/`)
-- Action handlers in `workers/methyl_worker/` and the methylgrapher image wiring
+- Action handlers in `workers/methyl_worker/` and the unified multi-arch `goliath-worker` image (`deploy/workers/image/Dockerfile`; standalone `methylGrapher` image retired)
 - Database content GoliathApp does not own: `cfg.analyte` (`cfg_analyte_catalog.sql`), action-catalog and data-type seeds, reference-asset seeds, and study pipelines
 - Product docs under `docs/usage`, `docs/theory`, `docs/operators`, `docs/regulatory`, and `docs/research`
 
 ### What stays upstream
 
-- Python gateway. The wheel's console script is `methyl-gateway`, built from GoliathApp. This repository does not contain `workflow_engine/rest/`. `goliath-gateway` is the platform name for that service.
+- Python gateway. The wheel's canonical console script is `goliath-gateway` (with `methyl-gateway` kept as a one-release alias), built from GoliathApp. This repository does not contain `workflow_engine/rest/`. `goliath-gateway` is the platform name for that service.
 - Engine DDL for Meta, RBAC, the portal shell, `wf`, and `cfg`
 - Shared claim/submit worker protocol and the optional `/work` layout
 - Portal UI and portal shell, which live in GoliathApp.

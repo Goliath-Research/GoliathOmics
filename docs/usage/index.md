@@ -5,7 +5,7 @@ Older chapters in this manual say MethylPipeline. That name means this genomics 
 Current operator procedures:
 
 - [Start a SamplePrep instance](../operators/start-sample-prep.md) (`methyl-study-start sample-prep-start`, which calls `finalize_instance_context`)
-- [Release, deploy, and worker enrollment](../operators/release.md) (release 2026.10.27)
+- [Release, deploy, and worker enrollment](../operators/release.md) (release 2026.12.29)
 - [Process packs](../operators/process-packs.md)
 
 `methyl-workflow-run` is the local runner installed with the methyl-gateway wheel. This repository does not declare that console script. `methyl-study-start` is the admin CLI in `workflow_engine/admin/study_start.py`.

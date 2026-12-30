@@ -18,8 +18,8 @@
 | **Privacy Officer (§ 164.530(a))** | `[PRIVACY OFFICER NAME, TITLE, EMAIL]` |
 | **Healthcare Privacy Counsel** | `[ATTORNEY / FIRM NAME]` |
 | **Selected Deployment Model (OD1)** | `[Option 1 On-Premises Workers | Option 2 Honest Broker | Option 3 Goliath Vault | Option 4 Full PHI]` |
-| **Assessment Date (UTC)** | `[YYYY-MM-DD]` (initial baseline drafted 2026-12-08 UTC) |
-| **GoliathOmics / GoliathApp Code Baseline** | GoliathOmics `main` (`cc0f9e0` + Nanopore/HIPAA hardening, pinned to GoliathApp `9d57a03`); GoliathApp `main` at `0ca444d` |
+| **Assessment Date (UTC)** | `[YYYY-MM-DD]` (initial baseline drafted 2026-12-08 UTC; code-baseline status synced 2026-12-30 UTC with [HIPAA implementation status](../hipaa-status.md)) |
+| **GoliathOmics / GoliathApp Code Baseline** | Code complete on `main`: **GoliathApp G1–G8** and **GoliathOmics Phases A–G / PR-A–PR-H** (live `goliath-gateway` on Ubuntu 26.04 + OpenBao AppRole `openbao_issued` dynamic DB logins + Neon PostgreSQL 19); organizational/legal sign-off still pending below |
 | **Next Scheduled Review** | `[YYYY-MM-DD]` (at least annually, and before any major architecture, vendor, or deployment-option change) |
 
 ---
@@ -49,14 +49,15 @@ This risk analysis covers every software tier, external storage location, comput
 | **A-10** | **Partner On-Premises GPU Workers (Option 1)** | Local execution of alignment, modBAM extraction, QC, motif profiling | Partner LAN -> outbound HTTPS only to Gateway (`O16`) | HTTPS to Gateway | Partner host controls | Partner host + Gateway task ledger; remote admin not yet governed (`O17`) | Preferred Option 1 path; `sshd`/Jupyter keepalive (`deploy/runpod/keepalive.sh`) must remain disabled on Option 1/prod workers |
 | **A-11** | **CI/CD & Source Control (`GitHub`, `ghcr.io`)** | Source code, action catalogs, container builds, workflow schemas | Internet HTTPS / SSH | TLS / SSH | GitHub managed | GitHub audit log (no patient data permitted in repo/CI) | `GoliathOmics` lacks `security.yml` / `pip-audit` / Dependabot / CodeQL / SBOM (`O3`); `deploy/runpod/upsert_worker_template.py` historically passed `GH_TOKEN`/`CURSOR_API_KEY` |
 
-### 2.3 Recent Changes Audited (December 2026)
+### 2.3 Recent Changes Audited (December 2026 — Synced with `hipaa-status.md`)
 
-1. **`GoliathApp` `main` (`6087658`, `3c61d4f`, `edf1129`, `9d57a03`, `8581806`, `0ca444d`)**:
-   - Implemented **G4** (post-read semantic audit with object IDs + single-pass fresh-DB `audit_object_id_key` sync in `0ca444d`), **G5** (nested output schema traversal including `anyOf`/`oneOf`/`allOf`/`$defs`/`$ref` in `0ca444d`), **G8** (OpenBao Transit key provider & local-in-production ban + `8581806` gateway secret policy), **G2/G6** (`POST /v1/workers/storage/credentials` + task/study scope binding + quiet-window reconciliation in `0ca444d`), **G7** (create-only `cas=0` KV v2 ledger anchors), short-lived PostgreSQL logins (`IssuedDatabaseLogins`), and Security Contract 1.1.0.
-   - **Remaining platform gaps:** **G1** field encryption write/read wiring and **G3** lease-bound `storage_object` keys remain unimplemented (`local` key provider disabled in production); `S6`/`S7` independent provider log ingestion and `object_key` bounding remain open.
-2. **`GoliathOmics` (`cc0f9e0` + Nanopore/HIPAA hardening)**:
-   - Pinned `GoliathApp` `9d57a03` (security contract `1.1.0`), closed all 10 legacy nested `G5` output violations (`cc0f9e0`), and verified all 9 Nanopore bacterial methylome actions under deep `G5`.
-   - **Audit fixes applied:** Credential redaction in `nanopore_source.py` error paths; elimination of `resolvedConfig`-supplied executable binaries/templates/images in Nanopore basecalling, alignment, extraction, and motif runners; staging downloaded `.bam`/`.bai` into worker-local scratch (`local_align_dir`) with failure cleanup on alignment and modBAM validation.
+> **Note:** Several inventory rows in Section 2.2 retain the original `2026-12-08` (`cc0f9e0` / `9d57a03`) audit snapshot for traceability. See [HIPAA implementation status](../hipaa-status.md) for the authoritative per-item status on `main`.
+
+1. **Completed in code on `main` (per `hipaa-status.md`):**
+   - **GoliathApp G1–G8** complete, including **G1** restricted-field AES-256-GCM encryption on write/read via OpenBao Transit, **G2/G3** lease-bound storage credentials and data keys, **G4** post-read semantic audit with object IDs, **G5** deep nested output-schema validation, **G7** `cas=0` KV v2 ledger anchors, and **G8** OpenBao Transit provider with fail-closed local-key refusal in production.
+   - **GoliathOmics Phases A–G / PR-A–PR-H** complete, including **`O1–O24`**, **`S1–S10`**, **`GLTHENC1`** client-side encryption, `security.yml` CI scanning (`pip-audit`, CodeQL, SBOM), automated leak review + full-flow E2E verification, and live `goliath-gateway` (`ubuntu:26.04`) running with OpenBao AppRole `openbao_issued` short-lived PostgreSQL logins.
+2. **Still open (non-software / Section 8 organizational & legal gates):**
+   - Owner and healthcare privacy counsel sign-off on this Risk Analysis, **OD1–OD16**, HIPAA policies & officer designations, workforce training records, executed vendor/partner BAAs/DUAs, Expert Determination (`OD3`), and every gated step in the [Production rollout guide](../production-rollout-guide.md). No identifiable patient data may be admitted until those gates are completed.
 
 ---
 

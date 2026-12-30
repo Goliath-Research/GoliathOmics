@@ -2,7 +2,7 @@
 
 The gateway, engine DDL, and `goliath-cfg` live in GoliathApp. This repository supplies science seeds, DomainPrograms, and `methyl_worker` handlers. `methyl-cfg` remains the genomics CLI alias for one release cycle. Dependency direction: [architecture/dependencies.md](../architecture/dependencies.md).
 
-The operator procedure for release **2026.10.27** is [Release, deploy, and worker enrollment](../operators/release.md). Profiles are in [Deploy targets](../deploy-targets.md). Rollouts service ids are in [rollouts.md](../rollouts.md).
+The operator procedure for release **2026.12.29** is [Release, deploy, and worker enrollment](../operators/release.md). Profiles are in [Deploy targets](../deploy-targets.md). Rollouts service ids are in [rollouts.md](../rollouts.md).
 
 ## Purpose
 
@@ -12,24 +12,29 @@ Deploy the database, the REST gateway, and the workers that execute SamplePrep a
 
 ```mermaid
 flowchart TB
-  subgraph portal ["Portal"]
+  subgraph portal ["goliath-platform-host (app / omics.goliathresearch.com)"]
     runPrep["Queue SamplePrep start"]
   end
-  subgraph database ["Workflow database"]
+  subgraph vault ["OpenBao (goliath-openbao-1)"]
+    bao["Dynamic DB logins · Transit KEKs · AppRole"]
+  end
+  subgraph database ["Neon PostgreSQL 19"]
     graph["workflow version and nodes"]
     inst["workflow_instance + context_json"]
   end
-  subgraph mt ["Gateway host"]
-    rest["methyl-gateway on 127.0.0.1:8080"]
-    nginx["nginx /v1/"]
+  subgraph mt ["goliath-gateway (ubuntu:26.04 · gateway.goliathresearch.com)"]
+    rest["goliath-gateway on 127.0.0.1:8080"]
+    nginx["nginx HTTPS /v1/"]
   end
-  subgraph workers ["Workers"]
+  subgraph workers ["goliath-worker (ubuntu:26.04 · prebuilt AOT)"]
     w0["download, align, QC, extract, delete_bam"]
   end
   storage[("Shared /work")]
   scratch[("Worker METHYL_LOCAL_TMP")]
 
   runPrep --> inst
+  runPrep -.-> bao
+  rest -.-> bao
   graph --> inst
   nginx --> rest
   rest --> database
@@ -42,10 +47,11 @@ flowchart TB
 
 | Component | Role |
 |-----------|------|
-| **Database** | Workflow definitions, instances, scope, task queue. GoliathApp `sql_pg` plus Omics `database/schema/` (legacy `workflow_engine/sql_pg/` symlinks). |
+| **Database** | Workflow definitions, instances, scope, task queue on **Neon PostgreSQL 19**. GoliathApp `sql_pg` plus Omics `database/schema/` (legacy `workflow_engine/sql_pg/` symlinks). |
+| **OpenBao (`goliath-openbao-1`)** | Issues short-lived PostgreSQL credentials (`openbao_issued` via AppRole) and manages Transit KEKs for field-level and `GLTHENC1` encryption. |
 | **Portal SQL** (`portal.sp_*`) | Starts instances from `cfg.study_start_request`. Preregisters worker IPs with `portal.sp_upsert_worker_enrollment`. |
-| **Gateway** (`methyl-gateway`) | Worker REST under `/v1/workers/*`: enroll, session open, task request, submit. nginx proxies public 443 to loopback `8080`. |
-| **Workers** (`methyl-worker`) | Claim tasks via poll (default 5 s idle interval). Align through `delete_bam` is pinned to one worker. Optional tier-1 **dual activation** (Postgres wake + claim, poll as safety net) is platform-owned—see [Dual activation spike (Omics)](../dual-activation-omics-spike.md). |
+| **Gateway** (`goliath-gateway`, `ubuntu:26.04`) | Worker REST under `/v1/workers/*`: enroll, session open, task request, submit. nginx proxies public 443 (`gateway.goliathresearch.com`) to loopback `8080`. |
+| **Workers** (`goliath-worker`, `ubuntu:26.04` prebuilt AOT; legacy `methyl-worker` alias) | Claim tasks via poll (default 5 s idle interval). Align through `delete_bam` is pinned to one worker. Optional tier-1 **dual activation** (Postgres wake + claim, poll as safety net) is platform-owned—see [Dual activation spike (Omics)](../dual-activation-omics-spike.md). |
 | **`/work`** | Shared FASTQs, published H5, study outputs, `/work/goliath` releases. Not the BAM disk. |
 
 The portal does not call the gateway. Catalog and DomainProgram deploy use direct database scripts. Workers enroll and claim over HTTPS with a token.

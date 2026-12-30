@@ -11,7 +11,7 @@ Both gates honor the `resolvedConfig` window baked by `finalize_instance_context
 
 Without these gates, bad alignments would spend worker time, and under-covered or poorly converted extractions would pollute centroids, DMP discovery, and classifiers.
 
-Each sample takes one of four align paths: linear Clara Parabricks, linear GoliathAlign, stock Giraffe, or methylGrapher. The BAM stays on that worker's local scratch until `sample.delete_bam`. Extraction for linear and stock pangenome is GoliathExtractor. Extraction for WGBS pangenome is methylGrapher MethylCall / MergeCpG. Both publish `*.h5` and `*.json` into `sampleDir`.
+Each sample takes one of five align paths: linear GoliathAlign (default), optional linear Clara Parabricks, stock Giraffe, methylGrapher WGBS pangenome, or Nanopore long-read (`MojoLongReadAlign` with `GoliathExtractor --mod-bam`). The BAM stays on that worker's local scratch until `sample.delete_bam`. Extraction for linear and stock pangenome is GoliathExtractor. Extraction for WGBS pangenome is methylGrapher MethylCall / MergeCpG. Both publish `*.h5` and `*.json` into `sampleDir`.
 
 **Start an instance:** [Start a SamplePrep instance](../operators/start-sample-prep.md)
 
@@ -27,8 +27,8 @@ After FASTQ download, SamplePrep chooses **one alignment path** per sample (and 
 
 | Path | Scope flags | Worker action | Tool |
 |------|-------------|---------------|------|
-| **Linear Clara** | `usePangenome: false`, `useWgbsPangenome: false`, `parabricks.engine` `parabricks` (runner default) | `sample.parabricks_fq2bam` | `pbrun fq2bam_meth` |
-| **Linear GoliathAlign** | Same flags, `parabricks.engine` `mojo` | `sample.parabricks_fq2bam` | MojoFq2bamMeth. `align_device` may be `cpu`. Procedure `buffy_wgbs_linear_mojo_gene_fc`. |
+| **Linear GoliathAlign (default)** | `usePangenome: false`, `useWgbsPangenome: false`, `parabricks.engine` `mojo` (**runner default**) | `sample.parabricks_fq2bam` | `MojoFq2bamMeth` (`bgzf=libdeflate` default with pure-Mojo fallback; verified A100 `dd9e7aa`). `align_device` may be `cpu`. Procedure `buffy_wgbs_linear_mojo_gene_fc`. |
+| **Linear Clara (optional)** | Same flags, `parabricks.engine` `parabricks` (**optional NVIDIA-only**) | `sample.parabricks_fq2bam` | `pbrun fq2bam_meth` |
 | **Stock Giraffe** | `usePangenome: true`, `useWgbsPangenome: false` | `sample.parabricks_giraffe` | `pbrun giraffe` |
 | **methylGrapher** | `useWgbsPangenome: true` | `sample.methylgrapher_wgbs_align` | methylGrapher Align. `align_engine` defaults to `cpu_vg` when unset; procedures set `gpu_giraffe` or `mojo_giraffe`. |
 
@@ -52,10 +52,12 @@ The epi-GBS program uses `sample.docker_align` on `sample_prep_epigbs.program.js
 ```mermaid
 flowchart TD
   dl[download_fastq] --> mode{alignmentMode}
-  mode -->|linear| fq[parabricks_fq2bam]
+  mode -->|linear default| ga["GoliathAlign (MojoFq2bamMeth)"]
+  mode -->|linear optional| fq["Clara Parabricks (fq2bam_meth)"]
   mode -->|pangenome| gf[parabricks_giraffe]
   mode -->|pangenome_wgbs| mg[methylgrapher_wgbs_align]
-  fq --> aqc[methyl_qc]
+  ga --> aqc[methyl_qc]
+  fq --> aqc
   gf --> aqc
   mg --> aqc
   aqc --> gate{qcPass?}
@@ -64,7 +66,7 @@ flowchart TD
   frag -->|no| extMode{useWgbsPangenome?}
   fm --> extMode
   extMode -->|yes| mgExt[methylgrapher_wgbs_extract]
-  extMode -->|no| mex[methyl_extract]
+  extMode -->|no| mex["GoliathExtractor (CG / --mod-bam)"]
   mgExt --> patterns["patterns.h5 sidecars"]
   mex --> patterns
   patterns --> eqc[extraction_qc]
@@ -73,10 +75,12 @@ flowchart TD
   archive --> cleanup[delete_fastqs_optional_then_delete_bam]
   gate -->|no + remediate| trim[trim_fastq_fastp]
   trim --> rmode{alignmentMode}
-  rmode -->|linear| fq2[fq2bam_forceRealign]
+  rmode -->|linear default| ga2["GoliathAlign forceRealign"]
+  rmode -->|linear optional| fq2[fq2bam_forceRealign]
   rmode -->|pangenome| gf2[giraffe_forceRealign]
   rmode -->|pangenome_wgbs| mg2[methylgrapher_forceRealign]
-  fq2 --> aqc2[methyl_qc_retry]
+  ga2 --> aqc2[methyl_qc_retry]
+  fq2 --> aqc2
   gf2 --> aqc2
   mg2 --> aqc2
   aqc2 --> gate
@@ -86,7 +90,7 @@ flowchart TD
   patterns -.->|downstream study lifecycle| info[pipeline.info_measures]
 ```
 
-*Sample prep and QC flow. The linear node is Clara or GoliathAlign according to `parabricks.engine`. Shared QC gates, then the extract branch.*
+*Sample prep and QC flow. The linear node defaults to GoliathAlign (`parabricks.engine: mojo`), with optional NVIDIA Clara Parabricks (`parabricks.engine: parabricks`). Shared QC gates, then the extract branch (`GoliathExtractor` for `CG`/`CHG`/`CHH` or `--mod-bam`).*
 
 
 
