@@ -27,6 +27,7 @@ Chemistry differences affect native base-modification calling more than any othe
   - **Mean methylation fraction (β)** at true methylated sites (different sensitivity and posterior confidence distributions).
   - **False-positive rate** at unmethylated cytosines and adenines (higher background on R9.4.1).
   - **Strand bias** (`+` vs. `-` strand concordance) and calling accuracy adjacent to homopolymers.
+  - **Empirical precedent (human 5mC):** In a paired 2025 study of 6 human renal cell carcinoma (RCC) samples sequenced on both R9 and R10 flow cells (Shi et al., *Serican J. Med.* 2025;2(2), [`doi:10.17161/sjm.v2i2.23664`](https://doi.org/10.17161/sjm.v2i2.23664), `PMID: 41658019`, `PMCID: PMC12880221`), overall 5mC correlated strongly, yet **R9 systematically overestimated 5mC at hypomethylated regions (mostly promoters) and underestimated 5mC at hypermethylated regions (enriched at intronic/intergenic regions)**—a systematic dynamic-range compression toward the middle driven by lower R9 accuracy (especially near homopolymeric elements) causing elevated false-positive and false-negative calls. Batch-correction software (`limma`) largely mitigated these systematic errors and restored paired-sample clustering. *(Scope caveat: human 5mC precedent for correctability, not a direct bacterial 6mA performance claim.)*
 
 ---
 
@@ -85,6 +86,8 @@ Use **four reference anchors** to estimate and remove chemistry ($\delta_{\text{
    $$\hat{\delta}_{\text{R10}-\text{R9},m} = y_{\text{MG1655,R10},m} - y_{\text{MG1655,R9},m}$$
 
    - If MTA access to `SC419`, `SC452`, and `SC469` is confirmed, the contingent 36-sample R10.4.1 resequencing route removes the chemistry axis altogether.
+
+> **Supporting empirical precedent (with honest scope boundary):** Shi et al. (*Serican J. Med.* 2025;2(2), [`doi:10.17161/sjm.v2i2.23664`](https://doi.org/10.17161/sjm.v2i2.23664), `PMID: 41658019`, `PMCID: PMC12880221`) showed in 6 paired human RCC samples sequenced on both R9 and R10 flow cells that the R9→R10 effect is **systematic middle-compression** (R9 overestimates hypomethylated promoters and underestimates hypermethylated intronic/intergenic regions), not random noise, and that batch correction (`limma`) largely removes it and restores paired-sample clustering. That pattern directly motivates calibrating both the **floor** ($b_{\text{chem}}$ via WGA controls) and **ceiling** ($c_{\text{chem}}$ via conserved Dam/Dcm motifs) alongside the paired **MG1655 bridge** ($\hat{\delta}_{\text{R10}-\text{R9},m}$). **Caveat:** Shi et al. evaluated **human 5mC**, whereas the DHS271-002 bacterial signal is dominated by **6mA** (with secondary 5mC and 4mC); cite this study strictly as **precedent that R9→R10 bias is systematic and correctable**, not as a direct bacterial performance claim.
 
 ### Verified public bridge & companion accessions (checked on ENA, 22 Dec 2026)
 
