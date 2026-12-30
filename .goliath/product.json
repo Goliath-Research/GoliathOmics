@@ -16,7 +16,7 @@
     },
     {
       "title": "Five alignment paths across bisulfite, pangenome, and long-read assays",
-      "description": "Supports linear GPU (Clara Parabricks), linear GPU/CPU (GoliathAlign), stock pangenome (Giraffe), bisulfite-aware WGBS pangenome (methylGrapher), and MIT Nanopore long-read/bacterial gDNA (MojoLongReadAlign with GoliathExtractor --mod-bam) under one consistent workflow and QC contract."
+      "description": "Supports linear GPU/CPU (GoliathAlign default, A100 dd9e7aa, bgzf=libdeflate), optional linear GPU (NVIDIA Clara Parabricks), stock pangenome (Giraffe), bisulfite-aware WGBS pangenome (methylGrapher, consolidated into GoliathOmics and the unified goliath-worker image rather than a separate container), and MIT Nanopore long-read/bacterial gDNA (MojoLongReadAlign with GoliathExtractor --mod-bam) under one consistent workflow and QC contract."
     },
     {
       "title": "Worker-local BAM processing and automatic cleanup",
